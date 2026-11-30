@@ -15,7 +15,7 @@ import edu.szu.moments.posts.*;
 import static edu.szu.moments.posts.PostModels.*;
 
 /** 仅用于动态模块的契约与数据库事务测试，不能作为实际认证或媒体服务部署。 */
-public class TestPorts implements IdentityPort, MediaPort, RatingPort, AdminAuditPort {
+public class TestPorts implements IdentityPort, MediaPort, RatingPort, AdminAuditPort, SensitiveWordPort {
     private final JdbcTemplate jdbc;
     private final ThreadLocal<Actor> actor = new ThreadLocal<>();
     public volatile boolean failBinding;
@@ -121,6 +121,11 @@ public class TestPorts implements IdentityPort, MediaPort, RatingPort, AdminAudi
         jdbc.update("INSERT INTO fixture_audit(admin_id,post_id,created_at) VALUES (?,?,?)",
             adminId, postId, Timestamp.from(at));
         if (failAudit) { throw PostFailure.conflict("测试夹具：管理日志失败"); }
+    }
+
+    @Override
+    public FilterResult check(String text) {
+        return FilterResult.clean();
     }
 
     private String placeholders(int count) {

@@ -208,8 +208,8 @@ export interface RatingPayload {
 }
 
 export interface RatingResult {
+  score: number
   rating: RatingSummary
-  myScore: number | null
 }
 
 /** `POST /media` 成功返回，`mediaId` 用于发布动态时的 mediaIds。 */

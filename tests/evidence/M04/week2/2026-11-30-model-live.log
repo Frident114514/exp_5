@@ -1,0 +1,24 @@
+# M04 live model API verification
+# Date: 2026-11-30, executor: 梁国浩
+# Environment: macOS arm64, Spring Boot service on 127.0.0.1:8080,
+# Ollama on 127.0.0.1:11434, model qwen2.5:1.5b
+# Credentials and Authorization headers are intentionally omitted.
+
+request:
+  method: POST
+  path: /api/v1/content/generate
+  authenticated: true (temporary local visitor account; token omitted)
+  body: {"text":"周末在校园图书馆阅读软件工程教材，记录了团队协作和测试中的收获。"}
+
+response:
+  http: 200
+  code: OK
+  duration_ms: 870
+  data:
+    tags: ["学习", "软件工程", "团队协作", "测试"]
+    summary: "在校园图书馆阅读软件工程教材，记录了团队协作和测试方面的收获。"
+
+recheck:
+  - The request went through the project endpoint, not a direct Ollama-only request.
+  - An unauthenticated request to the same endpoint returned HTTP 401 / UNAUTHENTICATED.
+  - No credential, token, or model key is stored in this evidence file.

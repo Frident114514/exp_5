@@ -1,0 +1,42 @@
+$ vue-tsc --noEmit
+$ vitest run -- --reporter=dot
+
+ RUN  v1.6.1 <repo>/src/miniapp
+
+ ✓ tests/validate.spec.ts  (12 tests) 3ms
+ ✓ tests/env.spec.ts  (9 tests) 3ms
+ ✓ tests/routes.spec.ts  (14 tests) 7ms
+ ✓ tests/mockPostApi.test.ts  (8 tests) 6ms
+ ✓ tests/auth-store.spec.ts  (10 tests) 6ms
+ ✓ tests/http.spec.ts  (13 tests) 8ms
+ ✓ tests/navigate.spec.ts  (12 tests) 6ms
+ ✓ tests/auth-contract.spec.ts  (8 tests) 6ms
+ ✓ tests/interaction.spec.ts  (5 tests) 4ms
+ ✓ tests/postRules.test.ts  (4 tests) 3ms
+ ✓ tests/runtime.spec.ts  (3 tests) 5ms
+ ✓ tests/components/AppButton.spec.ts  (7 tests) 28ms
+ ✓ tests/components/StateView.spec.ts  (8 tests) 36ms
+ ✓ tests/components/FormField.spec.ts  (11 tests) 40ms
+
+ Test Files  14 passed (14)
+      Tests  124 passed (124)
+   Start at  17:57:14
+   Duration  1.10s (transform 567ms, setup 0ms, collect 1.48s, tests 161ms, environment 832ms, prepare 1.21s)
+
+$ uni build
+Compiler version: 5.38（vue3）
+Compiling...
+
+​已开启 uni统计 2.0​
+
+
+欢迎将web站点部署到uniCloud前端网页托管平台，高速、免费、安全、省心，详见：https://uniapp.dcloud.io/uniCloud/hosting
+DONE  Build complete.
+$ uni build -p mp-weixin
+Compiler version: 5.38（vue3）
+Compiling...
+
+​已开启 uni统计 2.0​
+
+DONE  Build complete.
+Run method: open Weixin Mini Program Devtools, import dist/build/mp-weixin run.

@@ -1,0 +1,10 @@
+# 2026-11-30 M04 后端修复前失败摘录（非最终验收证据）
+# Mac arm64 / Java 21.0.12 / Maven Wrapper 3.9.9 / 临时 MySQL 8.4.13
+# src/backend: sh ./mvnw -B -ntp verify
+
+Schema-validation: wrong column type encountered in column [normalized_word_hash] in table [sensitive_words]; found [char (Types#CHAR)], but expecting [varchar(64) (Types#VARCHAR)]
+[ERROR] Tests run: 52, Failures: 0, Errors: 31, Skipped: 0
+[INFO] BUILD FAILURE
+
+# 修复：将 normalized_word_hash 的 JPA 列声明与 V7 的 CHAR(64) 对齐。
+# 修复后同命令复验见 2026-11-30-backend-verify.log。

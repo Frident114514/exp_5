@@ -26,6 +26,7 @@ import edu.szu.moments.posts.PostModels.Actor;
 import edu.szu.moments.posts.PostModels.PostState;
 import edu.szu.moments.posts.PostModels.Role;
 import edu.szu.moments.posts.RatingPort;
+import edu.szu.moments.posts.SensitiveWordPort;
 
 @Service
 @Transactional(readOnly = true)
@@ -37,12 +38,15 @@ public class InteractionService implements RatingPort {
     private final IdentityPort identity;
     private final Clock clock;
     private final org.springframework.context.ApplicationEventPublisher events;
+    private final SensitiveWordPort sensitiveWords;
 
     public InteractionService(RatingRepository ratings, CommentRepository comments,
                               AuthorRepository authors, PostAccess posts,
                               IdentityPort identity, @Qualifier("interactionClock") Clock clock,
-                              org.springframework.context.ApplicationEventPublisher events) {
+                              org.springframework.context.ApplicationEventPublisher events,
+                              SensitiveWordPort sensitiveWords) {
         this.events = events;
+        this.sensitiveWords = sensitiveWords;
         this.ratings = ratings;
         this.comments = comments;
         this.authors = authors;
@@ -75,6 +79,9 @@ public class InteractionService implements RatingPort {
         identity.lockActiveActor(actor);
         PostState post = posts.lockVisibleForInteraction(postId);
         rejectAuthor(actor, post);
+        if (sensitiveWords.check(normalized).matched()) {
+            throw PostFailure.invalid("评论包含不允许的词语，请修改后重试");
+        }
 
         CommentEntity saved = comments.saveAndFlush(
             new CommentEntity(postId, actor.id(), normalized, clock.instant()));

@@ -1,0 +1,33 @@
+# M04 live interaction API and local page verification
+# Date: 2026-11-30, executor: 梁国浩
+# Environment: local Spring Boot service, temporary MySQL, local H5 detail page;
+# temporary owner and visitor accounts were used, with credentials omitted.
+
+## HTTP verification
+
+| Scenario | HTTP | Code | Result |
+| --- | ---: | --- | --- |
+| Visitor creates rating 4 | 200 | OK | average=4.0, count=1 |
+| Same visitor updates rating to 2 | 200 | OK | average=2.0, count=1; count did not increase |
+| Rating shown in detail | 200 | OK | average=2.0, count=1 |
+| Comments page 1 (`page=1&pageSize=10`) | 200 | OK | 10 items, total=11 |
+| Comments page 2 (`page=2&pageSize=10`) | 200 | OK | 1 item, total=11 |
+| Author rates own post | 403 | FORBIDDEN | rejected |
+| Author comments on own post | 403 | FORBIDDEN | rejected |
+| Unauthenticated rating | 401 | UNAUTHENTICATED | rejected |
+| Blank comment | 400 | VALIDATION_ERROR | rejected |
+| 501-character comment | 400 | VALIDATION_ERROR | rejected |
+| Rating on deleted post | 404 | NOT_FOUND | rejected |
+| Comment on deleted post | 404 | NOT_FOUND | rejected |
+| Deleted post detail | 404 | NOT_FOUND | unavailable |
+| Deleted post comments | 404 | NOT_FOUND | unavailable |
+
+## Local H5 page observation
+
+- The visitor detail page displayed the rating result after the visitor submitted and updated a score.
+- The visitor added comments until the list contained 11 comments; the page showed `1 / 2`, and the next-page action showed `2 / 2` with the remaining comment.
+- The owner detail page displayed the message that the owner cannot rate or comment on their own post.
+
+## Boundary of this evidence
+
+This is a real local service/page check with temporary accounts. It is not the requested M07 co-executed two-account acceptance run, so `DEMO-04`, M04-I01 and M04-I02 remain pending until M07 participates and records the shared environment and reviewer.

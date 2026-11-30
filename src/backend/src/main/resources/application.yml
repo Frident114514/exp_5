@@ -39,6 +39,11 @@ server:
     connection-timeout: 5s
     keep-alive-timeout: 15s
 moments:
+  model:
+    base-url: ${MOMENTS_MODEL_BASE_URL:}
+    name: ${MOMENTS_MODEL_NAME:}
+    api-key: ${MOMENTS_MODEL_API_KEY:}
+    timeout-ms: ${MOMENTS_MODEL_TIMEOUT_MS:10000}
   jwt:
     secret: ${MOMENTS_JWT_SECRET}
   auth:

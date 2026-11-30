@@ -3,7 +3,7 @@ import type { ApiResponse } from './types.ts'
 
 export interface HttpRequestOptions {
   url: string
-  method: 'GET' | 'POST'
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   data?: Record<string, unknown>
   header?: Record<string, string>
   timeout: number
@@ -21,7 +21,8 @@ export const uniTransport: HttpTransport = (options) =>
   new Promise<HttpResponseLike>((resolve, reject) => {
     uni.request({
       url: options.url,
-      method: options.method,
+      // uni 的类型声明没有 PATCH，但运行时请求层允许透传该方法。
+      method: options.method as 'GET' | 'POST' | 'PUT' | 'DELETE',
       data: options.data,
       header: options.header,
       timeout: options.timeout,
@@ -42,14 +43,17 @@ export interface ClientOptions {
 
 export interface ClientRequestOptions {
   query?: Record<string, string | number | undefined | null>
-  method?: 'GET' | 'POST'
+  method?: HttpRequestOptions['method']
   data?: Record<string, unknown>
   header?: Record<string, string>
 }
 
 export interface ApiClient {
   baseUrl: string
+  request<T>(path: string, options?: ClientRequestOptions): Promise<T>
   get<T>(path: string, options?: ClientRequestOptions): Promise<T>
+  post<T>(path: string, data?: Record<string, unknown>, options?: ClientRequestOptions): Promise<T>
+  put<T>(path: string, data?: Record<string, unknown>, options?: ClientRequestOptions): Promise<T>
 }
 
 export function buildUrl(
@@ -115,7 +119,7 @@ export function createClient(options: ClientOptions): ApiClient {
 
   return {
     baseUrl: options.baseUrl,
-    async get<T>(path: string, request: ClientRequestOptions = {}): Promise<T> {
+    async request<T>(path: string, request: ClientRequestOptions = {}): Promise<T> {
       const url = buildUrl(options.baseUrl, path, request.query)
       let response: HttpResponseLike
       try {
@@ -130,6 +134,15 @@ export function createClient(options: ClientOptions): ApiClient {
         throw normalizeTransportError(error)
       }
       return unwrap<T>(response)
+    },
+    get<T>(path: string, request: ClientRequestOptions = {}): Promise<T> {
+      return this.request<T>(path, { ...request, method: 'GET' })
+    },
+    post<T>(path: string, data?: Record<string, unknown>, request: ClientRequestOptions = {}): Promise<T> {
+      return this.request<T>(path, { ...request, method: 'POST', data })
+    },
+    put<T>(path: string, data?: Record<string, unknown>, request: ClientRequestOptions = {}): Promise<T> {
+      return this.request<T>(path, { ...request, method: 'PUT', data })
     },
   }
 }

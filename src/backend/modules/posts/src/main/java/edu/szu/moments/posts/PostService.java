@@ -25,13 +25,16 @@ public class PostService {
     private final AdminAuditPort audit;
     private final Clock clock;
     private final org.springframework.context.ApplicationEventPublisher events;
+    private final SensitiveWordPort sensitiveWords;
 
     public PostService(PostRepository posts, TagRepository tags, AuthorRepository authors,
                        PostAccess access, IdentityPort identity, MediaPort media,
                        RatingPort ratings, AdminAuditPort audit,
                        @Qualifier("postsClock") Clock clock,
-                       org.springframework.context.ApplicationEventPublisher events) {
+                       org.springframework.context.ApplicationEventPublisher events,
+                       SensitiveWordPort sensitiveWords) {
         this.events = events;
+        this.sensitiveWords = sensitiveWords;
         this.posts = posts;
         this.tags = tags;
         this.authors = authors;
@@ -47,6 +50,7 @@ public class PostService {
     public CreatedPost create(PostChange change) {
         Actor actor = requireRole(Role.USER);
         identity.lockActiveActor(actor);
+        rejectSensitiveText(change.text());
         verifyMedia(actor.id(), null, change.text(), change.mediaIds());
         var now = clock.instant();
         PostEntity post = new PostEntity(actor.id(), change.text(), now);
@@ -64,6 +68,7 @@ public class PostService {
         PostEntity post = access.lockVisibleEntity(id);
         requireOwner(actor, post);
         String text = change.text() == null ? post.getText() : change.text();
+        rejectSensitiveText(text);
         List<Long> mediaIds = change.mediaIds() == null
             ? mediaFor(Set.of(id)).get(id).stream().map(MediaView::id).toList()
             : change.mediaIds();
@@ -136,6 +141,13 @@ public class PostService {
     private void requireOwner(Actor actor, PostEntity post) {
         if (post.getAuthorId() != actor.id()) {
             throw PostFailure.forbidden("只能管理本人动态");
+        }
+    }
+
+    private void rejectSensitiveText(String text) {
+        var result = sensitiveWords.check(text);
+        if (result.matched()) {
+            throw PostFailure.invalid("内容包含不允许的词语，请修改后重试");
         }
     }
 

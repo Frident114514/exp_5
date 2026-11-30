@@ -17,6 +17,7 @@ import edu.szu.moments.posts.PostModels.Actor;
 import edu.szu.moments.posts.PostModels.MediaCandidate;
 import edu.szu.moments.posts.PostModels.MediaView;
 import edu.szu.moments.posts.PostModels.Role;
+import edu.szu.moments.posts.SensitiveWordPort;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class InteractionTestConfiguration {
@@ -25,7 +26,7 @@ public class InteractionTestConfiguration {
         return new InteractionTestPorts(jdbc);
     }
 
-    public static final class InteractionTestPorts implements IdentityPort, MediaPort, AdminAuditPort {
+    public static final class InteractionTestPorts implements IdentityPort, MediaPort, AdminAuditPort, SensitiveWordPort {
         private final JdbcTemplate jdbc;
         private final ThreadLocal<Actor> currentActor = new ThreadLocal<>();
 
@@ -80,5 +81,10 @@ public class InteractionTestConfiguration {
 
         @Override
         public void recordDeletePost(long adminId, long postId, Instant occurredAt) {}
+
+        @Override
+        public FilterResult check(String text) {
+            return FilterResult.clean();
+        }
     }
 }

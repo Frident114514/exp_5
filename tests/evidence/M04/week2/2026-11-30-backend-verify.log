@@ -1,0 +1,287 @@
+[INFO] Scanning for projects...
+[INFO]
+[INFO] ------------------< edu.szu.moments:moments-backend >-------------------
+[INFO] Building moments-backend 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- build-helper:3.6.1:add-source (module-sources) @ moments-backend ---
+[INFO] Source directory: <repo>/src/backend/modules/posts/src/main/java added.
+[INFO] Source directory: <repo>/src/backend/modules/media/src/main/java added.
+[INFO] Source directory: <repo>/src/backend/modules/interaction/src/main/java added.
+[INFO]
+[INFO] --- resources:3.3.1:resources (default-resources) @ moments-backend ---
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO] Copying 7 resources from src/main/resources to target/classes
+[INFO]
+[INFO] --- resources:3.3.1:copy-resources (module-resources) @ moments-backend ---
+[INFO] Copying 1 resource from modules/posts/src/main/resources to target/classes
+[INFO] Copying 1 resource from modules/media/src/main/resources to target/classes
+[INFO] Copying 1 resource from modules/interaction/src/main/resources to target/classes
+[INFO]
+[INFO] --- compiler:3.14.1:compile (default-compile) @ moments-backend ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO]
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ moments-backend ---
+[INFO] skip non existing resourceDirectory <repo>/src/backend/src/test/resources
+[INFO]
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ moments-backend ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO]
+[INFO] --- surefire:3.5.6:test (default-test) @ moments-backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running edu.szu.moments.auth.SocialStatisticsIntegrationTest
+17:54:32.034 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [edu.szu.moments.auth.SocialStatisticsIntegrationTest]: SocialStatisticsIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+17:54:32.139 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration edu.szu.moments.MomentsApplication for test class edu.szu.moments.auth.SocialStatisticsIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-11-30T17:54:32.414+08:00  INFO 52384 --- [moments-backend] [           main] e.s.m.a.SocialStatisticsIntegrationTest  : Starting SocialStatisticsIntegrationTest using Java 21.0.12 with PID 52384 (started in <repo>/src/backend)
+2026-11-30T17:54:32.415+08:00  INFO 52384 --- [moments-backend] [           main] e.s.m.a.SocialStatisticsIntegrationTest  : No active profile set, falling back to 1 default profile: "default"
+2026-11-30T17:54:32.782+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:32.808+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 19 ms. Found 1 JPA repository interface.
+2026-11-30T17:54:32.809+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:32.815+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 4 ms. Found 2 JPA repository interfaces.
+2026-11-30T17:54:32.816+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:32.821+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 3 ms. Found 1 JPA repository interface.
+2026-11-30T17:54:32.824+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:32.832+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 6 ms. Found 3 JPA repository interfaces.
+2026-11-30T17:54:32.833+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:32.838+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 4 ms. Found 1 JPA repository interface.
+2026-11-30T17:54:33.317+08:00  INFO 52384 --- [moments-backend] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 0 (http)
+2026-11-30T17:54:33.331+08:00  INFO 52384 --- [moments-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-11-30T17:54:33.331+08:00  INFO 52384 --- [moments-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.55]
+2026-11-30T17:54:33.362+08:00  INFO 52384 --- [moments-backend] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-11-30T17:54:33.362+08:00  INFO 52384 --- [moments-backend] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 933 ms
+2026-11-30T17:54:33.524+08:00  INFO 52384 --- [moments-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-11-30T17:54:33.648+08:00  INFO 52384 --- [moments-backend] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@61993d18
+2026-11-30T17:54:33.650+08:00  INFO 52384 --- [moments-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-11-30T17:54:33.684+08:00  INFO 52384 --- [moments-backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:mysql://127.0.0.1:50144/moments?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&sslMode=DISABLED (MySQL 8.4)
+2026-11-30T17:54:33.776+08:00  WARN 52384 --- [moments-backend] [           main] o.f.c.internal.database.base.Database    : Flyway upgrade recommended: MySQL 8.4 is newer than this version of Flyway and support has not been tested. The latest supported version of MySQL is 8.1.
+2026-11-30T17:54:33.801+08:00  INFO 52384 --- [moments-backend] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table `moments`.`flyway_schema_history` does not exist yet
+2026-11-30T17:54:33.804+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 7 migrations (execution time 00:00.021s)
+2026-11-30T17:54:33.823+08:00  INFO 52384 --- [moments-backend] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table `moments`.`flyway_schema_history` ...
+2026-11-30T17:54:33.873+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema `moments`: << Empty Schema >>
+2026-11-30T17:54:33.881+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `moments` to version "1 - users"
+2026-11-30T17:54:33.924+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `moments` to version "2 - admin operation logs"
+2026-11-30T17:54:33.956+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `moments` to version "3 - posts"
+2026-11-30T17:54:34.012+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `moments` to version "4 - media"
+2026-11-30T17:54:34.052+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `moments` to version "5 - interaction"
+2026-11-30T17:54:34.100+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `moments` to version "6 - friends and daily activity"
+2026-11-30T17:54:34.171+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `moments` to version "7 - sensitive words"
+2026-11-30T17:54:34.209+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 7 migrations to schema `moments`, now at version v7 (execution time 00:00.192s)
+2026-11-30T17:54:34.265+08:00  INFO 52384 --- [moments-backend] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-11-30T17:54:34.294+08:00  INFO 52384 --- [moments-backend] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.53.Final
+2026-11-30T17:54:34.314+08:00  INFO 52384 --- [moments-backend] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-11-30T17:54:34.463+08:00  INFO 52384 --- [moments-backend] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-11-30T17:54:35.546+08:00  INFO 52384 --- [moments-backend] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 8.4.13
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-11-30T17:54:35.586+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:35.847+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:35.849+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:35.849+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:35.851+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:35.851+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:35.851+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:35.852+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:35.852+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:35.852+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:35.852+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:35.874+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:36.339+08:00  INFO 52384 --- [moments-backend] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-11-30T17:54:36.364+08:00  INFO 52384 --- [moments-backend] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-11-30T17:54:36.590+08:00  INFO 52384 --- [moments-backend] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-11-30T17:54:37.965+08:00  INFO 52384 --- [moments-backend] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 50231 (http) with context path '/'
+2026-11-30T17:54:37.972+08:00  INFO 52384 --- [moments-backend] [           main] e.s.m.a.SocialStatisticsIntegrationTest  : Started SocialStatisticsIntegrationTest in 5.761 seconds (process running for 6.396)
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (<user-home>/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+2026-11-30T17:54:38.573+08:00  INFO 52384 --- [moments-backend] [o-auto-1-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-30T17:54:38.573+08:00  INFO 52384 --- [moments-backend] [o-auto-1-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-11-30T17:54:38.574+08:00  INFO 52384 --- [moments-backend] [o-auto-1-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.58 s -- in edu.szu.moments.auth.SocialStatisticsIntegrationTest
+[INFO] Running edu.szu.moments.auth.AuthIntegrationTest
+2026-11-30T17:54:44.525+08:00  INFO 52384 --- [moments-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [edu.szu.moments.auth.AuthIntegrationTest]: AuthIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-11-30T17:54:44.527+08:00  INFO 52384 --- [moments-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration edu.szu.moments.MomentsApplication for test class edu.szu.moments.auth.AuthIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-11-30T17:54:44.548+08:00  INFO 52384 --- [moments-backend] [           main] e.szu.moments.auth.AuthIntegrationTest   : Starting AuthIntegrationTest using Java 21.0.12 with PID 52384 (started in <repo>/src/backend)
+2026-11-30T17:54:44.549+08:00  INFO 52384 --- [moments-backend] [           main] e.szu.moments.auth.AuthIntegrationTest   : No active profile set, falling back to 1 default profile: "default"
+2026-11-30T17:54:44.660+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:44.664+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 3 ms. Found 1 JPA repository interface.
+2026-11-30T17:54:44.665+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:44.668+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 2 ms. Found 2 JPA repository interfaces.
+2026-11-30T17:54:44.668+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:44.672+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 3 ms. Found 1 JPA repository interface.
+2026-11-30T17:54:44.673+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:44.676+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 3 ms. Found 3 JPA repository interfaces.
+2026-11-30T17:54:44.677+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:44.681+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 3 ms. Found 1 JPA repository interface.
+2026-11-30T17:54:44.767+08:00  INFO 52384 --- [moments-backend] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 0 (http)
+2026-11-30T17:54:44.767+08:00  INFO 52384 --- [moments-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-11-30T17:54:44.768+08:00  INFO 52384 --- [moments-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.55]
+2026-11-30T17:54:44.777+08:00  INFO 52384 --- [moments-backend] [           main] o.a.c.c.C.[Tomcat-1].[localhost].[/]     : Initializing Spring embedded WebApplicationContext
+2026-11-30T17:54:44.777+08:00  INFO 52384 --- [moments-backend] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 228 ms
+2026-11-30T17:54:44.802+08:00  INFO 52384 --- [moments-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-2 - Starting...
+2026-11-30T17:54:44.811+08:00  INFO 52384 --- [moments-backend] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-2 - Added connection com.mysql.cj.jdbc.ConnectionImpl@3b1bf4bf
+2026-11-30T17:54:44.811+08:00  INFO 52384 --- [moments-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-2 - Start completed.
+2026-11-30T17:54:44.815+08:00  INFO 52384 --- [moments-backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:mysql://127.0.0.1:50144/moments?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&sslMode=DISABLED (MySQL 8.4)
+2026-11-30T17:54:44.822+08:00  WARN 52384 --- [moments-backend] [           main] o.f.c.internal.database.base.Database    : Flyway upgrade recommended: MySQL 8.4 is newer than this version of Flyway and support has not been tested. The latest supported version of MySQL is 8.1.
+2026-11-30T17:54:44.832+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 7 migrations (execution time 00:00.008s)
+2026-11-30T17:54:44.842+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema `moments`: 7
+2026-11-30T17:54:44.843+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Schema `moments` is up to date. No migration necessary.
+2026-11-30T17:54:44.858+08:00  INFO 52384 --- [moments-backend] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-11-30T17:54:44.859+08:00  INFO 52384 --- [moments-backend] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-11-30T17:54:44.863+08:00  INFO 52384 --- [moments-backend] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-11-30T17:54:44.865+08:00  INFO 52384 --- [moments-backend] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-2)']
+	Database driver: undefined/unknown
+	Database version: 8.4.13
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-11-30T17:54:44.866+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:44.877+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:44.877+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:44.877+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:44.878+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:44.878+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:44.878+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:44.878+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:44.878+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:44.878+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:44.878+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:44.880+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:44.905+08:00  INFO 52384 --- [moments-backend] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-11-30T17:54:44.912+08:00  INFO 52384 --- [moments-backend] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-11-30T17:54:45.150+08:00  INFO 52384 --- [moments-backend] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 50270 (http) with context path '/'
+2026-11-30T17:54:45.152+08:00  INFO 52384 --- [moments-backend] [           main] e.szu.moments.auth.AuthIntegrationTest   : Started AuthIntegrationTest in 0.621 seconds (process running for 13.576)
+2026-11-30T17:54:45.166+08:00  INFO 52384 --- [moments-backend] [o-auto-2-exec-1] o.a.c.c.C.[Tomcat-1].[localhost].[/]     : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-30T17:54:45.166+08:00  INFO 52384 --- [moments-backend] [o-auto-2-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-11-30T17:54:45.167+08:00  INFO 52384 --- [moments-backend] [o-auto-2-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2026-11-30T17:54:50.188+08:00  WARN 52384 --- [moments-backend] [o-auto-2-exec-3] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 1062, SQLState: 23000
+2026-11-30T17:54:50.188+08:00 ERROR 52384 --- [moments-backend] [o-auto-2-exec-3] o.h.engine.jdbc.spi.SqlExceptionHelper   : Duplicate entry 't_30b8acbb9d4d4dbab1fc' for key 'users.uk_users_account'
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.816 s -- in edu.szu.moments.auth.AuthIntegrationTest
+[INFO] Running edu.szu.moments.auth.AuthAdmissionTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.146 s -- in edu.szu.moments.auth.AuthAdmissionTest
+[INFO] Running edu.szu.moments.content.ModelGenerationServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.073 s -- in edu.szu.moments.content.ModelGenerationServiceTest
+[INFO] Running edu.szu.moments.content.ContentHttpIntegrationTest
+2026-11-30T17:54:57.565+08:00  INFO 52384 --- [moments-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [edu.szu.moments.content.ContentHttpIntegrationTest]: ContentHttpIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-11-30T17:54:57.574+08:00  INFO 52384 --- [moments-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration edu.szu.moments.MomentsApplication for test class edu.szu.moments.content.ContentHttpIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-11-30T17:54:57.587+08:00  INFO 52384 --- [moments-backend] [           main] e.s.m.c.ContentHttpIntegrationTest       : Starting ContentHttpIntegrationTest using Java 21.0.12 with PID 52384 (started in <repo>/src/backend)
+2026-11-30T17:54:57.587+08:00  INFO 52384 --- [moments-backend] [           main] e.s.m.c.ContentHttpIntegrationTest       : No active profile set, falling back to 1 default profile: "default"
+2026-11-30T17:54:57.661+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:57.664+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 2 ms. Found 1 JPA repository interface.
+2026-11-30T17:54:57.664+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:57.666+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 2 ms. Found 2 JPA repository interfaces.
+2026-11-30T17:54:57.667+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:57.669+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 1 ms. Found 1 JPA repository interface.
+2026-11-30T17:54:57.670+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:57.673+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 2 ms. Found 3 JPA repository interfaces.
+2026-11-30T17:54:57.674+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:54:57.677+08:00  INFO 52384 --- [moments-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 3 ms. Found 1 JPA repository interface.
+2026-11-30T17:54:57.734+08:00  INFO 52384 --- [moments-backend] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 0 (http)
+2026-11-30T17:54:57.735+08:00  INFO 52384 --- [moments-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-11-30T17:54:57.735+08:00  INFO 52384 --- [moments-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.55]
+2026-11-30T17:54:57.743+08:00  INFO 52384 --- [moments-backend] [           main] o.a.c.c.C.[Tomcat-2].[localhost].[/]     : Initializing Spring embedded WebApplicationContext
+2026-11-30T17:54:57.744+08:00  INFO 52384 --- [moments-backend] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 156 ms
+2026-11-30T17:54:57.764+08:00  INFO 52384 --- [moments-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-3 - Starting...
+2026-11-30T17:54:57.776+08:00  INFO 52384 --- [moments-backend] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-3 - Added connection com.mysql.cj.jdbc.ConnectionImpl@42bfafcc
+2026-11-30T17:54:57.776+08:00  INFO 52384 --- [moments-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-3 - Start completed.
+2026-11-30T17:54:57.781+08:00  INFO 52384 --- [moments-backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:mysql://127.0.0.1:50144/moments?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&sslMode=DISABLED (MySQL 8.4)
+2026-11-30T17:54:57.788+08:00  WARN 52384 --- [moments-backend] [           main] o.f.c.internal.database.base.Database    : Flyway upgrade recommended: MySQL 8.4 is newer than this version of Flyway and support has not been tested. The latest supported version of MySQL is 8.1.
+2026-11-30T17:54:57.799+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 7 migrations (execution time 00:00.007s)
+2026-11-30T17:54:57.808+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema `moments`: 7
+2026-11-30T17:54:57.809+08:00  INFO 52384 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Schema `moments` is up to date. No migration necessary.
+2026-11-30T17:54:57.821+08:00  INFO 52384 --- [moments-backend] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-11-30T17:54:57.823+08:00  INFO 52384 --- [moments-backend] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-11-30T17:54:57.827+08:00  INFO 52384 --- [moments-backend] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-11-30T17:54:57.829+08:00  INFO 52384 --- [moments-backend] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-3)']
+	Database driver: undefined/unknown
+	Database version: 8.4.13
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-11-30T17:54:57.829+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:57.838+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:57.838+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:57.838+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:57.839+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:57.839+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:57.839+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:57.839+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:57.839+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:57.839+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:57.839+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:57.841+08:00  WARN 52384 --- [moments-backend] [           main] org.hibernate.orm.incubating             : HHH90006001: Encountered incubating setting [hibernate.type.preferred_instant_jdbc_type].  See javadoc on corresponding `org.hibernate.cfg.AvailableSettings` constant for details.
+2026-11-30T17:54:57.865+08:00  INFO 52384 --- [moments-backend] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-11-30T17:54:57.872+08:00  INFO 52384 --- [moments-backend] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-11-30T17:54:58.097+08:00  INFO 52384 --- [moments-backend] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 50328 (http) with context path '/'
+2026-11-30T17:54:58.099+08:00  INFO 52384 --- [moments-backend] [           main] e.s.m.c.ContentHttpIntegrationTest       : Started ContentHttpIntegrationTest in 0.523 seconds (process running for 26.523)
+2026-11-30T17:54:58.214+08:00  INFO 52384 --- [moments-backend] [o-auto-3-exec-1] o.a.c.c.C.[Tomcat-2].[localhost].[/]     : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-30T17:54:58.214+08:00  INFO 52384 --- [moments-backend] [o-auto-3-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-11-30T17:54:58.214+08:00  INFO 52384 --- [moments-backend] [o-auto-3-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.768 s -- in edu.szu.moments.content.ContentHttpIntegrationTest
+[INFO] Running edu.szu.moments.content.SensitiveWordServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.250 s -- in edu.szu.moments.content.SensitiveWordServiceTest
+[INFO] Running edu.szu.moments.api.M01DiagnosticsTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in edu.szu.moments.api.M01DiagnosticsTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 53, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- jar:3.4.2:jar (default-jar) @ moments-backend ---
+[INFO]
+[INFO] --- spring-boot:3.5.16:repackage (repackage) @ moments-backend ---
+[INFO] Replacing main artifact <repo>/src/backend/target/moments-backend-0.1.0-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to <repo>/src/backend/target/moments-backend-0.1.0-SNAPSHOT.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  29.743 s
+[INFO] Finished at: 2026-11-30T17:55:00+08:00
+[INFO] ------------------------------------------------------------------------
