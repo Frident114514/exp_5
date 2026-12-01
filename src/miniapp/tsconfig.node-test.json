@@ -12,10 +12,14 @@
   },
   "include": [
     "src/api/httpPostApi.ts",
+    "src/api/mediaUploadCore.ts",
     "src/api/mockPostApi.ts",
     "src/api/session.ts",
     "src/api/types.ts",
     "src/utils/postRules.ts",
+    "src/utils/tags.ts",
+    "src/utils/media.ts",
+    "src/utils/submission.ts",
     "tests-node/**/*.ts"
   ]
 }

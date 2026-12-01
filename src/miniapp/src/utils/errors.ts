@@ -1,7 +1,12 @@
+import { isApiError } from '../api/http'
 import { PostApiError } from '../api/types'
 
 export function getErrorMessage(error: unknown): string {
   if (error instanceof PostApiError) {
+    return error.message
+  }
+
+  if (isApiError(error) && error.message.trim()) {
     return error.message
   }
 

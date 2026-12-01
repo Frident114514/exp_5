@@ -9,11 +9,14 @@
       <text class="post-card__time">{{ formatDateTime(post.createdAt) }}</text>
     </view>
 
-    <text class="post-card__text">{{ post.text }}</text>
+    <text v-if="post.text" class="post-card__text">{{ post.text }}</text>
+
+    <MediaPlaceholder v-if="post.media.length" :media="post.media" />
+    <TagRow v-if="post.tags.length" :tags="post.tags" />
 
     <view class="post-card__footer">
       <view class="post-card__labels">
-        <text class="post-card__label">纯文本</text>
+        <text class="post-card__label">{{ mediaLabel }}</text>
         <text v-if="post.updatedAt !== post.createdAt" class="post-card__label post-card__label--edited">
           已编辑
         </text>
@@ -35,13 +38,24 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { PostView } from '@/api/types'
+import MediaPlaceholder from '@/components/MediaPlaceholder.vue'
+import TagRow from '@/components/TagRow.vue'
 import { formatDateTime } from '@/utils/format'
+import { mediaSummary } from '@/utils/post'
 
-defineProps<{
+const props = defineProps<{
   post: PostView
   deleting: boolean
 }>()
+
+const mediaLabel = computed(() => {
+  const summary = mediaSummary(props.post.media)
+  if (summary.videoCount) return '1 个视频'
+  if (summary.imageCount) return `${summary.imageCount} 张图片`
+  return '纯文本'
+})
 
 const emit = defineEmits<{
   edit: [post: PostView]
