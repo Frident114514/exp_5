@@ -72,3 +72,11 @@ export function absoluteMediaUrl(url: string, origin: string = resolveMediaOrigi
   const path = url.startsWith('/') ? url : `/${url}`
   return `${normalizedOrigin}${path}`
 }
+/** 模型服务端点；路径相对 API 基础地址，后端提供后可只改环境变量。 */
+export function resolveAiTagsPath(): string {
+  return readEnv('VITE_MINIAPP_AI_TAGS_PATH')?.trim() || '/ai/tags'
+}
+
+export function resolveAiSummaryPath(): string {
+  return readEnv('VITE_MINIAPP_AI_SUMMARY_PATH')?.trim() || '/ai/summary'
+}

@@ -1,402 +1,248 @@
-<template>
-  <view class="page-shell">
-    <AppHeader
-      eyebrow="M06 · 发布动态"
-      title="写下这一刻"
-      description="第一周先完成纯文本发布，提交、成功与失败状态均可在 mock 模式下演示。"
-    />
-
-    <view class="page-content">
-      <view class="card">
-        <view class="section-heading">
-          <view>
-            <text class="section-heading__title">动态正文</text>
-            <text class="section-heading__hint">发布成功后会进入“我的动态”列表</text>
-          </view>
-          <text :class="['counter', { 'counter--danger': textLength > POST_TEXT_MAX_LENGTH }]">
-            {{ textLength }} / {{ POST_TEXT_MAX_LENGTH }}
-          </text>
-        </view>
-
-        <view class="mock-note">
-          <view class="mock-note__dot" />
-          <text v-if="isUsingMock">
-            当前使用符合 POST /api/v1/posts 契约的 Mock 服务；真实接口由 M02 合入后替换。
-          </text>
-          <text v-else>
-            当前调用真实 POST /api/v1/posts；登录状态由 M05 公共会话提供。
-          </text>
-        </view>
-
-        <view class="form-field">
-          <textarea
-            v-model="text"
-            class="post-input"
-            :disabled="status === 'submitting'"
-            :maxlength="-1"
-            placeholder="分享今天发生的事情……"
-            placeholder-class="post-input__placeholder"
-            @input="handleTextInput"
-          />
-          <text v-if="validationMessage" class="field-error">{{ validationMessage }}</text>
-        </view>
-
-        <view class="contract-preview">
-          <text class="contract-preview__label">本次提交字段</text>
-          <text class="contract-preview__value">
-            text、mediaIds: []、tags: []
-          </text>
-        </view>
-
-        <view v-if="isUsingMock" class="failure-toggle">
-          <view class="failure-toggle__copy">
-            <text class="failure-toggle__title">模拟下一次网络失败</text>
-            <text class="failure-toggle__hint">仅用于课堂演示失败提示与重试，不影响真实接口</text>
-          </view>
-          <switch
-            :checked="simulateFailure"
-            color="#335cff"
-            :disabled="status === 'submitting'"
-            @change="handleFailureToggle"
-          />
-        </view>
-
-        <StatusPanel
-          v-if="status === 'success'"
-          class="feedback"
-          tone="success"
-          title="发布成功"
-          :message="`动态 #${createdPostId} 已创建，可返回我的动态查看。`"
-        />
-
-        <StatusPanel
-          v-if="status === 'error'"
-          class="feedback"
-          tone="error"
-          title="发布失败"
-          :message="apiErrorMessage"
-        />
-
-        <button
-          v-if="status !== 'success'"
-          class="primary-button"
-          :disabled="status === 'submitting'"
-          @tap="submit"
-        >
-          {{ status === 'submitting' ? '正在提交…' : status === 'error' ? '重新提交' : '发布动态' }}
-        </button>
-
-        <view v-if="status === 'success'" class="success-actions">
-          <button class="primary-button" @tap="openMyPosts">查看我的动态</button>
-          <button class="secondary-button" @tap="continuePublishing">继续发布</button>
-        </view>
-      </view>
-
-      <button class="text-button" @tap="openMyPosts">返回我的动态</button>
-    </view>
-  </view>
-</template>
-
 <script setup lang="ts">
+/**
+ * 发布动态 · 维护人：M06
+ * 真实图片/视频上传、标签、模型建议、失败保留输入和 M05 视觉规范。
+ */
 import { computed, ref } from 'vue'
-import AppHeader from '@/components/AppHeader.vue'
-import StatusPanel from '@/components/StatusPanel.vue'
-import { getPostApi, isUsingMock, mockPostApi } from '@/api/runtime'
-import { countCodePoints, POST_TEXT_MAX_LENGTH, validateTextOnlyPost } from '@/utils/postRules'
-import { getErrorMessage } from '@/utils/errors'
+import { onShow } from '@dcloudio/uni-app'
+import AppButton from '@/components/AppButton.vue'
+import MediaEditor from '@/components/MediaEditor.vue'
+import TagEditor from '@/components/TagEditor.vue'
+import AiAssistPanel from '@/components/AiAssistPanel.vue'
+import { getPostApi } from '@/api/runtime.ts'
+import { countCodePoints, POST_TEXT_MAX_LENGTH } from '@/utils/postRules.ts'
+import { appendSummaryToText, isSuggestionCurrent, validatePostDraft } from '@/utils/submission.ts'
+import { getErrorMessage } from '@/utils/errors.ts'
+import { goBack, requireLogin } from '@/utils/navigate.ts'
+import { confirmAction } from '@/utils/feedback.ts'
+import type { EditableMediaItem } from '@/utils/media.ts'
 
-type RequestStatus = 'idle' | 'submitting' | 'success' | 'error'
+type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error'
 
 const text = ref('')
-const status = ref<RequestStatus>('idle')
+const media = ref<EditableMediaItem[]>([])
+const tags = ref<string[]>([])
+const suggestedTags = ref<string[]>([])
+const tagSuggestionSource = ref('')
+const summaryDraft = ref('')
+const summarySource = ref('')
+const submitStatus = ref<SubmitStatus>('idle')
+const submitError = ref('')
 const createdPostId = ref<number | null>(null)
-const apiErrorMessage = ref('')
-const simulateFailure = ref(false)
-const validationAttempted = ref(false)
 
 const textLength = computed(() => countCodePoints(text.value))
-const validationMessage = computed(() => {
-  if (!validationAttempted.value) return ''
-  const result = validateTextOnlyPost(text.value)
-  return result.valid ? '' : result.message
+const tagsFresh = computed(() => suggestedTags.value.length > 0 && isSuggestionCurrent(tagSuggestionSource.value, text.value))
+const summaryFresh = computed(() => summaryDraft.value.trim().length > 0 && isSuggestionCurrent(summarySource.value, text.value))
+const hasDraft = computed(() => text.value.trim().length > 0 || media.value.length > 0 || tags.value.length > 0)
+const submitting = computed(() => submitStatus.value === 'submitting')
+
+onShow(() => {
+  requireLogin()
 })
 
-function handleTextInput(): void {
-  if (status.value === 'error') {
-    status.value = 'idle'
-    apiErrorMessage.value = ''
+function clearServerError(): void {
+  if (submitStatus.value === 'error') {
+    submitStatus.value = 'idle'
+    submitError.value = ''
   }
 }
 
-function handleFailureToggle(event: Event): void {
-  const switchEvent = event as unknown as { detail: { value: boolean } }
-  simulateFailure.value = switchEvent.detail.value
+function handleTextInput(): void {
+  clearServerError()
+}
+
+function handleSuggestedTags(nextTags: string[], sourceText: string): void {
+  suggestedTags.value = nextTags
+  tagSuggestionSource.value = sourceText
+}
+
+function handleSuggestedSummary(summary: string, sourceText: string): void {
+  summaryDraft.value = summary
+  summarySource.value = sourceText
+}
+
+function adoptSummary(): void {
+  if (!summaryFresh.value) return
+  text.value = appendSummaryToText(text.value, summaryDraft.value)
+  summaryDraft.value = ''
+  summarySource.value = ''
+  suggestedTags.value = []
+  tagSuggestionSource.value = ''
+  clearServerError()
+}
+
+function discardSummary(): void {
+  summaryDraft.value = ''
+  summarySource.value = ''
+}
+
+async function cancel(): Promise<void> {
+  if (hasDraft.value) {
+    const confirmed = await confirmAction('当前正文、媒体或标签尚未发布，确定退出吗？', '取消发布')
+    if (!confirmed) return
+  }
+  goBack()
 }
 
 async function submit(): Promise<void> {
-  if (status.value === 'submitting') return
-
-  validationAttempted.value = true
-  const validation = validateTextOnlyPost(text.value)
-  if (!validation.valid) {
-    status.value = 'idle'
+  if (submitting.value) return
+  submitError.value = ''
+  const draft = validatePostDraft(text.value, media.value, tags.value)
+  if (!draft.valid) {
+    submitError.value = draft.message
+    submitStatus.value = 'error'
     return
   }
 
-  if (simulateFailure.value && isUsingMock) {
-    mockPostApi.failNextRequest()
-    simulateFailure.value = false
-  }
-
-  status.value = 'submitting'
-  apiErrorMessage.value = ''
-
+  submitStatus.value = 'submitting'
   try {
-    const created = await getPostApi().create({
-      text: validation.normalized,
-      mediaIds: [],
-      tags: [],
+    const result = await getPostApi().create({
+      text: draft.text,
+      mediaIds: draft.mediaIds,
+      tags: draft.tags,
     })
-    createdPostId.value = created.id
-    status.value = 'success'
-    text.value = ''
-    validationAttempted.value = false
+    createdPostId.value = result.id
+    submitStatus.value = 'success'
   } catch (error) {
-    apiErrorMessage.value = getErrorMessage(error)
-    status.value = 'error'
+    // 敏感词、网络等发布错误都保留正文/媒体/标签，修改后可重试。
+    submitError.value = getErrorMessage(error)
+    submitStatus.value = 'error'
   }
-}
-
-function continuePublishing(): void {
-  status.value = 'idle'
-  createdPostId.value = null
-  apiErrorMessage.value = ''
 }
 
 function openMyPosts(): void {
-  const pages = getCurrentPages()
-  const previous = pages[pages.length - 2]
-
-  if (previous?.route === 'pages/my-posts/index') {
-    uni.navigateBack()
-    return
-  }
-
   uni.redirectTo({ url: '/pages/my-posts/index' })
+}
+
+function continuePublishing(): void {
+  text.value = ''
+  media.value = []
+  tags.value = []
+  suggestedTags.value = []
+  summaryDraft.value = ''
+  tagSuggestionSource.value = ''
+  summarySource.value = ''
+  createdPostId.value = null
+  submitError.value = ''
+  submitStatus.value = 'idle'
 }
 </script>
 
-<style scoped>
-.page-shell {
-  min-height: 100vh;
-  padding: 28rpx 28rpx 54rpx;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(89, 122, 255, 0.08), transparent 30%),
-    #f5f7fb;
-}
+<template>
+  <view class="page safe-bottom">
+    <view class="section">
+      <text class="section__title">发布动态</text>
+      <text class="section__desc">支持纯文本、1–9 张图片或 1 个 MP4 视频，可添加最多 5 个标签。</text>
+    </view>
 
-.page-content {
-  display: flex;
-  flex-direction: column;
-  gap: 24rpx;
-  margin-top: 24rpx;
-}
+    <view v-if="submitStatus === 'success'" class="section">
+      <text class="section__title">发布成功</text>
+      <text class="section__desc">动态 #{{ createdPostId }} 已创建。</text>
+      <view class="stack action-stack">
+        <AppButton type="primary" @click="openMyPosts">查看我的动态</AppButton>
+        <AppButton type="secondary" @click="continuePublishing">继续发布</AppButton>
+      </view>
+    </view>
 
-.card {
-  padding: 34rpx;
-  border: 1rpx solid #e4e8ef;
-  border-radius: 28rpx;
-  background: #ffffff;
-  box-shadow: 0 18rpx 60rpx rgba(27, 39, 71, 0.08);
-}
+    <template v-else>
+      <view class="section">
+        <view class="row">
+          <text class="section__title">动态正文</text>
+          <text :class="['text-caption', { 'text-danger': textLength > POST_TEXT_MAX_LENGTH }]">
+            {{ textLength }} / {{ POST_TEXT_MAX_LENGTH }}
+          </text>
+        </view>
+        <textarea
+          v-model="text"
+          class="post-textarea"
+          :disabled="submitting"
+          :maxlength="-1"
+          placeholder="分享今天发生的事情……"
+          placeholder-class="form-placeholder"
+          @input="handleTextInput"
+        />
+      </view>
 
-.section-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24rpx;
-  margin-bottom: 24rpx;
-}
+      <view class="section">
+        <MediaEditor v-model="media" :disabled="submitting" @update:model-value="clearServerError" />
+      </view>
 
-.section-heading__title,
-.section-heading__hint {
-  display: block;
-}
+      <view class="section">
+        <AiAssistPanel
+          :text="text"
+          :disabled="submitting"
+          @tags="handleSuggestedTags"
+          @summary="handleSuggestedSummary"
+        />
+      </view>
 
-.section-heading__title {
-  color: #172033;
-  font-size: 32rpx;
-  font-weight: 800;
-}
+      <view v-if="suggestedTags.length" class="section">
+        <text class="section__title">推荐标签</text>
+        <text v-if="!tagsFresh" class="form-error">正文已修改，请重新生成标签后再采用。</text>
+        <TagEditor
+          v-if="tagsFresh"
+          v-model="tags"
+          :suggestions="suggestedTags"
+          :disabled="submitting"
+          @update:model-value="clearServerError"
+        />
+      </view>
 
-.section-heading__hint {
-  margin-top: 8rpx;
-  color: #7a8496;
-  font-size: 23rpx;
-  line-height: 1.5;
-}
+      <view class="section">
+        <TagEditor v-model="tags" :disabled="submitting" @update:model-value="clearServerError" />
+      </view>
 
-.counter {
-  flex: 0 0 auto;
-  color: #7a8496;
-  font-size: 22rpx;
-  font-variant-numeric: tabular-nums;
-}
+      <view v-if="summaryDraft" class="section">
+        <text class="section__title">摘要建议</text>
+        <text v-if="!summaryFresh" class="form-error">正文已修改，旧摘要不再对应当前正文，请重新生成。</text>
+        <textarea
+          v-model="summaryDraft"
+          class="summary-textarea"
+          :disabled="submitting || !summaryFresh"
+          :maxlength="-1"
+        />
+        <view class="row">
+          <AppButton type="secondary" :block="false" :disabled="!summaryFresh" @click="adoptSummary">插入正文</AppButton>
+          <AppButton type="ghost" :block="false" @click="discardSummary">放弃建议</AppButton>
+        </view>
+      </view>
 
-.counter--danger {
-  color: #c4323d;
-  font-weight: 700;
-}
+      <view v-if="submitError" class="section form-error">{{ submitError }}</view>
 
-.mock-note {
-  display: flex;
-  gap: 14rpx;
-  align-items: flex-start;
-  margin-bottom: 24rpx;
-  padding: 18rpx 20rpx;
-  color: #48536a;
-  border: 1rpx solid #dfe5f4;
-  border-radius: 16rpx;
-  background: #f6f8ff;
-  font-size: 22rpx;
-  line-height: 1.6;
-}
+      <view class="section action-stack">
+        <AppButton type="primary" size="large" :loading="submitting" @click="submit">
+          {{ submitting ? '发布中…' : '发布动态' }}
+        </AppButton>
+        <AppButton type="ghost" :disabled="submitting" @click="cancel">取消</AppButton>
+      </view>
+    </template>
+  </view>
+</template>
 
-.mock-note__dot {
-  flex: 0 0 auto;
-  width: 12rpx;
-  height: 12rpx;
-  margin-top: 11rpx;
-  border-radius: 50%;
-  background: #335cff;
-}
-
-.form-field {
-  margin-bottom: 22rpx;
-}
-
-.post-input {
+<style lang="scss" scoped>
+.post-textarea,
+.summary-textarea {
   width: 100%;
-  min-height: 330rpx;
-  padding: 26rpx;
-  color: #20293a;
-  border: 1rpx solid #d8deea;
-  border-radius: 20rpx;
-  background: #fbfcff;
-  font-size: 29rpx;
-  line-height: 1.7;
+  min-height: 300rpx;
+  padding: $space-md;
+  font-size: $font-size-body;
+  line-height: $line-height-base;
+  color: $text-primary;
+  border: 1px solid $border-color;
+  border-radius: $radius-md;
+  background: $bg-card;
 }
 
-.post-input:focus {
-  border-color: #7f9bff;
-  background: #ffffff;
+.summary-textarea {
+  min-height: 180rpx;
+  margin-bottom: $space-sm;
 }
 
-.post-input__placeholder {
-  color: #a1a9b6;
+.text-danger {
+  color: $color-danger;
 }
 
-.field-error {
-  display: block;
-  margin-top: 12rpx;
-  color: #c4323d;
-  font-size: 23rpx;
-}
-
-.contract-preview {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20rpx;
-  padding: 18rpx 20rpx;
-  border-radius: 15rpx;
-  background: #f5f7fb;
-  font-size: 22rpx;
-}
-
-.contract-preview__label {
-  color: #7a8496;
-}
-
-.contract-preview__value {
-  color: #334155;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-}
-
-.failure-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 22rpx;
-  margin-top: 20rpx;
-  padding: 22rpx 0 2rpx;
-  border-top: 1rpx solid #edf0f5;
-}
-
-.failure-toggle__copy {
-  display: flex;
-  flex-direction: column;
-  gap: 6rpx;
-}
-
-.failure-toggle__title {
-  color: #344054;
-  font-size: 24rpx;
-  font-weight: 700;
-}
-
-.failure-toggle__hint {
-  color: #8b95a5;
-  font-size: 21rpx;
-  line-height: 1.5;
-}
-
-.feedback {
-  margin-top: 24rpx;
-}
-
-.primary-button,
-.secondary-button {
-  width: 100%;
-  margin: 26rpx 0 0;
-  padding: 24rpx 30rpx;
-  border-radius: 18rpx;
-  font-size: 28rpx;
-  font-weight: 750;
-  line-height: 1.2;
-}
-
-.primary-button {
-  color: #ffffff;
-  background: linear-gradient(135deg, #3159f4, #557cff);
-  box-shadow: 0 12rpx 28rpx rgba(51, 92, 255, 0.22);
-}
-
-.primary-button[disabled] {
-  opacity: 0.58;
-  box-shadow: none;
-}
-
-.secondary-button {
-  color: #2748ad;
-  background: #edf1ff;
-}
-
-.success-actions {
-  display: flex;
-  gap: 16rpx;
-}
-
-.success-actions .primary-button,
-.success-actions .secondary-button {
-  flex: 1;
-}
-
-.text-button {
-  margin: 0;
-  padding: 18rpx;
-  color: #58647a;
-  background: transparent;
-  font-size: 24rpx;
+.action-stack {
+  margin-top: $space-sm;
 }
 </style>

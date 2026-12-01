@@ -1,29 +1,49 @@
 <template>
   <view class="media" :class="'media--' + variant">
     <view class="media__grid" :class="gridClass">
-      <view v-for="(item, index) in visible" :key="item.id" class="media__tile">
-        <text v-if="!isVideoType(item.type)" class="media__kind">图片</text>
-        <text v-else class="media__play">▶</text>
-        <text v-if="isVideoType(item.type)" class="media__kind media__kind--video">视频</text>
+      <view v-for="(item, index) in visible" :key="item.id" class="media__tile" @tap="openMedia(item)">
+        <image
+          v-if="item.type === 'IMAGE'"
+          class="media__content"
+          :src="mediaUrl(item)"
+          mode="aspectFill"
+        />
+        <video
+          v-else-if="statusOf(item) === 'READY'"
+          class="media__content"
+          :src="mediaUrl(item)"
+          :controls="variant === 'detail'"
+          object-fit="cover"
+        />
+        <view v-else class="media__state" :class="`media__state--${statusOf(item).toLowerCase()}`">
+          <view v-if="statusOf(item) === 'PROCESSING'" class="media__spinner" />
+          <text class="media__state-icon">{{ statusOf(item) === 'FAILED' ? '!' : '…' }}</text>
+          <text class="media__state-text">{{ processingText(item) }}</text>
+        </view>
+
+        <text v-if="item.type === 'VIDEO'" class="media__kind media__kind--video">视频 · {{ processingText(item) }}</text>
         <text class="media__index">{{ index + 1 }}/{{ total }}</text>
       </view>
       <view v-if="extraCount > 0" class="media__tile media__tile--more">
         <text class="media__more">+{{ extraCount }}</text>
       </view>
     </view>
-    <text v-if="variant === 'detail'" class="media__hint">媒体预览与播放将在后续阶段开放</text>
+    <text v-if="variant === 'detail' && hasVideo" class="media__hint">视频为 MP4；处理完成后可直接播放</text>
   </view>
 </template>
 
 <script setup lang="ts">
+/** 媒体展示与视频处理状态 · M07 页面复用，M06 维护状态口径。 */
 import { computed } from 'vue'
-import type { MediaItem } from '@/api/types.ts'
+import type { MediaItem, MediaProcessingStatus } from '@/api/types.ts'
+import { absoluteMediaUrl } from '@/config/env.ts'
+import { processingStatusText, resolveProcessingStatus } from '@/utils/media.ts'
 import { isVideoType } from '@/utils/post.ts'
 
 const props = withDefaults(
   defineProps<{
     media: MediaItem[]
-    /** card：列表缩略图占位；detail：详情大图占位 */
+    /** card：列表缩略图；detail：详情大图与播放 */
     variant?: 'card' | 'detail'
   }>(),
   { variant: 'card' },
@@ -31,8 +51,8 @@ const props = withDefaults(
 
 const limit = computed(() => (props.variant === 'detail' ? 9 : 3))
 const total = computed(() => props.media.length)
+const hasVideo = computed(() => props.media.some((item) => isVideoType(item.type)))
 
-/** 超出上限时让最后一个格子显示 +N，保证每行铺满、不出现残缺行。 */
 const visible = computed(() => {
   const hasExtra = total.value > limit.value
   const count = hasExtra ? Math.max(0, limit.value - 1) : Math.min(total.value, limit.value)
@@ -51,105 +71,47 @@ const gridClass = computed(() => {
   if (count === 2) return 'is-double'
   return 'is-triple'
 })
+
+function mediaUrl(item: MediaItem): string {
+  return absoluteMediaUrl(item.url)
+}
+
+function statusOf(item: MediaItem): MediaProcessingStatus {
+  return resolveProcessingStatus(item)
+}
+
+function processingText(item: MediaItem): string {
+  if (item.type !== 'VIDEO') return '图片'
+  if (statusOf(item) === 'FAILED' && item.processingMessage) return item.processingMessage
+  return processingStatusText(statusOf(item))
+}
+
+function openMedia(item: MediaItem): void {
+  if (item.type !== 'IMAGE') return
+  uni.previewImage({ urls: props.media.filter((media) => media.type === 'IMAGE').map(mediaUrl), current: mediaUrl(item) })
+}
 </script>
 
 <style scoped>
-.media {
-  margin-top: 16rpx;
-}
-
-.media__grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8rpx;
-}
-
-.media__tile {
-  position: relative;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #eef0f4;
-  border: 1rpx solid #e2e6ee;
-  border-radius: 12rpx;
-  overflow: hidden;
-}
-
-.media__grid.is-single .media__tile,
-.media__grid.is-video .media__tile {
-  width: 100%;
-  height: 300rpx;
-}
-
-.media__grid.is-double .media__tile {
-  width: calc(50% - 4rpx);
-  height: 220rpx;
-}
-
-.media__grid.is-triple .media__tile {
-  width: calc(33.33% - 6rpx);
-  height: 180rpx;
-}
-
-.media--detail .media__grid.is-single .media__tile,
-.media--detail .media__grid.is-video .media__tile {
-  height: 420rpx;
-}
-
-.media--detail .media__grid.is-double .media__tile {
-  height: 260rpx;
-}
-
-.media--detail .media__grid.is-triple .media__tile {
-  height: 220rpx;
-}
-
-.media__kind {
-  font-size: 24rpx;
-  color: #8a93a5;
-}
-
-.media__play {
-  position: absolute;
-  width: 84rpx;
-  height: 84rpx;
-  line-height: 84rpx;
-  text-align: center;
-  border-radius: 50%;
-  background-color: rgba(23, 30, 45, 0.55);
-  color: #ffffff;
-  font-size: 34rpx;
-}
-
-.media__kind--video {
-  position: absolute;
-  left: 10rpx;
-  bottom: 8rpx;
-  font-size: 20rpx;
-}
-
-.media__index {
-  position: absolute;
-  right: 10rpx;
-  bottom: 8rpx;
-  font-size: 20rpx;
-  color: #6f7789;
-}
-
-.media__tile--more {
-  background-color: #e6e9f0;
-}
-
-.media__more {
-  font-size: 30rpx;
-  color: #59616f;
-}
-
-.media__hint {
-  display: block;
-  margin-top: 10rpx;
-  font-size: 22rpx;
-  color: #a0a7b6;
-}
+.media { margin-top: 16rpx; }
+.media__grid { display: flex; flex-wrap: wrap; gap: 8rpx; }
+.media__tile { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1rpx solid #e2e6ee; border-radius: 12rpx; background-color: #eef0f4; }
+.media__grid.is-single .media__tile, .media__grid.is-video .media__tile { width: 100%; height: 300rpx; }
+.media__grid.is-double .media__tile { width: calc(50% - 4rpx); height: 220rpx; }
+.media__grid.is-triple .media__tile { width: calc(33.33% - 6rpx); height: 180rpx; }
+.media--detail .media__grid.is-single .media__tile, .media--detail .media__grid.is-video .media__tile { height: 420rpx; }
+.media--detail .media__grid.is-double .media__tile { height: 260rpx; }
+.media--detail .media__grid.is-triple .media__tile { height: 220rpx; }
+.media__content { width: 100%; height: 100%; }
+.media__state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10rpx; width: 100%; height: 100%; color: #64748b; }
+.media__state--failed { color: #c4323d; background: #fff1f2; }
+.media__state-icon { font-size: 34rpx; font-weight: 700; }
+.media__state-text { padding: 0 12rpx; font-size: 22rpx; text-align: center; }
+.media__spinner { width: 42rpx; height: 42rpx; border: 4rpx solid #cbd5e1; border-top-color: #3a6ff2; border-radius: 50%; animation: media-spin 800ms linear infinite; }
+.media__kind--video, .media__index { position: absolute; right: 10rpx; bottom: 8rpx; padding: 2rpx 6rpx; border-radius: 5rpx; background: rgba(23, 30, 45, 0.58); color: #fff; font-size: 20rpx; }
+.media__kind--video { left: 10rpx; right: auto; }
+.media__tile--more { background-color: #e6e9f0; }
+.media__more { font-size: 30rpx; color: #59616f; }
+.media__hint { display: block; margin-top: 10rpx; font-size: 22rpx; color: #8a93a5; }
+@keyframes media-spin { to { transform: rotate(360deg); } }
 </style>
