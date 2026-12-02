@@ -78,6 +78,18 @@ function goPublish(): void {
   }
 }
 
+function goFriends(): void {
+  if (requireLogin()) {
+    openRoute('friends')
+  }
+}
+
+function goFriendRequests(): void {
+  if (requireLogin()) {
+    openRoute('friendRequests')
+  }
+}
+
 function goPlaza(): void {
   openRoute('square')
 }
@@ -123,6 +135,8 @@ function goPlaza(): void {
         <view class="stack actions">
           <AppButton type="secondary" @click="goMyPosts">我的动态</AppButton>
           <AppButton type="secondary" @click="goPublish">发布动态</AppButton>
+          <AppButton type="secondary" @click="goFriends">我的好友</AppButton>
+          <AppButton type="ghost" @click="goFriendRequests">好友申请</AppButton>
           <AppButton type="ghost" @click="goPlaza">去广场看看</AppButton>
           <AppButton type="ghost" @click="goPassword">修改密码</AppButton>
           <AppButton type="danger" @click="logout">退出登录</AppButton>

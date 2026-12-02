@@ -26,10 +26,11 @@ const ENTRY_TEXT: Record<string, { title: string; desc: string }> = {
   square: { title: '看广场', desc: '浏览大家发的图文与视频，可按标签和日期筛选' },
   publish: { title: '发布动态', desc: '写文字、选图片或短视频，打上标签' },
   myPosts: { title: '我的动态', desc: '查看、编辑或删除自己发过的内容' },
+  friends: { title: '好友', desc: '搜索用户、处理申请、查看好友列表' },
   profile: { title: '个人资料', desc: '查看账号信息、修改密码' },
 }
 
-const entryNames: RouteName[] = ['square', 'publish', 'myPosts', 'profile']
+const entryNames: RouteName[] = ['square', 'publish', 'myPosts', 'friends', 'profile']
 const entries = entryNames.map((name) => ({
   name,
   title: ENTRY_TEXT[name].title,

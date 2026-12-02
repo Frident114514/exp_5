@@ -54,9 +54,9 @@ describe('路由表与 pages.json 一致性', () => {
     expect(owners.has('M07')).toBe(true)
   })
 
-  it('合并后共 10 个页面', () => {
-    expect(routeEntries).toHaveLength(10)
-    expect(pagesConfig.pages).toHaveLength(10)
+  it('合并后共 13 个页面（第 2 周新增好友、好友申请、搜索用户）', () => {
+    expect(routeEntries).toHaveLength(13)
+    expect(pagesConfig.pages).toHaveLength(13)
   })
 })
 
@@ -68,7 +68,7 @@ describe('登录要求', () => {
   })
 
   it('作者流程与账号设置要求登录', () => {
-    for (const name of ['publish', 'myPosts', 'edit', 'profile', 'password'] as RouteName[]) {
+    for (const name of ['publish', 'myPosts', 'edit', 'profile', 'password', 'friends', 'friendRequests', 'userSearch'] as RouteName[]) {
       expect(getRoute(name).requiresAuth, `${name} 应要求登录`).toBe(true)
     }
   })

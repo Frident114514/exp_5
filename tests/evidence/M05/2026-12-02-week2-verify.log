@@ -1,0 +1,123 @@
+﻿# M05 第二周验证记录
+# 时间：2026-12-02 21:52:17 +08:00
+# 环境：Windows 11 / Node v24.21.0 / pnpm 11.19.0
+# 范围：统一登录态、好友接口层与三个页面、视觉规范
+# 工作目录：src/miniapp
+
+
+===== 类型检查 =====
+$ pnpm type-check
+$ vue-tsc --noEmit
+[exit code: 0]
+
+===== Vitest（含好友接口 14 项） =====
+$ pnpm test
+$ vitest run
+
+ RUN  v1.6.1 D:/project-softweare/exp_5/src/miniapp
+
+ ✓ tests/postRules.test.ts  (4 tests) 3ms
+ ✓ tests/validate.spec.ts  (12 tests) 4ms
+ ✓ tests/env.spec.ts  (9 tests) 4ms
+ ✓ tests/auth-contract.spec.ts  (8 tests) 3ms
+ ✓ tests/routes.spec.ts  (14 tests) 6ms
+ ✓ tests/mockPostApi.test.ts  (8 tests) 7ms
+ ✓ tests/auth-store.spec.ts  (10 tests) 6ms
+ ✓ tests/http.spec.ts  (13 tests) 21ms
+ ✓ tests/friends.spec.ts  (14 tests) 10ms
+ ✓ tests/navigate.spec.ts  (12 tests) 6ms
+ ✓ tests/runtime.spec.ts  (3 tests) 6ms
+ ✓ tests/components/AppButton.spec.ts  (7 tests) 28ms
+ ✓ tests/components/StateView.spec.ts  (8 tests) 27ms
+ ✓ tests/components/FormField.spec.ts  (11 tests) 36ms
+
+ Test Files  14 passed (14)
+      Tests  133 passed (133)
+   Start at  21:52:19
+   Duration  800ms (transform 715ms, setup 0ms, collect 1.87s, tests 167ms, environment 1.01s, prepare 1.44s)
+
+[exit code: 0]
+
+===== M06 node 测试 =====
+$ pnpm test:node
+$ powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/run-node-tests.ps1
+▶ 纯文本动态规则
+  ✔ 去除首尾空白并拒绝空正文 (0.7544ms)
+  ✔ 允许 10000 个 Unicode 码点并拒绝第 10001 个 (0.1758ms)
+  ✔ 按 Unicode 码点计数 (0.7563ms)
+  ✔ 编辑清空文字时必须保留媒体 (0.1186ms)
+✔ 纯文本动态规则 (2.4611ms)
+▶ MockPostApi 第一周契约行为
+  ✔ 创建后可在本人列表和详情中读取 (0.8429ms)
+  ✔ 本人列表按发布时间倒序分页 (0.2253ms)
+  ✔ 编辑正文并刷新 updatedAt (0.1664ms)
+  ✔ 删除后列表和详情均不可见 (0.5115ms)
+  ✔ 禁止编辑或删除他人动态 (0.2012ms)
+  ✔ 模拟一次网络失败后可重试成功 (0.2783ms)
+  ✔ 拒绝非法分页和第一周媒体/标签请求 (0.1682ms)
+✔ MockPostApi 第一周契约行为 (2.6794ms)
+▶ 登录态与真实 PostApi 适配
+  ✔ 读取 M05 统一会话键中的真实用户 (0.2224ms)
+  ✔ 兼容 token 与 user 分键保存的登录态 (0.0945ms)
+  ✔ 真实 PostApi 保留 PATCH 方法并映射业务错误码 (0.2033ms)
+✔ 登录态与真实 PostApi 适配 (0.6267ms)
+ℹ tests 14
+ℹ suites 3
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10.781
+[exit code: 0]
+
+===== M07 node 测试 =====
+$ pnpm test:m07
+$ node tests/index.ts
+✔ formatDateTime 按北京时间输出 YYYY-MM-DD HH:mm (0.5984ms)
+✔ formatDateTime 对空值与非法输入返回空串，不产生 Invalid Date (0.0705ms)
+✔ formatDate 只返回日期 (0.0683ms)
+✔ formatRelativeTime 按区间返回中文相对时间 (0.1056ms)
+✔ formatRating 有评分时保留 1 位小数与人数 (0.1007ms)
+✔ formatRating 无评分时不伪造 0 分 (0.0804ms)
+✔ formatRating 星级按四舍五入取整 (0.0585ms)
+✔ 初始状态：无数据、hasMore 为真等待加载 (0.5701ms)
+✔ 第一页写入后仍可继续加载 (0.2102ms)
+✔ 第二页追加且保持服务端顺序 (0.1239ms)
+✔ 分页边界重复 id 会被去重 (0.07ms)
+✔ 空结果：页面应显示空状态且不再请求下一页 (0.0474ms)
+✔ 返回空页但 total 未变时不会死循环 (0.2948ms)
+✔ 缺失 total/items 的异常响应不会抛错 (0.0645ms)
+✔ postExcerpt 折叠换行与多余空白 (0.1104ms)
+✔ postExcerpt 超长按码点截断并加省略号 (0.0511ms)
+✔ mediaSummary 统计图片与视频 (0.117ms)
+✔ normalizeTags 去空白、去重并限制 5 个 (0.0915ms)
+✔ buildUrl 拼接路径、去重斜杠并跳过空参数 (0.1085ms)
+✔ 成功响应解开包装并返回 data (0.1453ms)
+✔ 业务错误码转成 ApiError（HTTP 200 也是失败） (0.2803ms)
+✔ 404 识别为“不存在/已删除” (0.0977ms)
+✔ 500 或非契约响应给出可读提示，不返回 undefined (0.1733ms)
+✔ 网络失败与超时分别归类 (0.5902ms)
+✔ 列表与详情请求的路径和分页参数符合契约 (0.1737ms)
+✔ 分页参数按契约夹紧：page>=1，pageSize 1..50 (0.0637ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8.6748
+[exit code: 0]
+
+===== 微信小程序构建 =====
+$ pnpm build:mp-weixin
+$ uni build -p mp-weixin
+编译器版本：5.38（vue3）
+正在编译中...
+
+​已开启 uni统计 2.0​
+
+DONE  Build complete.
+运行方式：打开 微信开发者工具, 导入 dist\build\mp-weixin 运行。
+[exit code: 0]
