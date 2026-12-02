@@ -92,8 +92,40 @@ export function createAuthState(api: AdminApi, storage: Storage, sessionKey = SE
   行为：只撤销当前请求所属的会话。
   实现：比较版本后清理，较早请求的 401 不影响后来建立的新会话。
   */
-  function expireSession(requestVersion: number): void {
-    if (requestVersion === version.value) clearSession('登录已失效，请重新登录')
+  function expireSession(requestVersion: number, message = '登录已失效，请重新登录'): void {
+    if (requestVersion === version.value) clearSession(message)
+  }
+
+  /*
+  行为：修改本人密码，完成后用新密码重新登录。
+  实现：成功或结果不明时仅清除发起请求的会话；明确拒绝交由表单处理。
+  */
+  async function changePassword(
+    oldPassword: string,
+    newPassword: string,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const current = getRequestSession()
+    if (!current) throw new ApiError('登录已失效，请重新登录', 401, 'UNAUTHENTICATED')
+    try {
+      await api.changePassword(oldPassword, newPassword, signal)
+    } catch (failure) {
+      if (signal.aborted || current.version !== version.value) return
+      if (
+        failure instanceof ApiError &&
+        failure.code !== 'INVALID_RESPONSE' &&
+        ((failure.status >= 400 && failure.status < 500 && failure.status !== 408) ||
+          (failure.status === 503 && failure.code === 'SERVICE_BUSY'))
+      ) {
+        throw failure
+      }
+      expireSession(
+        current.version,
+        '无法确认密码是否已修改。请先用新密码登录；若提示密码错误，再试原密码。',
+      )
+      return
+    }
+    if (!signal.aborted) expireSession(current.version, '密码已修改，请使用新密码重新登录。')
   }
 
   /*
@@ -186,6 +218,7 @@ export function createAuthState(api: AdminApi, storage: Storage, sessionKey = SE
     clearSession,
     getRequestSession,
     expireSession,
+    changePassword,
     ensureSession,
   }
 }

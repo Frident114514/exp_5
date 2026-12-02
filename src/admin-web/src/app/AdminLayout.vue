@@ -1,13 +1,36 @@
 <script setup lang="ts">
-import { ChatDotSquare, Document, SwitchButton, User } from '@element-plus/icons-vue'
-import { computed } from 'vue'
+import {
+  ChatDotSquare,
+  DataAnalysis,
+  Document,
+  Lock,
+  SwitchButton,
+  User,
+  Warning,
+} from '@element-plus/icons-vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import PasswordChangeDialog from '../modules/auth/components/PasswordChangeDialog.vue'
 import { auth, isDemo } from './services'
 
 const route = useRoute()
 const router = useRouter()
 const title = computed(() => String(route.meta.title || '管理台'))
+const showPassword = ref(false)
+const passwordDemoNotice = ref(false)
+
+/*
+行为：打开改密入口，或提示演示账号的密码规则。
+实现：真实会话加载表单，样例账号使用固定密码。
+*/
+function openPassword(): void {
+  if (isDemo) {
+    passwordDemoNotice.value = true
+    return
+  }
+  showPassword.value = true
+}
 
 /*
 行为：退出当前标签页的管理员会话。
@@ -36,6 +59,12 @@ async function logout(): Promise<void> {
         <RouterLink to="/posts" :class="{ active: route.path === '/posts' }">
           <el-icon><Document /></el-icon><span>动态管理</span>
         </RouterLink>
+        <RouterLink to="/sensitive-words" :class="{ active: route.path === '/sensitive-words' }">
+          <el-icon><Warning /></el-icon><span>敏感词管理</span>
+        </RouterLink>
+        <RouterLink to="/statistics" :class="{ active: route.path === '/statistics' }">
+          <el-icon><DataAnalysis /></el-icon><span>统计概览</span>
+        </RouterLink>
       </nav>
       <div class="sidebar-note">
         <span class="status-dot"></span>管理员工作空间<span>多媒体朋友圈展示系统</span>
@@ -50,12 +79,23 @@ async function logout(): Promise<void> {
           <span v-if="isDemo" class="demo-chip">样例演示</span>
           <span class="account-avatar">{{ auth.user.value?.nickname.slice(0, 1) || '管' }}</span>
           <span class="account-name">{{ auth.user.value?.nickname }}</span>
+          <el-button text @click="openPassword">
+            <el-icon><Lock /></el-icon><span>修改密码</span>
+          </el-button>
           <el-button text aria-label="退出登录" @click="logout"
             ><el-icon><SwitchButton /></el-icon><span>退出</span></el-button
           >
         </div>
       </header>
       <main class="workspace">
+        <el-alert
+          v-if="passwordDemoNotice"
+          class="workspace-notice"
+          title="样例账号使用固定密码。请连接真实后台后再试修改密码。"
+          type="info"
+          show-icon
+          @close="passwordDemoNotice = false"
+        />
         <el-alert
           v-if="isDemo"
           class="workspace-notice"
@@ -76,5 +116,6 @@ async function logout(): Promise<void> {
       </main>
       <footer class="workspace-footer">多媒体朋友圈展示系统<span>管理员工作空间</span></footer>
     </div>
+    <PasswordChangeDialog v-if="showPassword" @close="showPassword = false" />
   </div>
 </template>

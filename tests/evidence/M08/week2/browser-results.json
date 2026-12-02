@@ -1,0 +1,167 @@
+{
+  "browser": "Chromium 151.0.7922.34",
+  "framework": "Playwright 1.62.1",
+  "checks": [
+    {
+      "label": "未登录访问用户管理跳转登录",
+      "pass": true
+    },
+    {
+      "label": "普通用户真实登录后仍留在管理登录页",
+      "pass": true
+    },
+    {
+      "label": "管理员真实登录并显示用户列表",
+      "request": "/api/v1/admin/users?page=1&pageSize=10",
+      "http": 200,
+      "code": "OK",
+      "total": 13,
+      "visibleRows": 10,
+      "ids": [
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4
+      ]
+    },
+    {
+      "label": "页面显示刚注册的测试用户",
+      "request": "/api/v1/admin/users?keyword=m08_list_01&page=1&pageSize=10",
+      "http": 200,
+      "code": "OK",
+      "total": 1,
+      "visibleRows": 1,
+      "ids": [
+        2
+      ]
+    },
+    {
+      "label": "用户列表筛选第一页与 API 数据一致",
+      "request": "/api/v1/admin/users?keyword=m08_list_&page=1&pageSize=10",
+      "http": 200,
+      "code": "OK",
+      "total": 12,
+      "visibleRows": 10,
+      "ids": [
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4
+      ]
+    },
+    {
+      "label": "用户列表第二页保留筛选",
+      "request": "/api/v1/admin/users?keyword=m08_list_&page=2&pageSize=10",
+      "http": 200,
+      "code": "OK",
+      "total": 12,
+      "visibleRows": 2,
+      "ids": [
+        3,
+        2
+      ]
+    },
+    {
+      "label": "从导航进入真实动态列表",
+      "request": "/api/v1/admin/posts?page=1&pageSize=10",
+      "http": 200,
+      "code": "OK",
+      "total": 14,
+      "visibleRows": 10,
+      "ids": [
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5
+      ]
+    },
+    {
+      "label": "动态列表按正文、作者、标签和日期筛出 12 条",
+      "request": "/api/v1/admin/posts?keyword=M08+%E8%81%94%E8%B0%83&tag=%E6%A0%A1%E5%9B%AD&authorId=2&from=2026-12-02&to=2026-12-02&page=1&pageSize=10",
+      "http": 200,
+      "code": "OK",
+      "total": 12,
+      "visibleRows": 10,
+      "ids": [
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3
+      ]
+    },
+    {
+      "label": "动态第二页保留全部筛选条件",
+      "request": "/api/v1/admin/posts?keyword=M08+%E8%81%94%E8%B0%83&tag=%E6%A0%A1%E5%9B%AD&authorId=2&from=2026-12-02&to=2026-12-02&page=2&pageSize=10",
+      "http": 200,
+      "code": "OK",
+      "total": 12,
+      "visibleRows": 2,
+      "ids": [
+        2,
+        1
+      ]
+    },
+    {
+      "label": "不匹配标签显示空结果并回到第一页",
+      "request": "/api/v1/admin/posts?keyword=M08+%E8%81%94%E8%B0%83&tag=%E4%B8%8D%E5%AD%98%E5%9C%A8%E6%A0%87%E7%AD%BE&authorId=2&from=2026-12-02&to=2026-12-02&page=1&pageSize=10",
+      "http": 200,
+      "code": "OK",
+      "total": 0,
+      "visibleRows": 0,
+      "ids": []
+    },
+    {
+      "label": "刷新后重新显示动态列表",
+      "request": "/api/v1/admin/posts?page=1&pageSize=10",
+      "http": 200,
+      "code": "OK",
+      "total": 14,
+      "visibleRows": 10,
+      "ids": [
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5
+      ]
+    },
+    {
+      "label": "刷新后通过 /users/me 复核 ADMIN",
+      "http": 200
+    },
+    {
+      "label": "退出后直达动态页被拦截",
+      "pass": true
+    }
+  ],
+  "pageErrors": []
+}

@@ -78,6 +78,33 @@ describe('查询条件与分页状态', () => {
     scope.stop()
   })
 
+  it('删空末页时保留筛选和页大小，补查有效页后再更新结果', async () => {
+    const scope = effectScope()
+    const filters = { keyword: '联调', tag: '校园', authorId: 12, page: 2, pageSize: 10 }
+    const load = vi.fn(async (query: typeof filters) => ({
+      ...query,
+      items: query.page === 2 ? [] : ['剩余动态'],
+      total: 10,
+    }))
+    const list = scope.run(() => usePagedQuery(filters, load, ref(1)))!
+    await list.runQuery()
+    expect(load.mock.calls.map(([query]) => query)).toEqual([filters, { ...filters, page: 1 }])
+    expect(list.result.value?.items).toEqual(['剩余动态'])
+    expect(list.result.value?.page).toBe(1)
+    scope.stop()
+  })
+
+  it('全部记录删空时恢复到第一页', async () => {
+    const scope = effectScope()
+    const filters = { page: 2, pageSize: 10 }
+    const load = vi.fn(async (query: UserQuery) => ({ ...query, items: [], total: 0 }))
+    const list = scope.run(() => usePagedQuery(filters, load, ref(1)))!
+    await list.runQuery()
+    expect(list.query.value.page).toBe(1)
+    expect(list.result.value).toEqual({ page: 1, pageSize: 10, items: [], total: 0 })
+    scope.stop()
+  })
+
   it('网络失败保留旧结果，403 清除管理数据', async () => {
     const scope = effectScope()
     const load = vi

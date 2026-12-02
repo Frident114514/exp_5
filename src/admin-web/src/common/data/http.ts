@@ -1,18 +1,20 @@
 export type QueryParams = Record<string, string | number | undefined>
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   query?: QueryParams
   signal?: AbortSignal
   public?: boolean
+  expectedStatus?: number
+  unauthorizedNotice?: string
 }
 
 export interface HttpOptions {
   baseUrl: string
   fetch: typeof globalThis.fetch
   getSession: () => { accessToken: string; version: number } | null
-  onUnauthorized: (version: number) => void
+  onUnauthorized: (version: number, notice?: string) => void
 }
 
 /*
@@ -92,7 +94,9 @@ export function createHttpClient(options: HttpOptions) {
     }
 
     // 认证失效依据 HTTP 状态，HTML 错误页也不能让失效会话继续使用。
-    if (response.status === 401 && session) options.onUnauthorized(session.version)
+    if (response.status === 401 && session && !requestOptions.signal?.aborted) {
+      options.onUnauthorized(session.version, requestOptions.unauthorizedNotice)
+    }
 
     let payload: unknown
     try {
@@ -120,6 +124,16 @@ export function createHttpClient(options: HttpOptions) {
               ? '登录已失效，请重新登录'
               : '请求失败，请重试'
       throw new ApiError(message, response.status, payload.code)
+    }
+    if (
+      requestOptions.expectedStatus !== undefined &&
+      response.status !== requestOptions.expectedStatus
+    ) {
+      throw new ApiError(
+        '服务返回了非预期的状态，请刷新核对结果',
+        response.status,
+        'INVALID_RESPONSE',
+      )
     }
     if (!('data' in payload)) {
       throw new ApiError(

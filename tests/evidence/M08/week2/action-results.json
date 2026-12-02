@@ -1,0 +1,168 @@
+{
+  "browser": "Chromium 151.0.7922.34",
+  "scenario": "M08 isolated management actions via Vite, Spring Boot and MySQL",
+  "browserChecks": [
+    {
+      "label": "管理员行没有禁用按钮"
+    },
+    {
+      "label": "取消禁用不发写请求且保留正常状态"
+    },
+    {
+      "label": "重复确认禁用只写一次，筛选保留且同一行变为已禁用",
+      "userId": 16,
+      "methods": [
+        "DELETE",
+        "GET"
+      ]
+    },
+    {
+      "label": "动态确认框显示编号、作者和正文，取消不发请求"
+    },
+    {
+      "label": "删空第 2 页后按原筛选补查第 1 页，写请求仅一次",
+      "postId": 28,
+      "methods": [
+        "DELETE",
+        "GET",
+        "GET"
+      ],
+      "pages": [
+        2,
+        1
+      ]
+    },
+    {
+      "label": "写成功后模拟查询 502，旧行被锁定且恢复只发 GET",
+      "postId": 29,
+      "methods": [
+        "DELETE",
+        "GET",
+        "GET"
+      ],
+      "retryMethods": [
+        "GET"
+      ]
+    },
+    {
+      "label": "后端写入成功但浏览器收不到响应，刷新核对且没有重发 DELETE",
+      "postId": 30,
+      "methods": [
+        "DELETE",
+        "GET"
+      ],
+      "retryMethods": [
+        "GET"
+      ]
+    },
+    {
+      "label": "真实浏览器流程无页面异常"
+    }
+  ],
+  "httpChecks": [
+    {
+      "label": "禁用前目标用户评论在列表中",
+      "method": "GET",
+      "path": "/posts/38/comments",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "label": "禁用前目标用户评分计入摘要",
+      "method": "GET",
+      "path": "/posts/38",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "label": "未登录不能禁用用户",
+      "method": "DELETE",
+      "path": "/admin/users/16",
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "label": "普通用户不能禁用用户",
+      "method": "DELETE",
+      "path": "/admin/users/16",
+      "status": 403,
+      "code": "FORBIDDEN"
+    },
+    {
+      "label": "未登录不能删除动态",
+      "method": "DELETE",
+      "path": "/admin/posts/38",
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "label": "作者的普通用户令牌不能使用管理删除",
+      "method": "DELETE",
+      "path": "/admin/posts/38",
+      "status": 403,
+      "code": "FORBIDDEN"
+    },
+    {
+      "label": "后端拒绝禁用管理员本人",
+      "method": "DELETE",
+      "path": "/admin/users/1",
+      "status": 403,
+      "code": "FORBIDDEN"
+    },
+    {
+      "label": "禁用用户旧令牌失效",
+      "method": "GET",
+      "path": "/users/me",
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "label": "禁用用户不能重新登录",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "label": "禁用用户动态的公开详情不可见",
+      "method": "GET",
+      "path": "/posts/27",
+      "status": 404,
+      "code": "NOT_FOUND"
+    },
+    {
+      "label": "禁用后的公开评论列表为空",
+      "method": "GET",
+      "path": "/posts/38/comments",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "label": "禁用后的公开动态评分摘要已移除目标评分",
+      "method": "GET",
+      "path": "/posts/38",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "label": "管理员删除后公开详情消失",
+      "method": "GET",
+      "path": "/posts/28",
+      "status": 404,
+      "code": "NOT_FOUND"
+    },
+    {
+      "label": "管理员删除后公开评论入口返回 404",
+      "method": "GET",
+      "path": "/posts/28/comments",
+      "status": 404,
+      "code": "NOT_FOUND"
+    }
+  ],
+  "screenshots": [
+    "user-disabled.png",
+    "post-delete-confirm.png",
+    "post-deleted-page-one.png",
+    "post-refresh-failed.png"
+  ]
+}

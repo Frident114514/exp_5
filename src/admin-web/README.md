@@ -1,18 +1,23 @@
 # 管理员 Web 后台
 
-M08（叶天豪）第一周实现：Vue 3、TypeScript、Vite、Element Plus 工程；管理员登录、会话恢复、路由权限；用户关键词查询；动态关键词、作者 ID、日期与单标签查询；分页、加载、空结果、错误与重试。用户禁用、动态删除、媒体预览和改密页面属于后续任务。
+M08（叶天豪）负责的 Vue 3 / TypeScript 管理后台已支持管理员登录、会话恢复、个人改密、用户查询和禁用、动态组合筛选、媒体预览和删除、统计概览及敏感词管理。
 
 ## 启动与检查
 
-要求 Node.js 22.12+。依赖版本已固定在 `package.json` 和 `package-lock.json`；切换 Node 后执行：
+要求 Node.js 22.12+，使用该版本配套的 npm。依赖版本已固定在 `package.json` 和 `package-lock.json`；使用 nvm 时先在工程目录按 `.nvmrc` 切换版本，再安装和启动：
 
 ```sh
 cd src/admin-web
-npm ci
-npm run dev:demo
+nvm use
+node -v && npm -v
+npm ci && npm run dev:demo
 ```
 
-浏览器打开 `http://127.0.0.1:5173`。演示模式仅用于检查前端；所有数据均为虚构，顶部持续标明“样例演示”。管理员账号为 `demo_admin`，普通用户为 `demo_user`，密码均为 `demo1234`。输入不存在的关键词查看空结果，输入 `请求失败` 查看失败状态。演示模式会话使用独立存储键，生产构建不装配演示请求。
+若提示 `nvm: command not found`，先执行 `source "$HOME/.nvm/nvm.sh"`；若提示尚未安装对应版本，执行 `nvm install` 后再 `nvm use`。其他 Node 管理方式也需确认 `node -v` 满足 22.12+；本机验证环境为 Node.js 22.23.1、npm 10.9.8。`.nvmrc` 不会自行切换终端版本，每个新终端启动前都需确认。
+
+若 `npm ci` 报 `Cannot read property '@element-plus/icons-vue' of undefined`，先检查 Node/npm 版本：2026-11-26 本机日志确认 Node.js 12.22.12、npm 6.14.16 在读取 v3 锁文件时失败，依赖未装好，随后启动才出现 `vite: command not found`。切换到上述版本后重新执行 `npm ci`；保留锁文件，也无需全局安装 Vite。使用 `&&` 可使安装失败时停止后续启动。
+
+浏览器打开 `http://127.0.0.1:5173`。演示模式仅用于检查前端；所有数据均为虚构，顶部持续标明“样例演示”。管理员账号为 `demo_admin`，普通用户为 `demo_user`，密码均为 `demo1234`。在用户或动态管理页输入不存在的关键词查看空结果，输入 `请求失败` 查看失败状态。禁用、删除和词条编辑只更改内存样例，刷新浏览器后恢复。演示会话使用独立存储键，生产构建不装配演示请求。
 
 ```sh
 npm run typecheck
@@ -37,18 +42,31 @@ ADMIN_API_PROXY_TARGET=http://127.0.0.1:8080
 
 也可将 `VITE_ADMIN_API_BASE_URL` 配置为完整服务地址，此时需要服务端允许浏览器来源的 CORS；配置改变后重启 Vite。`ADMIN_API_PROXY_TARGET` 只在开发服务器使用，不注入页面。前端环境变量不能存放 JWT 签名密钥或数据库密码。
 
-| 接口                      | 本前端采用的字段                                                                    | 状态                                                      |
-| ------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `POST /api/v1/auth/login` | 输入 `account`、`password`；输出 `accessToken`、ISO 时间 `expiresAt`、`user`        | 本地 M01 真实响应已联调，普通用户和测试管理员均为 200     |
-| `GET /api/v1/users/me`    | `id`、`account`、`nickname`、`role`；可选 `status`、`createdAt`                     | 本地真实身份复核通过，M01 当前返回四个基本字段            |
-| `GET /api/v1/admin/users` | `keyword`、`page`、`pageSize`；每项含上述基本资料及必填 `status`、`createdAt`       | 当前主工程未实现，管理员请求返回 404；完整样例待 M01 提供 |
-| `GET /api/v1/admin/posts` | `keyword`、`authorId`、`from`、`to`、`tag`、`page`、`pageSize`；返回 M02 `PostView` | 主工程尚未接入 M02 模块，管理员请求返回 404               |
+| 接口                              | 本前端采用的字段                                                                    | 状态                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `POST /api/v1/auth/login`         | 输入 `account`、`password`；输出 `accessToken`、ISO 时间 `expiresAt`、`user`        | 本地 M01 真实响应已联调，普通用户和测试管理员均为 200 |
+| `GET /api/v1/users/me`            | `id`、`account`、`nickname`、`role`；可选 `status`、`createdAt`                     | 本地真实身份复核通过，M01 当前返回四个基本字段        |
+| `GET /api/v1/admin/users`         | `keyword`、`page`、`pageSize`；每项含上述基本资料及必填 `status`、`createdAt`       | 2026-12-02 真实查询、搜索、分页通过                   |
+| `GET /api/v1/admin/posts`         | `keyword`、`authorId`、`from`、`to`、`tag`、`page`、`pageSize`；返回 M02 `PostView` | 2026-12-02 真实查询、组合筛选、分页通过               |
+| `DELETE /api/v1/admin/users/{id}` | 路径中的用户 ID，无请求体；成功为 `200 / OK / data:null`                            | 真实禁用及失效检查通过                                |
+| `DELETE /api/v1/admin/posts/{id}` | 路径中的动态 ID，无请求体；成功为 `200 / OK / data:null`                            | 真实删除及分页回退通过                                |
+| `GET /api/v1/media/{id}/content`  | 公开读取图片或视频二进制，视频支持 `Range`                                          | 真实图片、视频播放和跳转通过                          |
+| `PUT /api/v1/users/me/password`   | `oldPassword`、`newPassword`；成功为 `200 / OK / data:null`                         | 真实改密、新密码登录、旧会话失效通过                  |
 
-所有接口使用 `{ code, data, message }`；列表 `data` 为 `{ items, page, pageSize, total }`，页码从 1 开始、每页 10/20/50 条。网络响应在数据入口校验，字段不一致会显示错误，不会回退成成功或样例。日期按北京时间自然日发送，界面时间按 Asia/Shanghai 展示。
+除媒体内容外，API 使用 `{ code, data, message }`；列表 `data` 为 `{ items, page, pageSize, total }`，页码从 1 开始、每页 10/20/50 条。网络响应在数据入口校验，字段不一致会显示错误，不会回退成成功或样例。日期按北京时间自然日发送，界面时间按 Asia/Shanghai 展示。
 
-前端保存登录令牌，公开登录不附加旧令牌；刷新后先向 `/users/me` 复核管理员身份，再挂载管理页面。401 撤销当前会话并回登录；403 清空本页管理数据并提示无权限。退出只清当前标签页会话，当前契约没有服务端退出端点。服务端须自行验证 JWT、角色、账号状态与令牌版本，前端角色判断仅控制页面访问。
+前端保存登录令牌，公开登录不附加旧令牌；刷新后先向 `/users/me` 复核管理员身份，再挂载管理页面。401 撤销当前会话并回登录；列表查询返回 403 时清除列表并提示无权限，写入被拒绝时保留后端原因。退出只清当前标签页会话，当前契约没有服务端退出端点。实际权限校验由后端完成。
 
-Web 工程已与 M01 主工程完成本地联调，真实登录、本人信息与普通用户越权拒绝已验证；管理员初始化和两类管理列表仍待后台实现或接入。具体版本、测试数据准备和未完成项见 [本地联调记录](../../tests/evidence/M08/integration/README.md)。前端演示不构成真实服务验收结论。
+管理操作确认后只提交一次，成功后保留已提交筛选重新查询。删空当前末页时回退到有效页；写入成功但刷新失败，或写入结果暂时无法确认时，使用「刷新列表」重新查询。2026-12-02 使用隔离 MySQL 验证这些行为，见 [第二周实测与截图](../../tests/evidence/M08/week2/README.md)。
+
+动态列表的「查看」显示完整正文和标签，打开后浏览器才通过同源 `/api/v1/media/{id}/content` 读取媒体。即使 JSON API 使用完整服务地址，后台 Web 的同源 `/api` 仍需转发媒体。改密成功后返回登录页；改密收到 401 时提示重新登录并核对原密码。演示模式可查看样例正文，真实媒体和改密需连接后端。
+
+## 统计与敏感词
+
+- 「统计概览」调用 `GET /api/v1/admin/statistics`，使用 Apache ECharts 绘制新增用户、发布动态和每日活跃用户趋势，可展开查看每日数据。默认最近 30 天，日期按北京时间且含起止日，最多 366 天。四项总量独立于日期筛选；活跃记录启用前显示「未统计」，与启用后当日无人活跃的 0 区分。见 [M01 统计契约](../../specs/contracts/m01-social-statistics.md)。
+- 「敏感词管理」支持分页、新增、编辑、启停和删除。保存前去除词条首尾空白并检查 1–100 个 Unicode 字符；重复词保留输入并提示。启用词条参与后端对新提交动态和评论的检查。完整请求参数见 [演示接口列表](doc/演示文档.md#接口列表)。
+
+2026-12-02 的远端主分支 `1ec0a17` 已有 M01 统计接口。敏感词联调使用 M04 `feature/m04-week2`（`c4b7cc9`）；启动真实敏感词管理时，后端须包含 M04 的接口、迁移和业务检查。见 [联验结果与截图](../../tests/evidence/M08/week2/README.md#统计敏感词与-h5-联验2026-12-02)。
 
 ## 文件与代码规范
 
@@ -56,13 +74,16 @@ Web 工程已与 M01 主工程完成本地联调，真实登录、本人信息�
 src/
 ├── app/                 应用装配、路由与后台布局
 ├── modules/
-│   ├── auth/logic/      会话与身份复核
+│   ├── auth/logic/      会话、身份复核与密码校验
+│   ├── auth/components/ 改密弹窗
 │   ├── auth/pages/      登录表单
-│   ├── users/pages/     用户查询页面
-│   └── posts/pages/     动态查询页面
+│   ├── users/pages/     用户查询与禁用
+│   ├── posts/           动态查询、预览与删除
+│   ├── statistics/      统计查询、趋势图和每日数据
+│   └── sensitive-words/ 敏感词列表与配置
 ├── common/data/         API、响应解析与共用模型
-├── common/logic/        查询条件、时间展示与可取消分页状态
-├── common/components/   共用列表反馈、分页与状态页
+├── common/logic/        查询条件、分页与管理操作状态
+├── common/components/   共用列表、确认弹窗与状态页
 ├── demo/                仅开发演示模式使用的虚构请求
 └── styles/              全局布局与主题
 tests/                   认证、请求、查询和页面集成测试

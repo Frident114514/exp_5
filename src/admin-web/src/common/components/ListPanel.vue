@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { ListActionFeedback } from '../logic/useListAction'
+
 defineProps<{
   title: string
   subtitle: string
@@ -10,10 +12,13 @@ defineProps<{
   total: number
   page: number
   pageSize: number
+  locked?: boolean
+  actionFeedback?: ListActionFeedback | null
 }>()
 
 defineEmits<{
   retry: []
+  refreshAfterAction: []
   changePage: [page: number]
   changePageSize: [pageSize: number]
 }>()
@@ -28,6 +33,20 @@ defineEmits<{
       </div>
       <span v-if="hasResult" class="record-count">{{ total }} 条记录</span>
     </div>
+    <div v-if="actionFeedback" class="query-feedback">
+      <el-alert
+        :title="actionFeedback.message"
+        :type="actionFeedback.type"
+        :closable="false"
+        show-icon
+      />
+      <el-button
+        v-if="actionFeedback.recovery && errorStatus !== 401"
+        :disabled="loading"
+        @click="$emit('refreshAfterAction')"
+        >刷新列表</el-button
+      >
+    </div>
     <div v-if="error" class="query-feedback" role="alert">
       <el-alert
         :title="error"
@@ -37,8 +56,8 @@ defineEmits<{
         show-icon
       />
       <el-button
-        v-if="errorStatus !== 401 && errorStatus !== 403"
-        :disabled="loading"
+        v-if="!actionFeedback?.recovery && errorStatus !== 401 && errorStatus !== 403"
+        :disabled="loading || locked"
         @click="$emit('retry')"
         >重试</el-button
       >
@@ -62,7 +81,7 @@ defineEmits<{
         :page-size="pageSize"
         :page-sizes="[10, 20, 50]"
         :total="total"
-        :disabled="loading || !!error"
+        :disabled="loading || locked || !!error"
         layout="sizes, prev, pager, next"
         @update:current-page="$emit('changePage', $event)"
         @update:page-size="$emit('changePageSize', $event)"

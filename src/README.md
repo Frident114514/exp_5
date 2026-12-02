@@ -10,7 +10,7 @@
 - `backend/`：服务端 API、业务逻辑、媒体存储与数据库访问（Java 21 + Spring Boot 3.5.16 + Flyway + MySQL 8.4）。
   - [`backend/modules/posts/`](backend/modules/posts/README.md)：**M02（锡汉唐）动态、标签与检索模块**，已完成独立 Maven 工程与 48 项测试。
   - [`backend/modules/media/`](backend/modules/media/README.md)：**M03（潘铭伟）媒体上传、视频 Range 读取、绑定与清理模块**，已完成独立 Maven 工程、实现 M02 `MediaPort` 并接入 `PostAccess`，通过 26 项单元与跨模块（M02+M03）集成测试。
-- [`admin-web/`](admin-web/README.md)：M08 管理员 Web 后台第一周工程已实现，要求 Node.js 22.12+；演示模式、构建及 Vite 真实登录/身份复核已验证，两类管理查询待 M01/M02 实现或接入。详见 [联调记录](../tests/evidence/M08/integration/README.md)。
+- [`admin-web/`](admin-web/README.md)：要求 Node.js 22.12+。第二周已通过真实管理员登录、用户禁用、动态删除、媒体预览、改密、统计与敏感词联调；敏感词需要含 M04 接口的后端。详见 [第二周实测与截图](../tests/evidence/M08/week2/README.md)。
 - [`.env.example`](.env.example)：三端统一环境变量样例（仅含变量名与占位示例值，不含任何真实密钥）。
 
 ---
@@ -22,7 +22,7 @@
 | **JDK** | Java 21 LTS | `java -version` | 服务端及各后端模块编译运行 |
 | **Maven** | 3.6.3+（推荐 3.9+） | `mvn -v` | 服务端依赖管理与测试执行 |
 | **MySQL** | MySQL 8.4 LTS | `mysqld --version` | 业务数据与媒体元数据持久化（字符集 `utf8mb4`） |
-| **Node.js** | Node 20 / 22 LTS | `node -v && npm -v` | 小程序端与管理员 Web 后台构建 |
+| **Node.js** | 管理后台要求 22.12+；小程序按其工程要求 | `node -v && npm -v` | 小程序端与管理员 Web 后台构建，使用对应 Node 配套的 npm |
 | **微信开发者工具** | Stable 稳定版 | 图形界面启动 | 导入 `src/miniapp` 进行小程序预览与视频播放调试 |
 
 ---
@@ -75,10 +75,11 @@
 ### 第三步：启动管理员 Web 后台（`src/admin-web`）
 ```sh
 cd src/admin-web
-npm ci
-npm run dev
+nvm use
+node -v && npm -v
+npm ci && npm run dev
 ```
-使用 Node.js 22.12+，浏览器打开 `http://127.0.0.1:5173` 进入管理后台登录页。后台默认请求 `/api/v1`，开发时通过 Vite 代理到 `http://127.0.0.1:8080`。真实服务未就绪时执行 `npm run dev:demo` 检查虚构样例；详细配置、演示账号和部署方式见 [后台说明](admin-web/README.md)。
+以上使用 nvm 按工程 `.nvmrc` 切换 Node.js；其他管理方式需先确认版本满足 22.12+。浏览器打开 `http://127.0.0.1:5173` 进入管理后台登录页。后台默认请求 `/api/v1`，开发时通过 Vite 代理到 `http://127.0.0.1:8080`。真实服务未就绪时执行 `npm run dev:demo` 检查虚构样例；版本切换、安装排错、详细配置、演示账号和部署方式见 [后台说明](admin-web/README.md)。
 
 ### 第四步：启动用户小程序（`src/miniapp`，待 M05/M06/M07 合入后）
 ```sh

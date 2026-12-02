@@ -12,7 +12,7 @@ const http = createHttpClient({
   baseUrl: import.meta.env.VITE_ADMIN_API_BASE_URL || '/api/v1',
   fetch: fetchRequest,
   getSession: () => authState.getRequestSession(),
-  onUnauthorized: (version) => authState.expireSession(version),
+  onUnauthorized: (version, notice) => authState.expireSession(version, notice),
 })
 
 export const api = createAdminApi(http)

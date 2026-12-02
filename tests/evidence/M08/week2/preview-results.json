@@ -1,0 +1,108 @@
+{
+  "browser": "Chromium 151.0.7922.34",
+  "browserChecks": [
+    {
+      "label": "列表和纯文字预览不会加载媒体；弹窗显示完整正文及换行"
+    },
+    {
+      "label": "打开弹窗后才加载真实 PNG",
+      "postId": 46
+    },
+    {
+      "label": "媒体返回 404 时保留正文并显示提示"
+    },
+    {
+      "label": "真实 MP4 发出 Range 请求，可播放、跳到指定时间并在关闭时停播",
+      "postId": 48
+    },
+    {
+      "label": "三项密码遮盖，确认不匹配不提交，取消后重新打开字段为空"
+    },
+    {
+      "label": "原密码错误返回 401，前端退出并提示核对，原密码仍可登录"
+    },
+    {
+      "label": "改密只提交一次；保留新密码首尾空白，用新密码重新登录"
+    },
+    {
+      "label": "模拟改密响应丢失，前端不补发写请求，可按提示用新密码登录"
+    },
+    {
+      "label": "浏览器验收无页面异常"
+    }
+  ],
+  "httpChecks": [
+    {
+      "label": "上传虚构 image/png 样例",
+      "method": "POST",
+      "path": "/media",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "label": "上传虚构 image/png 样例",
+      "method": "POST",
+      "path": "/media",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "label": "上传虚构 video/mp4 样例",
+      "method": "POST",
+      "path": "/media",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "label": "匿名图片内容经 Vite 返回 PNG",
+      "status": 200,
+      "path": "/api/v1/media/5/content",
+      "byteCount": 48637
+    },
+    {
+      "label": "匿名 MP4 分段读取保留 Range 和 Content-Range",
+      "status": 206,
+      "path": "/api/v1/media/7/content",
+      "byteCount": 128
+    },
+    {
+      "label": "模拟列表打开期间动态已经删除",
+      "method": "DELETE",
+      "path": "/admin/posts/47",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "label": "动态删除后公开媒体不可读",
+      "path": "/api/v1/media/6/content",
+      "status": 404
+    },
+    {
+      "label": "改密前的第一个令牌失效",
+      "method": "GET",
+      "path": "/users/me",
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "label": "改密前另一个会话的令牌失效",
+      "method": "GET",
+      "path": "/users/me",
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "label": "旧密码不能再登录",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    }
+  ],
+  "screenshots": [
+    "preview-image-real.png",
+    "preview-video-real.png",
+    "password-dialog-empty.png",
+    "password-relogin-real.png"
+  ]
+}

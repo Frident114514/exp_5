@@ -56,7 +56,27 @@ describe('管理 API 请求', () => {
       new Response('<html>unauthorized</html>', { status: 401 }),
     )
     await expect(http.request('/users/me')).rejects.toMatchObject({ status: 401 })
-    expect(onUnauthorized).toHaveBeenCalledWith(4)
+    expect(onUnauthorized).toHaveBeenCalledWith(4, undefined)
+  })
+
+  it('改密传输原始密码，401 按会话版本传递专用提示', async () => {
+    const { http, fetch, onUnauthorized } = setup(
+      new Response(
+        JSON.stringify({ code: 'UNAUTHENTICATED', message: '替代用的服务端消息', data: null }),
+        { status: 401 },
+      ),
+    )
+    await expect(
+      createAdminApi(http).changePassword(' old-password ', ' new-password '),
+    ).rejects.toMatchObject({ status: 401 })
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/v1/users/me/password',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ oldPassword: ' old-password ', newPassword: ' new-password ' }),
+      }),
+    )
+    expect(onUnauthorized).toHaveBeenCalledWith(4, '密码未修改。请重新登录，并核对原密码。')
   })
 
   it('业务错误和缺少字段都不能被当作成功', async () => {
@@ -66,6 +86,31 @@ describe('管理 API 请求', () => {
     await expect(failed.http.request('/admin/users')).rejects.toThrow('无权限')
     const broken = setup(new Response(JSON.stringify({ code: 'OK' })))
     await expect(broken.http.request('/admin/users')).rejects.toMatchObject({
+      code: 'INVALID_RESPONSE',
+    })
+  })
+
+  it.each([
+    ['disableUser', '/api/v1/admin/users/12'],
+    ['deletePost', '/api/v1/admin/posts/12'],
+  ] as const)('%s 向管理端点发送带令牌的无请求体 DELETE', async (action, path) => {
+    const { http, fetch } = setup(new Response(JSON.stringify({ code: 'OK', data: null })))
+    await createAdminApi(http)[action](12)
+    expect(fetch).toHaveBeenCalledWith(
+      path,
+      expect.objectContaining({ method: 'DELETE', body: undefined }),
+    )
+    expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get('Authorization')).toBe(
+      'Bearer test-token',
+    )
+  })
+
+  it.each([
+    [201, null],
+    [200, {}],
+  ])('管理写入只接受 200 和空数据（收到 %d）', async (status, data) => {
+    const { http } = setup(new Response(JSON.stringify({ code: 'OK', data }), { status }))
+    await expect(createAdminApi(http).deletePost(12)).rejects.toMatchObject({
       code: 'INVALID_RESPONSE',
     })
   })

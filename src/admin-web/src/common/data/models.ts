@@ -42,10 +42,13 @@ export interface PageResult<T> {
   total: number
 }
 
-export interface UserQuery {
-  keyword?: string
+export interface PageQuery {
   page: number
   pageSize: number
+}
+
+export interface UserQuery extends PageQuery {
+  keyword?: string
 }
 
 export interface PostQuery extends UserQuery {
@@ -54,4 +57,34 @@ export interface PostQuery extends UserQuery {
   from?: string
   to?: string
   tag?: string
+}
+
+export interface StatisticsQuery {
+  from?: string
+  to?: string
+}
+
+export interface StatisticsDay {
+  date: string
+  newUsers: number
+  newPosts: number
+  activeUsers: number | null
+}
+
+export interface StatisticsResult {
+  timezone: 'Asia/Shanghai'
+  trackingStartedAt: string
+  totals: { userCount: number; postCount: number; commentCount: number; ratingCount: number }
+  daily: StatisticsDay[]
+}
+
+export interface SensitiveWordInput {
+  word: string
+  enabled: boolean
+}
+
+export interface SensitiveWordRow extends SensitiveWordInput {
+  id: number
+  createdAt: string
+  updatedAt: string
 }

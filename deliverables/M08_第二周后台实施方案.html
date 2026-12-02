@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M08 第二周后台实施方案</title>
+<style>
+:root { color-scheme: light; scroll-behavior: smooth; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #f4f8fd;
+  color: #17243a;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.75;
+}
+a { color: #1d4ed8; text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+.skip-link { position: fixed; top: -80px; left: 16px; z-index: 10; background: #fff; padding: 8px 16px; }
+.skip-link:focus { top: 8px; }
+.container { max-width: 1200px; min-height: 100vh; margin: 0 28px 0 260px; padding: 44px 32px 72px; background: #fff; }
+h1, h2, h3, h4 { font-weight: 650; line-height: 1.35; scroll-margin-top: 24px; }
+h1 { margin: 28px 0 18px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0; color: #123d76; font-size: 30px; }
+h2 { margin: 34px 0 18px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; color: #1d4ed8; font-size: 24px; }
+h3 { margin: 28px 0 16px; padding: 12px 16px; background: #dbeafe; color: #123d76; border-left: 5px solid #3b82f6; border-radius: 6px; font-size: 19px; }
+h4 { margin: 22px 0 10px; color: #123d76; font-size: 17px; }
+p, ul, ol, blockquote, table { margin: 12px 0; }
+ul, ol { padding-left: 26px; }
+li + li { margin-top: 5px; }
+blockquote, .metadata-card { padding: 12px 18px; background: #edf5ff; color: #324760; border-left: 4px solid #60a5fa; overflow-wrap: anywhere; }
+blockquote p:first-child, .metadata-card p:first-child { margin-top: 0; }
+blockquote p:last-child, .metadata-card p:last-child { margin-bottom: 0; }
+code { padding: 2px 5px; border-radius: 4px; background: #eef2f7; color: #334155; font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; }
+p code, li code, blockquote code, .metadata-card code { overflow-wrap: anywhere; }
+pre { margin: 16px 0; padding: 16px; background: #f6f8fa; border: 1px solid #e2e8f0; border-radius: 7px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
+pre > code { background: transparent; color: inherit; padding: 0; font-size: inherit; white-space: pre; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { border: 1px solid #d5dfec; padding: 9px 12px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { background: #edf5ff; color: #123d76; }
+tr:nth-child(even) { background: #f8fafc; }
+.table-scroll { overflow-x: auto; margin: 16px 0; }
+hr { margin: 28px 0; border: 0; border-top: 1px solid #e2e8f0; }
+img, svg { max-width: 100%; height: auto; }
+.diagram-card, .mermaid-img { margin: 22px 0; padding: 14px; background: #eff6ff; border: 1px solid #dbeafe; border-radius: 8px; text-align: center; }
+.diagram-card img, .mermaid-img img { display: inline-block; vertical-align: middle; max-width: 100%; height: auto; }
+.function-nav { position: fixed; top: 22px; bottom: 22px; left: 20px; width: 220px; overflow-y: auto; padding: 18px 14px; background: #fff; border: 1px solid #dbe7f4; border-radius: 12px; }
+.function-nav strong { display: block; color: #123d76; margin-bottom: 14px; font-size: 16px; }
+.function-nav a { display: block; color: #365573; font-size: 13px; padding: 8px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+.function-nav a:hover { background: #dbeafe; text-decoration: none; }
+.function-nav .nested { padding-left: 16px; }
+.call-chain-card { margin: 18px 0 22px; background: #f3f4f6; color: #24272d; border: 1px solid #e5e7eb; border-radius: 18px; overflow: hidden; }
+.call-chain-toolbar { padding: 14px 20px 4px; color: #353a42; font-size: 13px; font-weight: 600; }
+.call-chain-card pre { margin: 0; padding: 14px 20px 20px; background: transparent; border: 0; border-radius: 0; color: inherit; overflow-x: auto; font-size: 13px; line-height: 1.75; tab-size: 2; }
+.call-chain-card pre > code { display: block; white-space: pre; overflow-wrap: normal; }
+.source-location { color: #334155; overflow-wrap: anywhere; }
+.chain-note { margin: 12px 0 18px; color: #26364b; }
+@media (min-width: 1530px) { .container { margin-right: auto; } }
+@media (max-width: 900px) {
+  .function-nav { position: static; width: auto; margin: 12px; max-height: 220px; }
+  .container { margin: 0; padding: 24px 18px 48px; }
+  h1 { font-size: 25px; margin-top: 12px; }
+  h2 { font-size: 22px; }
+  .call-chain-toolbar { padding: 12px 16px 4px; }
+  .call-chain-card pre { padding: 12px 16px 18px; }
+}
+@media print {
+  .function-nav, .skip-link { display: none; }
+  .container { max-width: none; margin: 0; padding: 0; }
+  body { background: #fff; font-size: 12px; }
+  h1, h2, h3 { break-after: avoid; }
+  .diagram-card, .metadata-card { break-inside: avoid; }
+  .call-chain-card { overflow: visible; }
+  .call-chain-toolbar { break-after: avoid; }
+  .call-chain-card pre { overflow: visible; }
+  .call-chain-card pre > code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
+.container { max-width: 1150px; }
+h1 { border-bottom: 0; padding-bottom: 0; }
+.diagram-card { padding: 8px; }
+.diagram-source { font-size: 13px; color: #46658f; margin: -12px 0 22px; }
+summary { cursor: pointer; }
+th:first-child { min-width: 95px; }
+.function-nav .nested { font-size: 12px; padding-top: 6px; padding-bottom: 6px; }
+@media print { .diagram-source { display: none; } table { font-size: 10px; } .table-scroll { overflow: visible; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳到正文</a>
+<nav class="function-nav" aria-label="文档目录">
+<strong>第二周实施目录</strong>
+<a href="#section-1">1. 怎么做</a>
+<a href="#section-2">2. 函数调用链</a>
+<a class="nested" href="#section-3">2.1 管理员进入后台 → 显示真实管理列表</a>
+<a class="nested" href="#section-4">2.2 确认禁用或删除 → 更新列表并保留筛选</a>
+<a class="nested" href="#section-5">2.3 打开动态预览 → 查看正文、图片或视频</a>
+<a class="nested" href="#section-6">2.4 提交个人改密 → 用新密码重新登录</a>
+<a class="nested" href="#section-7">2.5 查询日期范围 → 显示总量与每日趋势</a>
+<a class="nested" href="#section-8">2.6 执行管理用例 → 产出可复核的第二周记录</a>
+</nav>
+<main class="container" id="main-content">
+<h1>M08 第二周后台实施方案</h1>
+<div class="metadata-card"><p>拾光圈 · 管理员 Web 后台 · 叶天豪（M08） · 2026-12-02</p>
+<p>基线为 <code>feat/m08-admin-week2</code> 的 <code>1ec0a17</code>。主要改动范围为 <code>src/admin-web/</code>、M08 验收证据和交付文档。</p>
+<p>真实登录、用户列表和动态列表已联调通过；<a href="../tests/evidence/M08/week2/README.md">18 项 HTTP 和 13 项 Chromium 检查</a>已有记录。下一步为禁用用户和删除动态，以下新增功能仍是方案，未写入源码、未运行验证。</p></div>
+<h2 id="section-1">1. 怎么做</h2>
+<div class="diagram-card"><svg viewBox="0 0 560 316" role="img" aria-labelledby="flow-title" xmlns="http://www.w3.org/2000/svg"><title id="flow-title">第二周开发顺序</title><defs><marker id="flow-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L7 4L0 8" fill="none" stroke="#5274a6" stroke-width="1.3"/></marker></defs><rect x="57" y="8" width="446" height="42" rx="9" fill="#effaf2" stroke="#86b79a"/><text x="280" y="35" text-anchor="middle" fill="#123d76" font-size="18">已通过：真实管理员登录与两类列表</text><path d="M280 50V67" fill="none" stroke="#5274a6" stroke-width="2" marker-end="url(#flow-arrow)"/><rect x="57" y="72" width="446" height="42" rx="9" fill="#dbeafe" stroke="#60a5fa"/><text x="280" y="99" text-anchor="middle" fill="#123d76" font-size="18">下一步：用户禁用与动态删除</text><path d="M280 114V131" fill="none" stroke="#5274a6" stroke-width="2" marker-end="url(#flow-arrow)"/><rect x="57" y="136" width="446" height="42" rx="9" fill="#fff" stroke="#8eb5eb"/><text x="280" y="163" text-anchor="middle" fill="#123d76" font-size="18">媒体预览与个人改密</text><path d="M280 178V195" fill="none" stroke="#5274a6" stroke-width="2" marker-end="url(#flow-arrow)"/><rect x="57" y="200" width="446" height="42" rx="9" fill="#fff" stroke="#8eb5eb"/><text x="280" y="227" text-anchor="middle" fill="#123d76" font-size="18">统计卡片、趋势与日期筛选</text><path d="M280 242V259" fill="none" stroke="#5274a6" stroke-width="2" marker-end="url(#flow-arrow)"/><rect x="57" y="264" width="446" height="42" rx="9" fill="#fff" stroke="#8eb5eb"/><text x="280" y="291" text-anchor="middle" fill="#123d76" font-size="18">浏览器验收与交付证据</text></svg></div><details class="diagram-source"><summary>查看可复制的 Mermaid 流程图源码</summary><pre><code>flowchart TD
+    A[&quot;已通过：真实管理员登录与两类列表&quot;] --&gt; B[&quot;下一步：用户禁用与动态删除&quot;]
+    B --&gt; C[&quot;媒体预览与个人改密&quot;]
+    C --&gt; D[&quot;统计卡片、趋势与日期筛选&quot;]
+    D --&gt; E[&quot;浏览器验收与交付证据&quot;]</code></pre></details>
+<p><strong>下一次开发先交付禁用用户和删除动态。</strong> 两个动作通过同一个 Spring Boot 的现有接口完成。Web 负责选中目标、确认、发送请求和刷新，服务端负责权限校验和数据库更新。沿用现有 Vite 代理、请求层和分页。完成两项管理操作的独立验收，再做媒体预览和个人改密，最后接统计页。<a href="../specs/handoff-2026-11-26.md#L64">M08 交接（第 64 行）</a></p>
+<div class="table-scroll"><table><thead><tr><th scope="col">建议顺序</th><th scope="col">已有能力与本周增量</th><th scope="col">可交付结果</th><th scope="col">估计</th></tr></thead><tbody><tr><td>1. 真实查询（已完成）</td><td>真实登录、会话恢复、两类列表筛选与分页已验证</td><td>两类查询均用真实数据完成 10 + 2 条分页</td><td>已验收本地查询</td></tr><tr><td>2. 禁用和删除（下一步）</td><td>两个页面增加操作列、确认弹窗、写请求及刷新</td><td>账号变为已禁用；动态消失，删空末页时回到有效页</td><td>2–3 小时</td></tr><tr><td>3. 预览和改密</td><td>动态已有媒体 URL；后端已有本人改密；前端增补预览及账号入口</td><td>图片和视频可查看，改密后使用新密码登录</td><td>2–3 小时</td></tr><tr><td>4. 统计页</td><td>统计契约和后端已就绪；前端还没有路由、解析器和图表</td><td>日期筛选、四项总量、三条日趋势及未知状态</td><td>3–4 小时</td></tr><tr><td>5. 验收和记录</td><td>有第一周的自动化用例、DEMO-06 矩阵及 M01 的后端证据</td><td>真实浏览器走查、跨端截图、结果与未通过项</td><td>2–3 小时</td></tr></tbody></table></div>
+<ul><li><strong>范围与优先级。</strong> A01/A02 是课程核心验收，先跑通管理员查找和处置流程。统计图是课程加分项，也是第二周分给 M08 的页面任务。剩余步骤 2–5 预计 <strong>9–13 小时</strong>，按本地后端与数据可用估算，同伴联调排期另计。<a href="../specs/proposal.md#L16">提案（第 16 行）</a> · <a href="../specs/contracts/m01-social-statistics.md#L44">第二周统计分工（第 44 行）</a></li><li><strong>运行边界。</strong> 本地继续用 Vite 把 <code>/api</code> 原路径转给同一个 Spring Boot。使用隔离 MySQL 和临时媒体目录测试写操作。通过后端环境变量初始化测试管理员，使用正常登录流程获得会话。<a href="../src/admin-web/vite.config.ts#L13">Vite 代理（第 13 行）</a> · <a href="../src/backend/src/main/java/edu/szu/moments/auth/AdminInitializer.java#L19">管理员初始化（第 19 行）</a></li><li><strong>代码组织。</strong> 两个列表保留各自页面和同一分页逻辑，新增写操作沿用 <code>adminApi</code> 与统一 HTTP 响应校验。预览组件放在 <code>modules/posts/components/</code>，改密对话框放在 <code>modules/auth/components/</code>，统计页放在 <code>modules/statistics/pages/</code>。测试需要替身时走现有 Vitest 和演示模式入口。演示环境中的新动作使用本地样例，尚无样例的动作明确提示需切到真实模式。<a href="../src/admin-web/src/app/services.ts#L5">服务组装（第 5 行）</a></li><li><strong>协作与交付。</strong> M01 对接账号、用户和统计接口，M02 对接动态，M03 核对媒体，M04 汇总测试，M07 复核 DEMO-06。M08 交后台截图和测试证据，报告总排版按成员素材到齐情况推进。<a href="../tests/README.md#L24">验收矩阵（第 24 行）</a> · <a href="../成员任务/08_Web后台与交付汇总.md#L81">报告职责（第 81 行）</a></li></ul>
+<h2 id="section-2">2. 函数调用链</h2>
+<p>下列链路中的 <code>[已有]</code> 对应基线源码，<code>[拟新增]</code> 和 <code>[拟修改]</code> 表示实施方案。跨端箭头表示 HTTP 交接。</p>
+<h3 id="section-3">2.1 管理员进入后台 → 显示真实管理列表</h3>
+<p><a href="../src/admin-web/src/app/router.ts#L60">路由守卫（第 60 行）</a> · <a href="../src/admin-web/src/modules/auth/logic/authState.ts#L140">会话复核（第 140 行）</a> · <a href="../src/admin-web/src/modules/users/pages/UsersPage.vue#L12">用户页（第 12 行）</a> · <a href="../src/admin-web/src/modules/posts/pages/PostsPage.vue#L16">动态页（第 16 行）</a> · <a href="../src/admin-web/src/common/data/adminApi.ts#L205">列表 API（第 205 行）</a></p>
+<div class="call-chain-card"><div class="call-chain-toolbar">纯文本</div><pre><code>登录或刷新保护页
+├─ 登录 → LoginPage.submitLogin → auth.login → adminApi.login → POST /api/v1/auth/login [已有]
+│  └─ 响应角色必须为 ADMIN，成功后进入允许的后台路由
+└─ 刷新后访问 → router.beforeEach → auth.ensureSession [已有]
+   └─ 恢复的会话通过 adminApi.getMe 调用 GET /api/v1/users/me，拒绝失效或非管理员会话
+
+用户页或动态页挂载、提交筛选或翻页
+→ usePagedQuery.runQuery [已有]
+  → adminApi.listUsers / listPosts → http.request → Vite /api 代理
+  → GET /api/v1/admin/users 或 /api/v1/admin/posts，响应由 adminApi.readPage 解析
+结果返回 usePagedQuery.runQuery 后，ListPanel 按查询状态显示 [已有]
+├─ 成功显示结果；筛选从第一页开始，翻页沿用已提交条件
+├─ 401 清当前会话，403 清管理数据并显示无权限
+└─ 其他失败提示并可重试，已有结果标为上次查询数据</code></pre></div>
+<p>已在隔离 MySQL 中用 12 个普通测试账号和 14 条纯文字动态验证会话及列表；两种筛选各命中 12 条，按 10 + 2 条翻页。普通用户查询返回 403，未登录返回 401。<a href="../tests/evidence/M08/week2/README.md">真实列表联调结果与截图</a></p>
+<h3 id="section-4">2.2 确认禁用或删除 → 更新列表并保留筛选</h3>
+<p><a href="../src/admin-web/src/modules/users/pages/UsersPage.vue#L57">用户页（第 57 行）</a> · <a href="../src/admin-web/src/modules/posts/pages/PostsPage.vue#L108">动态页（第 108 行）</a> · <a href="../src/admin-web/src/common/data/adminApi.ts#L205">列表 API（第 205 行）</a> · <a href="../src/admin-web/src/common/data/http.ts#L65">统一请求（第 65 行）</a> · <a href="../src/admin-web/src/common/logic/usePagedQuery.ts#L39">分页请求（第 39 行）</a></p>
+<div class="call-chain-card"><div class="call-chain-toolbar">纯文本</div><pre><code>管理员点击「禁用用户」或「删除动态」
+→ 当前列表页确认交互 [拟新增]：显示账号，或动态 ID、作者和正文片段
+  ├─ 取消 / 关闭：保持列表，发出 0 次 DELETE
+  └─ 确认：锁定本页写操作、筛选提交和分页，保留已提交条件和会话版本
+     → adminApi.disableUser / deletePost [拟新增]
+       → http.request [拟修改]：支持 DELETE，沿用 Bearer 和 /api 代理
+       → Spring Boot：DELETE /api/v1/admin/users/{id} 或 /api/v1/admin/posts/{id}
+       → 校验 200 / OK / data:null
+
+结果返回当前页操作处理函数 [拟新增]
+├─ 确认成功 → usePagedQuery [拟修改]：按已提交查询刷新，保留每页数量
+│  ├─ 禁用：用户仍在列表，状态变为「已禁用」
+│  └─ 删除：按最新 total 计算最后一页，越界时补查；零结果显示第 1 页
+├─ 写成功但刷新失败：提示「操作成功，列表更新失败」；重试只发 GET
+├─ 明确拒绝：401 沿用退出流程，403 显示无权限，404 提示目标已不存在并可刷新
+└─ 断网或响应无法确认：提示「操作结果未确认」；先用 GET 核对，不自动重发 DELETE</code></pre></div>
+<p>「禁用」只显示给状态为 <code>ACTIVE</code> 的普通用户。后端在禁用的同一事务里处理目标令牌、动态和互动；删除动态后由后端控制其可见性。列表已有查询错误、写成功但刷新失败，或写入结果未确认时，旧行暂不可操作，查询成功后再按新数据决定。离开页面或切换会话后，忽略晚到的页面反馈。<a href="../src/backend/src/main/java/edu/szu/moments/auth/AdminUserService.java#L46">用户禁用（第 46 行）</a> · <a href="../src/backend/src/main/java/edu/szu/moments/auth/UserDisabledCleanup.java#L23">禁用时的关联清理（第 23 行）</a> · <a href="../src/backend/modules/posts/src/main/java/edu/szu/moments/posts/PostService.java#L91">动态删除（第 91 行）</a></p>
+<p>例如筛选「校园」命中 11 条、每页 10 条，删除第 2 页唯一一条后，先查询原第 2 页，得到 <code>total=10</code> 再自动查第 1 页。确认框打开后，比较取消、重复点击和失败恢复各自发出的请求。真实验收使用隔离 MySQL 中单独创建的待禁用账号与待删除动态；演示模式使用内存样例，并按 HTTP 方法区分查询和写操作。<a href="../src/admin-web/src/demo/demoFetch.ts#L77">演示请求入口（第 77 行）</a></p>
+<h3 id="section-5">2.3 打开动态预览 → 查看正文、图片或视频</h3>
+<p><a href="../src/admin-web/src/modules/posts/pages/PostsPage.vue#L132">当前媒体显示（第 132 行）</a> · <a href="../src/backend/modules/media/src/main/java/edu/szu/moments/media/MediaController.java#L24">媒体响应（第 24 行）</a> · <a href="../src/backend/modules/media/src/main/java/edu/szu/moments/media/MediaService.java#L78">媒体可见性（第 78 行）</a></p>
+<div class="call-chain-card"><div class="call-chain-toolbar">纯文本</div><pre><code>管理员点击动态行的「查看」
+→ PostPreviewDialog [拟新增]：使用当前列表已有的正文、作者、标签及 media
+  ├─ 纯文字：显示完整正文
+  ├─ IMAGE：打开时加载图片，失败保留正文并显示不可用提示
+  └─ VIDEO：用带 controls 的 video 读取媒体，按服务器支持处理 Range
+     → GET /api/v1/media/{id}/content：响应为二进制
+→ 关闭弹层或离开页面时停止播放并卸载预览</code></pre></div>
+<p>默认预览用同源的 <code>/api/v1/media/{id}/content</code>，由现有代理转发。媒体 URL 已含 API 前缀。用浏览器原生媒体元素读取公开的已发布内容，加载延后到打开预览；以允许的媒体路径约束 URL。后端确认动态仍可见后才返回媒体，失败时提示重查。当前范围覆盖列表中的可见动态。<a href="../src/backend/modules/media/src/main/java/edu/szu/moments/media/MediaProperties.java#L19">媒体 URL（第 19 行）</a> · <a href="../src/backend/src/main/java/edu/szu/moments/auth/SecurityConfiguration.java#L93">媒体读取权限（第 93 行）</a></p>
+<h3 id="section-6">2.4 提交个人改密 → 用新密码重新登录</h3>
+<p><a href="../src/admin-web/src/app/AdminLayout.vue#L49">账号栏（第 49 行）</a> · <a href="../src/backend/src/main/java/edu/szu/moments/auth/AuthController.java#L47">改密端点（第 47 行）</a> · <a href="../src/backend/src/main/java/edu/szu/moments/auth/AuthService.java#L94">后台校验（第 94 行）</a> · <a href="../src/admin-web/src/common/data/http.ts#L94">当前 401 处理（第 94 行）</a></p>
+<div class="call-chain-card"><div class="call-chain-toolbar">纯文本</div><pre><code>管理员从账号栏打开改密对话框 [拟新增]
+→ 检查旧密码、新密码、确认密码及新旧密码差异，只发送旧密码和新密码
+→ adminApi.changePassword [拟新增] → PUT /api/v1/users/me/password
+  ├─ 200 / OK / data:null：仅清除发起请求的会话，登录页提示用新密码登录
+  ├─ 400 / 429 / 503：保留页面，显示校验或稍后重试提示
+  ├─ 401：沿用会话失效处理，登录页提示改密未完成并提醒核对原密码
+  └─ 断网且提交结果未知：先核对会话或重新登录，避免自动再提交</code></pre></div>
+<p>新密码沿用后端约定的 8 个 Unicode 字符起、UTF-8 最多 72 字节、不可全空白，保留密码首尾空白。当前后端把原密码错误和部分会话失效都返回 <code>401 / UNAUTHENTICATED</code>。本周建议让改密请求携带专用的退出提示，由现有 401 回调在核对会话版本后传给 <code>clearSession</code>，登录页用现有会话提示显示。对话框在关闭或退出时清空密码字段。若后续要求原密码错误时留在表单，需要和 M01 确认可稳定区分的响应约定。成功验收要同时证明新密码可用、旧密码及旧令牌失效。<a href="../specs/contracts/api.md#L56">改密契约（第 56 行）</a> · <a href="../src/backend/src/main/java/edu/szu/moments/auth/SecurityConfiguration.java#L119">旧令牌校验（第 119 行）</a></p>
+<h3 id="section-7">2.5 查询日期范围 → 显示总量与每日趋势</h3>
+<p><a href="../specs/contracts/m01-social-statistics.md#L24">统计契约（第 24 行）</a> · <a href="../src/backend/src/main/java/edu/szu/moments/auth/StatisticsService.java#L24">统计实现（第 24 行）</a> · <a href="../specs/design.md#L56">图表技术选型（第 56 行）</a> · <a href="../src/admin-web/src/app/router.ts#L12">路由白名单（第 12 行）</a></p>
+<div class="call-chain-card"><div class="call-chain-toolbar">纯文本</div><pre><code>管理员打开 /statistics 或提交日期 [拟新增]
+→ StatisticsPage [拟新增]：默认请求最近 30 个北京时间自然日
+  ├─ 默认范围：省略两端，按服务端默认值查询
+  └─ 自定义范围：检验真实日期、非未来、起止顺序、包含两端最多 366 天
+→ adminApi.getStatistics [拟新增] → GET /api/v1/admin/statistics
+→ 校验 totals、daily、timezone、trackingStartedAt [拟新增]
+  ├─ 成功：四个总量卡片、每日新增用户/动态/活跃用户的趋势图和数据表
+  ├─ 旧请求晚返回：仅当前条件与当前会话的结果可更新页面
+  ├─ 查询失败：提示重试，有旧数据时明确其所属的上次成功日期范围
+  └─ 401 / 403：清除统计内容并走现有会话或无权限提示</code></pre></div>
+<p>页面顶部标明总量的口径：注册普通用户总数含禁用用户，动态、评论和评分为当前有效量，<strong>四个数字不随日期筛选变化</strong>。每日新增量按创建时间统计，包含后来禁用或删除的记录；活跃量用后端去重结果。启用统计前的 <code>activeUsers: null</code> 在折线中留空、数据表显示「未统计」，实际 <code>0</code> 显示零；启用当天标注可能只有部分时段。用接口返回的 <code>daily.date</code> 显示日历日期，禁止将日期选择器的自然日字符串先转成 UTC 再截取。</p>
+<p>沿用项目约定的 ECharts，增加一个懒加载的统计路由，按需引入折线图和必要组件。统计模块持有独立结果和加载状态，复用请求取消和会话版本检查的做法。图表随容器调整尺寸并在页面卸载时释放。新增路由同步加入 <code>getReturnPath</code> 的安全白名单；验证未登录访问统计页时登录后能回到统计页。</p>
+<h3 id="section-8">2.6 执行管理用例 → 产出可复核的第二周记录</h3>
+<p><a href="../成员任务/08_Web后台与交付汇总.md#L91">M08 用例（第 91 行）</a> · <a href="../tests/README.md#L24">小组 DEMO-06（第 24 行）</a> · <a href="../src/admin-web/package.json#L10">当前测试脚本（第 10 行）</a></p>
+<div class="call-chain-card"><div class="call-chain-toolbar">纯文本</div><pre><code>工作分支完成页面变更
+→ Node 22 环境执行 npm test、npm run build、npm run lint、npm run format:check
+→ 使用真实主后端和隔离库执行下表浏览器与 HTTP 验收
+→ 保存命令、版本、步骤、实际结果、脱敏响应及必要截图
+→ 与接口负责人复测失败项，记录验收人及结论
+→ 更新 M08 个人工作记录、总任务表和本人报告素材</code></pre></div>
+<div class="table-scroll"><table><thead><tr><th scope="col">验收场景</th><th scope="col">验证方法及通过标准</th></tr></thead><tbody><tr><td>登录和列表</td><td>管理员登录、刷新保护页、退出；普通用户访问管理 API 返回 403；两类列表筛选和翻页正确，空结果与请求失败提示可区分</td></tr><tr><td>禁用</td><td>管理员和已禁用账号无禁用入口；取消不发送 DELETE，快速连点只发一次 DELETE；成功后保留筛选、原行显示已禁用；复核目标旧令牌、登录及关联内容</td></tr><tr><td>删除</td><td>删除最后一页唯一记录后保留筛选并回到有效页；公开详情不再可见；普通用户不能调用写端点</td></tr><tr><td>写入后的刷新</td><td>模拟 DELETE 成功、GET 失败，显示「操作成功，列表更新失败」；点击重试时只出现 GET。模拟 DELETE 响应丢失时提示核对结果，并检查无自动重发</td></tr><tr><td>预览</td><td>图片加载、视频可播放和拖动；关闭弹窗停止播放；删除后媒体及互动接口按约定返回 404</td></tr><tr><td>改密</td><td>错误原密码提示及重新登录行为符合方案；成功后新密码可登录，旧密码与旧令牌失效</td></tr><tr><td>统计</td><td>默认 30 天、单日、366 天和非法范围；两段日期的总量卡保持同一口径；历史缺口与零值可区分；快速切换条件仅展示最新结果</td></tr><tr><td>回归和交接</td><td>回归第一周登录、列表和演示模式；证据拟放 <code>tests/evidence/M08/week2/</code>，DEMO-06 写真实结果，与 M07 复核小程序端变化并登记</td></tr></tbody></table></div>
+<p>自动化优先覆盖容易回归的行为：取消或重复确认、最后一页回退、写成功后刷新失败只重试查询、统计日期边界与缺值。真实 MySQL 证据使用虚构账号和独立数据，保存前去掉密码、令牌和真实用户数据。</p>
+</main>
+</body>
+</html>

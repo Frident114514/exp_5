@@ -1,0 +1,307 @@
+{
+  "sample": {
+    "day": "2026-12-02",
+    "authorId": 2,
+    "totalUsers": 13,
+    "totalPosts": 14,
+    "userIds": [
+      13,
+      12,
+      11,
+      10,
+      9,
+      8,
+      7,
+      6,
+      5,
+      4,
+      3,
+      2
+    ],
+    "postIds": [
+      12,
+      11,
+      10,
+      9,
+      8,
+      7,
+      6,
+      5,
+      4,
+      3,
+      2,
+      1
+    ],
+    "registeredUsers": 12,
+    "createdPosts": 14
+  },
+  "checks": [
+    {
+      "label": "初始化管理员经 Vite 登录",
+      "origin": "Vite",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "label": "管理员身份复核",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/users/me",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "label": "空库动态列表",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/posts?page=1&pageSize=10",
+      "status": 200,
+      "code": "OK",
+      "page": 1,
+      "pageSize": 10,
+      "total": 0,
+      "count": 0,
+      "ids": []
+    },
+    {
+      "label": "用户关键词查询第一页",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/users?keyword=m08_list_&pageSize=10&page=1",
+      "status": 200,
+      "code": "OK",
+      "page": 1,
+      "pageSize": 10,
+      "total": 12,
+      "count": 10,
+      "ids": [
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4
+      ]
+    },
+    {
+      "label": "用户关键词查询第二页",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/users?keyword=m08_list_&pageSize=10&page=2",
+      "status": 200,
+      "code": "OK",
+      "page": 2,
+      "pageSize": 10,
+      "total": 12,
+      "count": 2,
+      "ids": [
+        3,
+        2
+      ]
+    },
+    {
+      "label": "精确核对刚注册的用户",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/users?keyword=m08_list_01&page=1&pageSize=10",
+      "status": 200,
+      "code": "OK",
+      "page": 1,
+      "pageSize": 10,
+      "total": 1,
+      "count": 1,
+      "ids": [
+        2
+      ]
+    },
+    {
+      "label": "用户无结果",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/users?keyword=missing_m08_week2&page=1&pageSize=10",
+      "status": 200,
+      "code": "OK",
+      "page": 1,
+      "pageSize": 10,
+      "total": 0,
+      "count": 0,
+      "ids": []
+    },
+    {
+      "label": "用户列表直连结果",
+      "origin": "Spring Boot",
+      "method": "GET",
+      "path": "/admin/users?keyword=m08_list_&pageSize=10&page=1",
+      "status": 200,
+      "code": "OK",
+      "page": 1,
+      "pageSize": 10,
+      "total": 12,
+      "count": 10,
+      "ids": [
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4
+      ]
+    },
+    {
+      "label": "未筛选动态第一页",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/posts?page=1&pageSize=10",
+      "status": 200,
+      "code": "OK",
+      "page": 1,
+      "pageSize": 10,
+      "total": 14,
+      "count": 10,
+      "ids": [
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5
+      ]
+    },
+    {
+      "label": "动态关键词、作者、标签同日组合筛选第一页",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/posts?keyword=M08+%E8%81%94%E8%B0%83&authorId=2&from=2026-12-02&to=2026-12-02&tag=%E6%A0%A1%E5%9B%AD&pageSize=10&page=1",
+      "status": 200,
+      "code": "OK",
+      "page": 1,
+      "pageSize": 10,
+      "total": 12,
+      "count": 10,
+      "ids": [
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3
+      ]
+    },
+    {
+      "label": "沿用组合筛选第二页",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/posts?keyword=M08+%E8%81%94%E8%B0%83&authorId=2&from=2026-12-02&to=2026-12-02&tag=%E6%A0%A1%E5%9B%AD&pageSize=10&page=2",
+      "status": 200,
+      "code": "OK",
+      "page": 2,
+      "pageSize": 10,
+      "total": 12,
+      "count": 2,
+      "ids": [
+        2,
+        1
+      ]
+    },
+    {
+      "label": "动态组合筛选无结果",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/posts?keyword=M08+%E8%81%94%E8%B0%83&authorId=2&from=2026-12-02&to=2026-12-02&tag=%E4%B8%8D%E5%AD%98%E5%9C%A8%E6%A0%87%E7%AD%BE&pageSize=10&page=1",
+      "status": 200,
+      "code": "OK",
+      "page": 1,
+      "pageSize": 10,
+      "total": 0,
+      "count": 0,
+      "ids": []
+    },
+    {
+      "label": "不包含发布日期的筛选无结果",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/posts?keyword=M08+%E8%81%94%E8%B0%83&authorId=2&from=2026-11-20&to=2026-11-20&tag=%E6%A0%A1%E5%9B%AD&pageSize=10&page=1",
+      "status": 200,
+      "code": "OK",
+      "page": 1,
+      "pageSize": 10,
+      "total": 0,
+      "count": 0,
+      "ids": []
+    },
+    {
+      "label": "动态列表直连结果",
+      "origin": "Spring Boot",
+      "method": "GET",
+      "path": "/admin/posts?keyword=M08+%E8%81%94%E8%B0%83&authorId=2&from=2026-12-02&to=2026-12-02&tag=%E6%A0%A1%E5%9B%AD&pageSize=10&page=1",
+      "status": 200,
+      "code": "OK",
+      "page": 1,
+      "pageSize": 10,
+      "total": 12,
+      "count": 10,
+      "ids": [
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3
+      ]
+    },
+    {
+      "label": "普通用户访问管理列表",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/users?page=1&pageSize=10",
+      "status": 403,
+      "code": "FORBIDDEN"
+    },
+    {
+      "label": "未登录访问管理列表",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/users?page=1&pageSize=10",
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "label": "普通用户访问管理列表",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/posts?page=1&pageSize=10",
+      "status": 403,
+      "code": "FORBIDDEN"
+    },
+    {
+      "label": "未登录访问管理列表",
+      "origin": "Vite",
+      "method": "GET",
+      "path": "/admin/posts?page=1&pageSize=10",
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    }
+  ]
+}

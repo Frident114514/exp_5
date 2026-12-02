@@ -7,11 +7,11 @@ import { auth } from './services'
 
 /*
 行为：选择登录后可访问的内部管理页面。
-实现：只接受用户页与动态页路径，其他输入回到默认用户页。
+实现：只接受已登记的管理页面路径，其他输入回到默认用户页。
 */
 export function getReturnPath(input: unknown): string {
   if (typeof input !== 'string') return '/users'
-  return /^\/(users|posts)(?:\?[^#]*)?$/.test(input) ? input : '/users'
+  return /^\/(users|posts|statistics|sensitive-words)(?:\?[^#]*)?$/.test(input) ? input : '/users'
 }
 
 export const router = createRouter({
@@ -39,6 +39,18 @@ export const router = createRouter({
           name: 'posts',
           component: () => import('../modules/posts/pages/PostsPage.vue'),
           meta: { title: '动态管理' },
+        },
+        {
+          path: 'statistics',
+          name: 'statistics',
+          component: () => import('../modules/statistics/pages/StatisticsPage.vue'),
+          meta: { title: '统计概览' },
+        },
+        {
+          path: 'sensitive-words',
+          name: 'sensitiveWords',
+          component: () => import('../modules/sensitive-words/pages/SensitiveWordsPage.vue'),
+          meta: { title: '敏感词管理' },
         },
       ],
     },

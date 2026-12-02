@@ -33,11 +33,75 @@ function setup(result?: LoginResult) {
     getMe: vi.fn().mockResolvedValue(loginResult.user),
     listPosts: vi.fn(),
     listUsers: vi.fn(),
+    disableUser: vi.fn(),
+    deletePost: vi.fn(),
+    changePassword: vi.fn(),
+    getStatistics: vi.fn(),
+    listSensitiveWords: vi.fn(),
+    createSensitiveWord: vi.fn(),
+    editSensitiveWord: vi.fn(),
+    setSensitiveWordEnabled: vi.fn(),
+    deleteSensitiveWord: vi.fn(),
   }
   return { api, storage, loginResult }
 }
 
 describe('管理员前端会话', () => {
+  it('成功改密只清除当前会话，并保留首尾空白', async () => {
+    const { api, storage } = setup()
+    const auth = createAuthState(api, storage)
+    await auth.login('test_admin', 'test-password')
+    const signal = new AbortController().signal
+    await auth.changePassword(' test-password ', ' 新测试密码123 ', signal)
+    expect(api.changePassword).toHaveBeenCalledExactlyOnceWith(
+      ' test-password ',
+      ' 新测试密码123 ',
+      signal,
+    )
+    expect(auth.notice.value).toContain('使用新密码重新登录')
+    expect(auth.hasSession.value).toBe(false)
+    expect(storage.getItem('moments.admin.session')).toBeNull()
+  })
+
+  it('旧改密响应晚到时不清除新建立的会话', async () => {
+    const { api, storage } = setup()
+    const auth = createAuthState(api, storage)
+    await auth.login('test_admin', 'test-password')
+    let finish = () => {}
+    vi.mocked(api.changePassword).mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    )
+    const pending = auth.changePassword(
+      'test-password',
+      'test-password-2',
+      new AbortController().signal,
+    )
+    auth.clearSession()
+    await auth.login('test_admin', 'test-password-2')
+    finish()
+    await pending
+    expect(auth.hasSession.value).toBe(true)
+    expect(auth.notice.value).toBe('')
+  })
+
+  it('明确限流可重试；断网后清除会话并提示核对结果', async () => {
+    const { api, storage } = setup()
+    const auth = createAuthState(api, storage)
+    await auth.login('test_admin', 'test-password')
+    const signal = new AbortController().signal
+    vi.mocked(api.changePassword)
+      .mockRejectedValueOnce(new ApiError('服务繁忙', 503, 'SERVICE_BUSY'))
+      .mockRejectedValueOnce(new ApiError('无法连接服务'))
+    await expect(
+      auth.changePassword('test-password', 'test-password-2', signal),
+    ).rejects.toMatchObject({ code: 'SERVICE_BUSY' })
+    expect(auth.hasSession.value).toBe(true)
+    await auth.changePassword('test-password', 'test-password-2', signal)
+    expect(auth.hasSession.value).toBe(false)
+    expect(auth.notice.value).toContain('无法确认密码是否已修改')
+    expect(api.changePassword).toHaveBeenCalledTimes(2)
+  })
+
   it('管理员可登录，密码按原输入提交且不持久保存', async () => {
     const { api, storage } = setup()
     const auth = createAuthState(api, storage)

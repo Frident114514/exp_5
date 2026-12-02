@@ -2,13 +2,13 @@ import { onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { Ref } from 'vue'
 
 import { ApiError, getErrorMessage } from '../data/http'
-import type { PageResult, UserQuery } from '../data/models'
+import type { PageQuery, PageResult } from '../data/models'
 
 /*
 行为：管理一个列表的已提交条件、分页与请求反馈。
 实现：取消旧请求并检查请求序号和会话版本，失败保留上次结果且记录是否未更新。
 */
-export function usePagedQuery<T, Q extends UserQuery>(
+export function usePagedQuery<T, Q extends PageQuery>(
   initialQuery: Q,
   loadPage: (query: Q, signal: AbortSignal) => Promise<PageResult<T>>,
   sessionVersion: Readonly<Ref<number>>,
@@ -34,7 +34,7 @@ export function usePagedQuery<T, Q extends UserQuery>(
 
   /*
   行为：提交查询并更新当前列表结果。
-  实现：仅最新请求可提交状态；401 或 403 清空管理数据，其他失败保留旧结果。
+  实现：只提交当前请求的有效页；总量缩小时补查末页，失败保留可参考的上次结果。
   */
   async function runQuery(nextQuery: Q = query.value): Promise<void> {
     cancelQuery()
@@ -47,8 +47,19 @@ export function usePagedQuery<T, Q extends UserQuery>(
     error.value = ''
     errorStatus.value = 0
     try {
-      const page = await loadPage(query.value, currentController.signal)
+      let page = await loadPage(query.value, currentController.signal)
       if (currentId !== requestId || currentVersion !== sessionVersion.value) return
+      const lastPage = Math.max(1, Math.ceil(page.total / page.pageSize))
+      if (page.page > lastPage) {
+        query.value = { ...query.value, page: lastPage }
+        page = await loadPage(query.value, currentController.signal)
+        if (currentId !== requestId || currentVersion !== sessionVersion.value) return
+        const latestLastPage = Math.max(1, Math.ceil(page.total / page.pageSize))
+        if (page.page > latestLastPage) {
+          query.value = { ...query.value, page: latestLastPage }
+          throw new ApiError('记录数量已变化，请重试查询')
+        }
+      }
       result.value = page
     } catch (failure) {
       if (
@@ -89,6 +100,8 @@ export function usePagedQuery<T, Q extends UserQuery>(
     () => {
       cancelQuery()
       result.value = null
+      error.value = ''
+      errorStatus.value = 0
     },
     { flush: 'sync' },
   )

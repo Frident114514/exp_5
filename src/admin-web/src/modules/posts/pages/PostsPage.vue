@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { Document, Refresh, Search } from '@element-plus/icons-vue'
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, shallowRef, watch } from 'vue'
 
-import { api, auth } from '../../../app/services'
+import { api, auth, isDemo } from '../../../app/services'
+import ListActionDialog from '../../../common/components/ListActionDialog.vue'
 import ListPanel from '../../../common/components/ListPanel.vue'
 import { getErrorMessage } from '../../../common/data/http'
 import type { PostQuery, PostRow } from '../../../common/data/models'
 import { buildPostQuery, formatTime } from '../../../common/logic/query'
 import type { PostFilters } from '../../../common/logic/query'
+import { useListAction } from '../../../common/logic/useListAction'
 import { usePagedQuery } from '../../../common/logic/usePagedQuery'
+import PostPreviewDialog from '../components/PostPreviewDialog.vue'
 
 const emptyFilters: PostFilters = { keyword: '', authorId: '', from: '', to: '', tag: '' }
 const filters = reactive<PostFilters>({ ...emptyFilters })
@@ -19,14 +22,26 @@ const list = usePagedQuery<PostRow, PostQuery>(
   auth.version,
 )
 const { query, result, isLoading, error, errorStatus } = list
+const action = useListAction({
+  successMessage: '动态已删除',
+  write: api.deletePost,
+  refresh: list.runQuery,
+  loading: isLoading,
+  listError: error,
+  sessionVersion: auth.version,
+})
+const { target, submitting, feedback, queryLocked, canAct } = action
+const preview = shallowRef<PostRow | null>(null)
 
 onMounted(() => void list.runQuery())
+watch(auth.version, () => (preview.value = null), { flush: 'sync' })
 
 /*
 行为：校验并提交动态组合筛选。
 实现：无效条件只提示不发请求，合法条件从第一页加载。
 */
 async function searchPosts(): Promise<void> {
+  if (queryLocked.value) return
   filterError.value = ''
   try {
     const nextQuery = buildPostQuery(filters, 1, query.value.pageSize)
@@ -41,8 +56,23 @@ async function searchPosts(): Promise<void> {
 实现：恢复表单字段后使用统一提交流程。
 */
 async function resetPosts(): Promise<void> {
+  if (queryLocked.value) return
   Object.assign(filters, emptyFilters)
   await searchPosts()
+}
+
+/*
+行为：要求管理员确认要删除的动态。
+实现：显示作者、动态编号及最多 80 个字符的正文片段。
+*/
+function requestDelete(row: PostRow): void {
+  const text = Array.from(row.text)
+  const excerpt = text.slice(0, 80).join('') + (text.length > 80 ? '…' : '')
+  action.open({
+    id: row.id,
+    label: `#${row.id} · ${row.author.nickname}`,
+    excerpt: excerpt || '仅含媒体的动态',
+  })
 }
 </script>
 
@@ -51,14 +81,19 @@ async function resetPosts(): Promise<void> {
     <div>
       <span class="eyebrow">CONTENT DIRECTORY</span>
       <h1>动态管理</h1>
-      <p>按作者、日期和标签查找分享内容。</p>
+      <p>按作者、日期和标签查找并管理分享内容。</p>
     </div>
     <span class="page-icon"
       ><el-icon><Document /></el-icon
     ></span>
   </div>
   <section class="filter-panel" aria-label="动态查询条件">
-    <el-form label-position="top" class="post-filter-form" @submit.prevent="searchPosts">
+    <el-form
+      label-position="top"
+      class="post-filter-form"
+      :disabled="queryLocked"
+      @submit.prevent="searchPosts"
+    >
       <el-form-item label="正文关键词"
         ><el-input
           v-model="filters.keyword"
@@ -116,9 +151,12 @@ async function resetPosts(): Promise<void> {
     :total="result?.total || 0"
     :page="result?.page || query.page"
     :page-size="result?.pageSize || query.pageSize"
-    @retry="list.runQuery()"
-    @change-page="list.changePage"
-    @change-page-size="list.changePageSize"
+    :locked="queryLocked"
+    :action-feedback="feedback"
+    @retry="!queryLocked && list.runQuery()"
+    @refresh-after-action="action.retryRefresh"
+    @change-page="!queryLocked && $event !== query.page && list.changePage($event)"
+    @change-page-size="!queryLocked && $event !== query.pageSize && list.changePageSize($event)"
   >
     <el-table :data="result?.items" row-key="id" class="management-table">
       <el-table-column prop="id" label="ID" width="78" />
@@ -149,6 +187,30 @@ async function resetPosts(): Promise<void> {
       <el-table-column label="发布时间 · 北京时间" min-width="180"
         ><template #default="{ row }">{{ formatTime(row.createdAt) }}</template></el-table-column
       >
+      <el-table-column label="操作" width="132">
+        <template #default="{ row }">
+          <el-button type="primary" link :disabled="!canAct" @click="preview = row">查看</el-button>
+          <el-button type="danger" link :disabled="!canAct" @click="requestDelete(row)"
+            >删除</el-button
+          >
+        </template>
+      </el-table-column>
     </el-table>
   </ListPanel>
+  <ListActionDialog
+    :target="target"
+    :submitting="submitting"
+    title="删除动态"
+    description="删除后这条动态将不再对用户可见。"
+    confirm-label="确认删除"
+    @cancel="action.cancel"
+    @confirm="action.confirm"
+  />
+  <PostPreviewDialog
+    v-if="preview"
+    :key="preview.id"
+    :post="preview"
+    :demo="isDemo"
+    @close="preview = null"
+  />
 </template>

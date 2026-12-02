@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-02",
+  "backend": "c4b7cc9",
+  "chromium": "151.0.7922.34",
+  "checks": [
+    {
+      "label": "真实注册、登录、发帖、评论和评分反映到统计，活跃同日去重",
+      "deltas": {
+        "userCount": 2,
+        "postCount": 1,
+        "commentCount": 1,
+        "ratingCount": 1
+      },
+      "dailyDeltas": [
+        2,
+        1,
+        2
+      ]
+    },
+    {
+      "label": "统计与敏感词管理：普通用户 403，未登录 401"
+    },
+    {
+      "label": "真实日期边界：非法日 400，366 天查询成功"
+    },
+    {
+      "label": "统计受路由保护，登录后返回统计页；真实 ECharts、四个总量与历史缺口正确",
+      "days": 30
+    },
+    {
+      "label": "按同日筛选趋势，四张总量卡不随日期改变"
+    },
+    {
+      "label": "统计临时失败保留上次数据并可重试；空响应有空状态（模拟）"
+    },
+    {
+      "label": "Web 新增词条后发帖和评论被拦；空白不提交，重复词保留输入并提示"
+    },
+    {
+      "label": "Web 编辑、停用、启用、取消删除和确认删除完成，业务命中立即变化"
+    },
+    {
+      "label": "删除前同一真实动态在 H5 广场和详情可见",
+      "postId": 50
+    },
+    {
+      "label": "从 Web 删除后 H5 旧详情 404、回到广场无目标；当前总量减少而历史新增保留",
+      "postId": 50
+    }
+  ],
+  "screenshots": [
+    "statistics-real.png",
+    "sensitive-word-real.png",
+    "h5-deleted-detail.png",
+    "h5-deleted-square.png"
+  ]
+}

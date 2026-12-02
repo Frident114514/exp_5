@@ -58,6 +58,14 @@ async function openApp(path = '/login'): Promise<void> {
   await flushPromises()
 }
 
+/*
+行为：从当前渲染的用户表格读取指定账号行。
+实现：查询可能重新挂载表格，每次从页面查找最新行。
+*/
+function findUserRow(account: string) {
+  return wrapper!.findAll('.el-table__body tbody tr').find((row) => row.text().includes(account))!
+}
+
 describe('后台页面与路由集成', () => {
   it('未登录直接输入管理 URL 时显示登录页', async () => {
     await openApp('/posts')
@@ -117,5 +125,61 @@ describe('后台页面与路由集成', () => {
     await vi.waitFor(() => expect(appRouter.currentRoute.value.path).toBe('/login'))
     expect(wrapper!.find('.management-table').exists()).toBe(false)
     expect(auth.hasSession.value).toBe(false)
+  })
+
+  it('演示模式可以禁用虚构用户并重新读取该状态', async () => {
+    await openApp()
+    await loginAdmin()
+    const account = 'student_005'
+    const row = findUserRow(account)
+    await row
+      .findAll('button')
+      .find((button) => button.text() === '禁用')!
+      .trigger('click')
+    const dialog = wrapper!.find('[role="dialog"]')
+    expect(dialog.text()).toContain('student_005')
+    await dialog
+      .findAll('button')
+      .find((button) => button.text() === '确认禁用')!
+      .trigger('click')
+    await vi.waitFor(
+      () => {
+        expect(wrapper!.text()).toContain('用户已禁用')
+        expect(findUserRow(account).text()).toContain('已禁用')
+        expect(findUserRow(account).findAll('button')).toHaveLength(0)
+      },
+      { timeout: 2500 },
+    )
+  })
+
+  it('演示模式可预览样例正文，改密入口提示使用真实后台', async () => {
+    await openApp()
+    await loginAdmin()
+    await appRouter.push('/posts')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('24 条记录'), { timeout: 2000 })
+    const row = wrapper!
+      .findAll('.el-table__body tbody tr')
+      .find((item) => item.text().includes('1 个媒体'))!
+    const excerpt = row.find('.post-excerpt').text()
+    await row
+      .findAll('button')
+      .find((button) => button.text() === '查看')!
+      .trigger('click')
+    await vi.waitFor(() => expect(wrapper!.find('.post-preview .preview-text').exists()).toBe(true))
+    const dialog = wrapper!
+      .findAll('[role="dialog"]')
+      .find((candidate) => candidate.find('.post-preview').exists())!
+    expect(dialog.find('.preview-text').text()).toBe(excerpt)
+    expect(dialog.find('img, video').exists()).toBe(false)
+    await dialog
+      .findAll('button')
+      .find((button) => button.text() === '关闭预览')!
+      .trigger('click')
+    await wrapper!
+      .findAll('button')
+      .find((button) => button.text() === '修改密码')!
+      .trigger('click')
+    expect(wrapper!.text()).toContain('样例账号使用固定密码')
+    expect(wrapper!.find('input[name="oldPassword"]').exists()).toBe(false)
   })
 })
