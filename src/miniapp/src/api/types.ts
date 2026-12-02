@@ -207,9 +207,17 @@ export interface RatingPayload {
   score: number
 }
 
+/** `PUT /posts/{postId}/rating` 返回：score 为本次登录用户保存的分值。 */
 export interface RatingResult {
+  score: number
   rating: RatingSummary
-  myScore: number | null
+}
+
+/** `POST /posts/{postId}/comments` 成功返回；正文由调用方回填，响应不重复返回。 */
+export interface CreatedComment {
+  id: number
+  author: Author
+  createdAt: string
 }
 
 /** `POST /media` 成功返回，`mediaId` 用于发布动态时的 mediaIds。 */

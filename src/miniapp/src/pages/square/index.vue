@@ -3,10 +3,17 @@
     <view class="hero">
       <text class="hero__title">动态广场</text>
       <text class="hero__subtitle">公开浏览 · 按发布时间倒序</text>
+      <text v-if="activeSummary" class="hero__filters">筛选：{{ activeSummary }}</text>
       <text v-if="status === 'ready' && items.length" class="hero__count">
         共 {{ total }} 条动态
       </text>
     </view>
+
+    <FilterBar
+      :filters="filters"
+      :available-tags="knownTags"
+      @change="onFiltersChange"
+    />
 
     <!-- 首次加载：骨架屏，避免白屏 -->
     <view v-if="isFirstLoading" class="skeletons">
@@ -34,12 +41,14 @@
       @action="onRetry"
     />
 
-    <!-- 空结果 -->
+    <!-- 空结果：区分“平台还没有动态”和“当前条件没有命中” -->
     <StatePanel
       v-else-if="isEmpty"
       variant="empty"
-      action-text="刷新试试"
-      @action="onRetry"
+      :title="emptyText.title"
+      :description="emptyText.description"
+      :action-text="emptyText.actionText"
+      @action="onEmptyAction"
     />
 
     <!-- 列表 -->
@@ -64,10 +73,22 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import { onLoad, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
 import FeedPostCard from '@/components/FeedPostCard.vue'
+import FilterBar from '@/components/FilterBar.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import { usePostList } from '@/composables/usePostList.ts'
+import {
+  EMPTY_FILTERS,
+  buildPostFilterQuery,
+  emptyStateText,
+  filterSummary,
+  hasActiveFilters,
+  isValidDateRange,
+  normalizeFilters,
+  type FeedFilters,
+} from '@/utils/filters.ts'
 
 const {
   status,
@@ -83,12 +104,39 @@ const {
   loadNextPage,
 } = usePostList()
 
+const filters = ref<FeedFilters>({ ...EMPTY_FILTERS })
+const knownTags = ref<string[]>([])
+
+const active = computed(() => hasActiveFilters(filters.value))
+const activeSummary = computed(() => filterSummary(filters.value))
+const emptyText = computed(() => emptyStateText(filters.value))
+
+/** 记录已出现过的标签，供筛选栏作为快捷 chips；清空条件后仍保留。 */
+watch(
+  () => items.value,
+  (list) => {
+    const seen = new Set(knownTags.value)
+    for (const post of list) {
+      for (const raw of post.tags ?? []) {
+        const tag = (raw ?? '').trim()
+        if (tag) seen.add(tag)
+      }
+    }
+    knownTags.value = [...seen].slice(0, 20)
+  },
+  { immediate: true },
+)
+
+function reload(): void {
+  void loadFirstPage(buildPostFilterQuery(filters.value))
+}
+
 onLoad(() => {
-  void loadFirstPage()
+  reload()
 })
 
 onPullDownRefresh(async () => {
-  await loadFirstPage()
+  await loadFirstPage(buildPostFilterQuery(filters.value))
   uni.stopPullDownRefresh()
 })
 
@@ -96,8 +144,29 @@ onReachBottom(() => {
   void loadNextPage()
 })
 
+/** 条件变化：页码回到 1、列表整体替换，绝不沿用上一条件的第二页。 */
+function onFiltersChange(next: FeedFilters): void {
+  if (!isValidDateRange(next.from, next.to)) return
+  filters.value = normalizeFilters(next)
+  uni.pageScrollTo({ scrollTop: 0, duration: 0, fail: () => {} })
+  reload()
+}
+
+function clearFilters(): void {
+  filters.value = { ...EMPTY_FILTERS }
+  reload()
+}
+
+function onEmptyAction(): void {
+  if (active.value) {
+    clearFilters()
+    return
+  }
+  reload()
+}
+
 function onRetry(): void {
-  void loadFirstPage()
+  reload()
 }
 
 function onLoadMore(): void {
@@ -130,10 +199,16 @@ function openDetail(id: number): void {
   color: #8a93a5;
 }
 
-.hero__count {
+.hero__filters {
   margin-top: 10rpx;
   font-size: 22rpx;
   color: #3a6ff2;
+}
+
+.hero__count {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #8a93a5;
 }
 
 .list {

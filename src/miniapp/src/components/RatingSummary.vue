@@ -4,6 +4,8 @@
     <text class="rating__average">{{ text.averageText }}</text>
     <text class="rating__count">{{ text.countText }}</text>
     <text v-if="showHint && !text.available" class="rating__hint">还没有人评分</text>
+    <text v-if="myScore" class="rating__mine">我的评分 {{ myScore }} 星</text>
+    <text v-else-if="showMyScore" class="rating__mine rating__mine--empty">我的评分：提交后显示</text>
   </view>
 </template>
 
@@ -16,8 +18,11 @@ const props = withDefaults(
   defineProps<{
     rating?: RatingSummary | null
     showHint?: boolean
+    /** 本次会话提交后的本人评分；详情接口未提供历史“我的评分”字段。 */
+    myScore?: number | null
+    showMyScore?: boolean
   }>(),
-  { rating: null, showHint: false },
+  { rating: null, showHint: false, myScore: null, showMyScore: false },
 )
 
 const text = computed(() => formatRating(props.rating))
@@ -55,6 +60,15 @@ const text = computed(() => formatRating(props.rating))
 
 .rating__hint {
   font-size: 22rpx;
+  color: #b6bcc8;
+}
+
+.rating__mine {
+  font-size: 22rpx;
+  color: #3a6ff2;
+}
+
+.rating__mine--empty {
   color: #b6bcc8;
 }
 </style>

@@ -56,7 +56,7 @@ H5 未显式配置 API 地址时使用同源 `/api/v1`，Vite 开发代理默认
 ## 第一周接口接线
 
 - **M06**：发布、本人列表、编辑和删除默认通过 `envelopeTransport` 调用真实后端，与 M05/M07 共用 `moments.auth.v1` 登录态和 HTTP 请求层。仅显式设置 `VITE_MINIAPP_USE_MOCK=true` 时使用模拟数据。
-- **M07**：`pages/square`、`pages/detail` 已接真实列表/详情接口；后续筛选、评分、评论按计划追加。
+- **M07**：`pages/square`、`pages/detail` 已接真实列表/详情接口；第二周已补日期/标签筛选、视频播放、评分与评论（好友/作者筛选待契约）。
 - 媒体（图片/视频）、标签、评分提交、评论本周不做，页面使用占位。
 
 ## 已知限制
