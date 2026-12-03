@@ -25,10 +25,13 @@ public class MediaService implements MediaPort {
     private final MediaProperties properties;
     private final IdentityPort identity;
     private final PostAccess postAccess;
+    private final ThumbnailService thumbnailService;
+    private final VideoStreamService videoStreamService;
     private final Clock clock;
 
     public MediaService(MediaRepository repository, MediaInspector inspector, MediaStorage storage,
                         MediaProperties properties, IdentityPort identity, PostAccess postAccess,
+                        ThumbnailService thumbnailService, VideoStreamService videoStreamService,
                         @Qualifier("mediaClock") Clock clock) {
         this.repository = repository;
         this.inspector = inspector;
@@ -36,12 +39,14 @@ public class MediaService implements MediaPort {
         this.properties = properties;
         this.identity = identity;
         this.postAccess = postAccess;
+        this.thumbnailService = thumbnailService;
+        this.videoStreamService = videoStreamService;
         this.clock = clock;
     }
 
     @Transactional
     public UploadedMedia upload(MultipartFile file) {
-        Actor actor = requireUser();
+        Actor actor = requireRole(Role.USER);
         identity.lockActiveActor(actor);
         InspectedFile inspected = inspector.inspect(file);
         Instant now = clock.instant();
@@ -75,25 +80,103 @@ public class MediaService implements MediaPort {
         }
     }
 
-    public MediaStream readPublishedContent(long mediaId, String rangeHeader) {
-        MediaEntity entity = repository.findById(mediaId).orElseThrow(MediaFailure::notFound);
-        if (entity.getStatus() != MediaStatus.ACTIVE || entity.getPostId() == null) {
-            throw MediaFailure.notFound();
-        }
-        // 通过 M02 的 PostAccess 检查父动态与作者均处于 ACTIVE 状态
-        postAccess.requireVisible(entity.getPostId());
-        if (!storage.exists(entity.getStorageKey())) {
-            throw MediaFailure.notFound();
-        }
+    public MediaContentDescriptor inspectPublishedContent(long mediaId, String rangeHeader) {
+        MediaEntity entity = requirePublishedMedia(mediaId);
         long totalSize = entity.getFileSize();
+        String etag = buildWeakOrStrongEtag(entity);
         if (rangeHeader == null || rangeHeader.isBlank()) {
             ByteRange full = new ByteRange(0, totalSize - 1, totalSize);
-            byte[] bytes = storage.readRange(entity.getStorageKey(), 0, totalSize);
-            return new MediaStream(entity.getMimeType(), totalSize, full, false, bytes);
+            return new MediaContentDescriptor(
+                entity.getId(),
+                entity.getMimeType(),
+                entity.getStorageKey(),
+                totalSize,
+                etag,
+                full,
+                false
+            );
         }
         ByteRange range = RangeParser.parse(rangeHeader, totalSize);
-        byte[] slice = storage.readRange(entity.getStorageKey(), range.start(), range.length());
-        return new MediaStream(entity.getMimeType(), totalSize, range, true, slice);
+        return new MediaContentDescriptor(
+            entity.getId(),
+            entity.getMimeType(),
+            entity.getStorageKey(),
+            totalSize,
+            etag,
+            range,
+            true
+        );
+    }
+
+    public MediaStream readPublishedContent(long mediaId, String rangeHeader) {
+        MediaContentDescriptor desc = inspectPublishedContent(mediaId, rangeHeader);
+        byte[] bytes = storage.readRange(desc.storageKey(), desc.range().start(), desc.range().length());
+        return new MediaStream(desc.mimeType(), desc.totalSize(), desc.range(), desc.partial(), bytes);
+    }
+
+    public ThumbnailResult readPublishedThumbnail(long mediaId) {
+        MediaEntity entity = requirePublishedMedia(mediaId);
+        return thumbnailService.getOrGenerate(entity);
+    }
+
+    public MediaMetaView getPublishedMeta(long mediaId) {
+        MediaEntity entity = requirePublishedMedia(mediaId);
+        String sha256 = storage.computeSha256(entity.getStorageKey());
+        String thumbUrl = entity.getType() == MediaType.IMAGE ? properties.thumbnailUrl(mediaId) : null;
+        String hlsUrl = entity.getType() == MediaType.VIDEO ? properties.hlsUrl(mediaId) : null;
+        VideoProbeInfo videoInfo = videoStreamService.probe(entity);
+        return new MediaMetaView(
+            entity.getId(),
+            entity.getType(),
+            entity.getMimeType(),
+            entity.getFileSize(),
+            sha256,
+            properties.contentUrl(mediaId),
+            thumbUrl,
+            hlsUrl,
+            videoInfo
+        );
+    }
+
+    public String getPublishedHlsPlaylist(long mediaId) {
+        MediaEntity entity = requirePublishedMedia(mediaId);
+        return videoStreamService.getOrBuildPlaylist(entity);
+    }
+
+    public byte[] readPublishedHlsSegment(long mediaId, String segmentName) {
+        MediaEntity entity = requirePublishedMedia(mediaId);
+        return videoStreamService.readHlsSegment(entity, segmentName);
+    }
+
+    public MediaStorageStats storageStats() {
+        Actor actor = requireRole(Role.ADMIN);
+        identity.lockActiveActor(actor);
+        Instant cutoff = clock.instant().minus(Duration.ofHours(properties.getPendingExpireHours()));
+        long pending = repository.countByStatus(MediaStatus.PENDING);
+        long active = repository.countByStatus(MediaStatus.ACTIVE);
+        long deleted = repository.countByStatus(MediaStatus.DELETED);
+        long imageBytes = repository.sumActiveAndPendingBytesByType(MediaType.IMAGE);
+        long videoBytes = repository.sumActiveAndPendingBytesByType(MediaType.VIDEO);
+        long expiredPending = repository.countExpiredPending(cutoff);
+        return new MediaStorageStats(
+            pending + active + deleted,
+            pending,
+            active,
+            deleted,
+            imageBytes,
+            videoBytes,
+            expiredPending,
+            storage.usableSpaceBytes(),
+            storage.storageWritable(),
+            videoStreamService.isFfmpegAvailable()
+        );
+    }
+
+    @Transactional
+    public CleanupSummary adminCleanupExpired() {
+        Actor actor = requireRole(Role.ADMIN);
+        identity.lockActiveActor(actor);
+        return cleanupExpiredPending();
     }
 
     @Override
@@ -192,7 +275,7 @@ public class MediaService implements MediaPort {
         List<MediaEntity> expired = repository.lockExpiredPending(cutoff);
         List<Long> cleanedIds = new ArrayList<>();
         for (MediaEntity entity : expired) {
-            storage.deleteIfExists(entity.getStorageKey());
+            storage.deleteWithDerived(entity.getId(), entity.getStorageKey());
             entity.markDeleted(now);
             cleanedIds.add(entity.getId());
         }
@@ -200,12 +283,29 @@ public class MediaService implements MediaPort {
         return new CleanupSummary(cleanedIds.size(), List.copyOf(cleanedIds));
     }
 
-    private Actor requireUser() {
+    private MediaEntity requirePublishedMedia(long mediaId) {
+        MediaEntity entity = repository.findById(mediaId).orElseThrow(MediaFailure::notFound);
+        if (entity.getStatus() != MediaStatus.ACTIVE || entity.getPostId() == null) {
+            throw MediaFailure.notFound();
+        }
+        // 通过 M02 的 PostAccess 检查父动态与作者均处于 ACTIVE 状态
+        postAccess.requireVisible(entity.getPostId());
+        if (!storage.exists(entity.getStorageKey())) {
+            throw MediaFailure.notFound();
+        }
+        return entity;
+    }
+
+    private String buildWeakOrStrongEtag(MediaEntity entity) {
+        return "\"m-" + entity.getId() + "-" + entity.getFileSize() + "-" + entity.getCreatedAt().toEpochMilli() + "\"";
+    }
+
+    private Actor requireRole(Role expectedRole) {
         Actor actor = identity.requireActor();
         if (actor == null || actor.id() < 1 || actor.role() == null) {
             throw PostFailure.unauthenticated();
         }
-        if (actor.role() != Role.USER) {
+        if (actor.role() != expectedRole) {
             throw PostFailure.forbidden("当前角色无权执行此操作");
         }
         return actor;

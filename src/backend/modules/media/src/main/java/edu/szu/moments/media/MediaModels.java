@@ -46,5 +46,53 @@ public final class MediaModels {
         byte[] content
     ) {}
 
+    public record MediaContentDescriptor(
+        long mediaId,
+        String mimeType,
+        String storageKey,
+        long totalSize,
+        String etag,
+        ByteRange range,
+        boolean partial
+    ) {}
+
+    public record ThumbnailResult(
+        String mimeType,
+        byte[] content
+    ) {}
+
+    public record VideoProbeInfo(
+        Double durationSeconds,
+        Integer width,
+        Integer height,
+        boolean fastStart,
+        String streamMode
+    ) {}
+
+    public record MediaMetaView(
+        long id,
+        MediaType type,
+        String mimeType,
+        long size,
+        String sha256,
+        String url,
+        String thumbnailUrl,
+        String hlsUrl,
+        VideoProbeInfo videoInfo
+    ) {}
+
+    public record MediaStorageStats(
+        long totalCount,
+        long pendingCount,
+        long activeCount,
+        long deletedCount,
+        long imageBytes,
+        long videoBytes,
+        long expiredPendingCount,
+        long usableDiskBytes,
+        boolean storageWritable,
+        boolean ffmpegAvailable
+    ) {}
+
     public record CleanupSummary(int cleanedCount, List<Long> mediaIds) {}
 }

@@ -4,7 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "moments.media")
 public class MediaProperties {
-    /** 本地媒体文件存储目录，可通过环境变量 MEDIA_STORAGE_DIR 或 moments.media.storage-dir 注入 */
+    /** 本地媒体文件存储目录，可通过环境变量 MOMENTS_MEDIA_DIR 或 moments.media.storage-dir 注入 */
     private String storageDir = "./data/media-storage";
 
     /** 单张图片大小上限：10 MB */
@@ -18,6 +18,21 @@ public class MediaProperties {
 
     /** 媒体内容读取路径前缀 */
     private String contentBasePath = "/api/v1/media";
+
+    /** 是否启用定时清理任务 */
+    private boolean cleanupEnabled = true;
+
+    /** 图片缩略图最大宽度（像素） */
+    private int thumbnailMaxWidth = 480;
+
+    /** 纯 Java Byte-Range HLS 每个分片的默认字节数（512 KB） */
+    private int hlsSegmentBytes = 512 * 1024;
+
+    /** FFmpeg 转码 HLS 每个分片的时长（秒） */
+    private int hlsSegmentSeconds = 4;
+
+    /** 可选 FFmpeg 可执行文件路径，不可用时自动降级为纯 Java Byte-Range HLS */
+    private String ffmpegPath = "ffmpeg";
 
     public String getStorageDir() { return storageDir; }
     public void setStorageDir(String storageDir) { this.storageDir = storageDir; }
@@ -34,10 +49,36 @@ public class MediaProperties {
     public String getContentBasePath() { return contentBasePath; }
     public void setContentBasePath(String contentBasePath) { this.contentBasePath = contentBasePath; }
 
-    public String contentUrl(long mediaId) {
-        String prefix = contentBasePath.endsWith("/")
+    public boolean isCleanupEnabled() { return cleanupEnabled; }
+    public void setCleanupEnabled(boolean cleanupEnabled) { this.cleanupEnabled = cleanupEnabled; }
+
+    public int getThumbnailMaxWidth() { return thumbnailMaxWidth; }
+    public void setThumbnailMaxWidth(int thumbnailMaxWidth) { this.thumbnailMaxWidth = thumbnailMaxWidth; }
+
+    public int getHlsSegmentBytes() { return hlsSegmentBytes; }
+    public void setHlsSegmentBytes(int hlsSegmentBytes) { this.hlsSegmentBytes = hlsSegmentBytes; }
+
+    public int getHlsSegmentSeconds() { return hlsSegmentSeconds; }
+    public void setHlsSegmentSeconds(int hlsSegmentSeconds) { this.hlsSegmentSeconds = hlsSegmentSeconds; }
+
+    public String getFfmpegPath() { return ffmpegPath; }
+    public void setFfmpegPath(String ffmpegPath) { this.ffmpegPath = ffmpegPath; }
+
+    public String contentBasePrefix() {
+        return contentBasePath.endsWith("/")
             ? contentBasePath.substring(0, contentBasePath.length() - 1)
             : contentBasePath;
-        return prefix + "/" + mediaId + "/content";
+    }
+
+    public String contentUrl(long mediaId) {
+        return contentBasePrefix() + "/" + mediaId + "/content";
+    }
+
+    public String thumbnailUrl(long mediaId) {
+        return contentBasePrefix() + "/" + mediaId + "/thumbnail";
+    }
+
+    public String hlsUrl(long mediaId) {
+        return contentBasePrefix() + "/" + mediaId + "/hls/index.m3u8";
     }
 }

@@ -46,3 +46,14 @@ moments:
     me-max-concurrent: ${MOMENTS_ME_CONCURRENCY:64}
     requests-per-second: ${MOMENTS_AUTH_RATE:10}
     burst: ${MOMENTS_AUTH_BURST:20}
+  media:
+    storage-dir: ${MOMENTS_MEDIA_DIR:./data/media-storage}
+    max-image-bytes: ${MOMENTS_MEDIA_MAX_IMAGE_BYTES:10485760}
+    max-video-bytes: ${MOMENTS_MEDIA_MAX_VIDEO_BYTES:52428800}
+    pending-expire-hours: ${MOMENTS_MEDIA_PENDING_EXPIRE_HOURS:24}
+    cleanup-cron: ${MOMENTS_MEDIA_CLEANUP_CRON:0 */30 * * * *}
+    cleanup-enabled: ${MOMENTS_MEDIA_CLEANUP_ENABLED:true}
+    thumbnail-max-width: ${MOMENTS_MEDIA_THUMBNAIL_MAX_WIDTH:480}
+    hls-segment-bytes: ${MOMENTS_MEDIA_HLS_SEGMENT_BYTES:524288}
+    hls-segment-seconds: ${MOMENTS_MEDIA_HLS_SEGMENT_SECONDS:4}
+    ffmpeg-path: ${MOMENTS_MEDIA_FFMPEG_PATH:ffmpeg}
