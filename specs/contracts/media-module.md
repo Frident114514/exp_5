@@ -34,11 +34,25 @@
 - **权限与可见性控制**：
   - 公开接口，但**仅允许读取状态为 `ACTIVE`、已绑定 `post_id` 且通过 `PostAccess.requireVisible(postId)` 校验（即父动态为 `ACTIVE` 且作者为 `ACTIVE`）的媒体**。
   - 对于不存在的 `mediaId`、处于 `PENDING`（待绑定/已解绑）或 `DELETED` 状态的媒体、父动态已删除或作者已禁用的媒体、以及底层物理文件缺失的情况，统一返回 `404 NOT_FOUND`，防止未发布或已删除媒体泄露。
-- **HTTP Range 行为（遵循 RFC 9110）**：
-  - 响应头固定包含 `Accept-Ranges: bytes`、`Content-Type: <mimeType>`、`Content-Disposition: inline`。
+- **HTTP Range 与缓存行为（遵循 RFC 9110）**：
+  - 响应头固定包含 `Accept-Ranges: bytes`、`Content-Type: <mimeType>`、`Content-Disposition: inline`、`ETag` 与 `Cache-Control`。
+  - 支持 `HEAD /api/v1/media/{mediaId}/content` 探测文件长度与分片能力（返回与 `GET` 一致的响应头但不传输响应体）。
+  - 支持 `If-None-Match` 强缓存协商：整文件请求若 `ETag` 命中，直接返回 `304 Not Modified`。
+  - **流式传输**：服务端使用 `FileChannel` 有界流式 `Resource` 分块写出，恒定堆内存占用（避免大视频 OOM）。
   - **无 `Range` 请求头**：返回 `200 OK`、`Content-Length: <fileSize>` 及完整二进制内容。
   - **合法 `Range: bytes=start-end`（含 `bytes=start-`、`bytes=-suffix`）**：返回 `206 Partial Content`、`Content-Range: bytes <start>-<end>/<fileSize>`、`Content-Length: <end - start + 1>` 及对应区间字节流，支持小程序 `<video>` 播放与进度条拖动。
   - **不可满足或格式非法的 `Range` 请求头**（如 `start >= fileSize`、`start > end`、多区间请求或非 `bytes=` 单位）：返回 `416 Range Not Satisfiable`，携带 `Content-Range: bytes */<fileSize>` 与错误体 `{"code":"RANGE_NOT_SATISFIABLE","data":null,"message":"请求字节范围不可满足"}`。
+
+### 3. X03 创新扩展与管理员存储运维接口
+
+| 方法与路径 | 权限 | 说明 |
+| --- | --- | --- |
+| `GET /api/v1/media/{mediaId}/thumbnail` | 公开（仅已发布有效图片） | 按需生成并缓存最大宽度 480px 的 JPEG 等比缩略图（WebP/不可解码测试图安全回退原图），未绑定或已删动态返回 `404` |
+| `GET /api/v1/media/{mediaId}/meta` | 公开（仅已发布有效媒体） | 返回媒体 `sha256`、`thumbnailUrl`、`hlsUrl` 及纯 Java `Mp4BoxParser` 提取的 `durationSeconds`、`width`、`height`、`fastStart`、`streamMode` |
+| `GET /api/v1/media/{mediaId}/hls/index.m3u8` | 公开（仅已发布有效视频） | 返回 `application/vnd.apple.mpegurl`：有 FFmpeg 时生成真实 `.ts` HLS；无 FFmpeg 时自动降级为标准 RFC 8216 `#EXT-X-BYTERANGE` 播放列表 |
+| `GET /api/v1/media/{mediaId}/hls/{segment}` | 公开（仅已发布有效视频） | 读取 FFmpeg 生成的 `.ts` 分片（严格校验分片名防目录穿越） |
+| `GET /api/v1/admin/media/stats` | 管理员（`Role.ADMIN`） | 返回媒体各状态计数、图片/视频占用字节、超时待清理数、磁盘可用空间与 FFmpeg 探测状态 |
+| `POST /api/v1/admin/media/cleanup` | 管理员（`Role.ADMIN`） | 手动立即触发超时未绑定 `PENDING` 媒体清理（同步清理主文件及 `.derived/` 缩略图与 HLS 缓存） |
 
 ## 内部端口实现与清理规则
 

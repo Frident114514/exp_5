@@ -85,6 +85,9 @@ class MediaIntegrationTest {
         registry.add("moments.media.max-image-bytes", () -> "2048");
         registry.add("moments.media.max-video-bytes", () -> "4096");
         registry.add("moments.media.pending-expire-hours", () -> "24");
+        registry.add("moments.media.cleanup-enabled", () -> "false");
+        registry.add("moments.media.hls-segment-bytes", () -> "300");
+        registry.add("moments.media.ffmpeg-path", () -> "nonexistent-ffmpeg-in-integration-test");
         registry.add("spring.main.allow-bean-definition-overriding", () -> "true");
         registry.add("spring.main.banner-mode", () -> "off");
     }
@@ -409,5 +412,107 @@ class MediaIntegrationTest {
 
         assertThat(mediaRepository.count()).isZero();
         assertThat(countFilesOnDisk()).isZero();
+    }
+
+    @Test
+    void X03_supportsHeadEtag304ThumbnailMetaAndByteRangeHlsReassembly() throws Exception {
+        byte[] imgBytes = jpegBytes(600);
+        long imgId = uploadMedia(new MockMultipartFile("file", "pic.jpg", "image/jpeg", imgBytes));
+        byte[] videoBytes = mp4Bytes(1200);
+        long videoId = uploadMedia(new MockMultipartFile("file", "clip.mp4", "video/mp4", videoBytes));
+
+        createPost("{\"text\":\"图片测试\",\"mediaIds\":[" + imgId + "]}");
+        long videoPostId = createPost("{\"text\":\"视频HLS测试\",\"mediaIds\":[" + videoId + "]}");
+
+        collaborators.logout();
+
+        // 1. HEAD + ETag + 304 Not Modified
+        var headRes = mvc.perform(head("/api/v1/media/" + imgId + "/content"))
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.ACCEPT_RANGES, "bytes"))
+            .andExpect(header().longValue(HttpHeaders.CONTENT_LENGTH, 600L))
+            .andExpect(header().exists(HttpHeaders.ETAG))
+            .andReturn();
+        String etag = headRes.getResponse().getHeader(HttpHeaders.ETAG);
+
+        mvc.perform(get("/api/v1/media/" + imgId + "/content")
+                .header(HttpHeaders.IF_NONE_MATCH, etag))
+            .andExpect(status().isNotModified());
+
+        // 2. 缩略图与 Meta 信息接口
+        mvc.perform(get("/api/v1/media/" + imgId + "/thumbnail"))
+            .andExpect(status().isOk())
+            .andExpect(content().bytes(imgBytes));
+
+        mvc.perform(get("/api/v1/media/" + videoId + "/meta"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.id").value(videoId))
+            .andExpect(jsonPath("$.data.size").value(1200))
+            .andExpect(jsonPath("$.data.sha256").isNotEmpty())
+            .andExpect(jsonPath("$.data.hlsUrl").value("/api/v1/media/" + videoId + "/hls/index.m3u8"))
+            .andExpect(jsonPath("$.data.videoInfo.streamMode").value("JAVA_BYTERANGE_HLS"));
+
+        // 3. 读取 HLS index.m3u8 并按每个 #EXT-X-BYTERANGE 切片拉取 HTTP 206 拼接还原原视频
+        String m3u8 = mvc.perform(get("/api/v1/media/" + videoId + "/hls/index.m3u8"))
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "application/vnd.apple.mpegurl"))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        java.io.ByteArrayOutputStream reassembled = new java.io.ByteArrayOutputStream();
+        for (String line : m3u8.split("\n")) {
+            if (line.startsWith("#EXT-X-BYTERANGE:")) {
+                String[] parts = line.substring("#EXT-X-BYTERANGE:".length()).trim().split("@");
+                long len = Long.parseLong(parts[0]);
+                long offset = Long.parseLong(parts[1]);
+                long end = offset + len - 1;
+                byte[] slice = mvc.perform(get("/api/v1/media/" + videoId + "/content")
+                        .header(HttpHeaders.RANGE, "bytes=" + offset + "-" + end))
+                    .andExpect(status().isPartialContent())
+                    .andReturn().getResponse().getContentAsByteArray();
+                reassembled.write(slice);
+            }
+        }
+        assertThat(reassembled.toByteArray()).isEqualTo(videoBytes);
+
+        // 4. 删除视频动态后，meta/thumbnail/hls 全部立即不可访问 (404)
+        collaborators.as(1, Role.USER);
+        mvc.perform(delete("/api/v1/posts/" + videoPostId)).andExpect(status().isOk());
+        collaborators.logout();
+        mvc.perform(get("/api/v1/media/" + videoId + "/meta")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/media/" + videoId + "/hls/index.m3u8")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void adminMediaStatsAndCleanupEnforceAdminRoleAndRemoveDerivedCaches() throws Exception {
+        long expiredId = uploadMedia(new MockMultipartFile("file", "exp.jpg", "image/jpeg", jpegBytes(400)));
+        long activeId = uploadMedia(new MockMultipartFile("file", "act.jpg", "image/jpeg", jpegBytes(500)));
+        createPost("{\"text\":\"活跃动态\",\"mediaIds\":[" + activeId + "]}");
+
+        // 推进 25 小时，使 expiredId 超时
+        clock.advance(Duration.ofHours(25));
+
+        // 匿名或普通用户调用管理接口 -> 401 / 403
+        collaborators.logout();
+        mvc.perform(get("/api/v1/admin/media/stats")).andExpect(status().isUnauthorized());
+        collaborators.as(1, Role.USER);
+        mvc.perform(get("/api/v1/admin/media/stats")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/admin/media/cleanup")).andExpect(status().isForbidden());
+
+        // 管理员查看统计并触发一键清理
+        collaborators.as(9, Role.ADMIN);
+        mvc.perform(get("/api/v1/admin/media/stats"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.pendingCount").value(1))
+            .andExpect(jsonPath("$.data.activeCount").value(1))
+            .andExpect(jsonPath("$.data.expiredPendingCount").value(1))
+            .andExpect(jsonPath("$.data.storageWritable").value(true));
+
+        mvc.perform(post("/api/v1/admin/media/cleanup"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.cleanedCount").value(1))
+            .andExpect(jsonPath("$.data.mediaIds[0]").value(expiredId));
+
+        assertThat(mediaRepository.findById(expiredId).orElseThrow().getStatus().name()).isEqualTo("DELETED");
+        assertThat(countFilesOnDisk()).isEqualTo(1);
     }
 }
