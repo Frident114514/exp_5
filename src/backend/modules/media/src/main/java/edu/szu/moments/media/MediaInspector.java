@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 import edu.szu.moments.media.MediaModels.InspectedFile;
+import edu.szu.moments.media.MediaModels.PrecheckedInit;
 import edu.szu.moments.posts.PostModels.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,14 +32,24 @@ public class MediaInspector {
         if (file == null || file.isEmpty() || file.getSize() <= 0) {
             throw MediaFailure.invalidFile("上传文件不能为空");
         }
+        byte[] header = readHeader(file, 16);
+        return inspectMetadataAndHeader(file.getOriginalFilename(), file.getContentType(), header, file.getSize());
+    }
 
-        String rawFilename = sanitizeOriginalName(file.getOriginalFilename());
-        String declaredMime = normalizeMime(file.getContentType());
+    /**
+     * 对文件名、声明的 MIME、文件头魔数和总大小做统一强校验，同时服务单次上传与分片合并收口。
+     */
+    public InspectedFile inspectMetadataAndHeader(String originalFilename, String contentType, byte[] header, long totalSize) {
+        if (totalSize <= 0) {
+            throw MediaFailure.invalidFile("上传文件不能为空");
+        }
+
+        String rawFilename = sanitizeOriginalName(originalFilename);
+        String declaredMime = normalizeMime(contentType);
         if (!declaredMime.isEmpty() && !EXTENSIONS_BY_MIME.containsKey(declaredMime)) {
             throw MediaFailure.unsupportedMediaType("不支持的文件格式，仅允许 JPEG/PNG/WebP 图片或 MP4 视频");
         }
 
-        byte[] header = readHeader(file, 16);
         DetectedSignature detected = detectSignature(header);
         if (detected == null) {
             throw MediaFailure.unsupportedMediaType("文件内容校验未通过，仅允许合法的 JPEG/PNG/WebP 图片或 MP4 视频");
@@ -53,16 +64,75 @@ public class MediaInspector {
             throw MediaFailure.unsupportedMediaType("文件扩展名与实际文件类型不匹配");
         }
 
-        long size = file.getSize();
-        if (detected.type() == MediaType.IMAGE && size > properties.getMaxImageBytes()) {
+        if (detected.type() == MediaType.IMAGE && totalSize > properties.getMaxImageBytes()) {
             throw MediaFailure.fileTooLarge("图片大小不能超过 10 MB");
         }
-        if (detected.type() == MediaType.VIDEO && size > properties.getMaxVideoBytes()) {
+        if (detected.type() == MediaType.VIDEO && totalSize > properties.getMaxVideoBytes()) {
             throw MediaFailure.fileTooLarge("视频大小不能超过 50 MB");
         }
 
         String finalOriginalName = rawFilename.isEmpty() ? ("unnamed." + detected.extension()) : rawFilename;
-        return new InspectedFile(detected.type(), detected.mimeType(), detected.extension(), finalOriginalName, size);
+        return new InspectedFile(detected.type(), detected.mimeType(), detected.extension(), finalOriginalName, totalSize);
+    }
+
+    /**
+     * 分片上传初始化前预检：提前拦截非法类型与超限请求，合并时仍会再次执行完整的 16 字节魔数校验。
+     */
+    public PrecheckedInit precheckMultipartInit(String originalFilename, String contentType, long totalSize) {
+        if (totalSize <= 0) {
+            throw MediaFailure.invalidFile("上传文件大小必须大于 0");
+        }
+
+        String rawFilename = sanitizeOriginalName(originalFilename);
+        String declaredMime = normalizeMime(contentType);
+        if (!declaredMime.isEmpty() && !EXTENSIONS_BY_MIME.containsKey(declaredMime)) {
+            throw MediaFailure.unsupportedMediaType("不支持的文件格式，仅允许 JPEG/PNG/WebP 图片或 MP4 视频");
+        }
+
+        String ext = extractExtension(rawFilename);
+        String matchedExtMime = mimeByExtension(ext);
+        if (!ext.isEmpty() && matchedExtMime == null) {
+            throw MediaFailure.unsupportedMediaType("不支持的文件格式，仅允许 JPEG/PNG/WebP 图片或 MP4 视频");
+        }
+        if (!declaredMime.isEmpty() && !ext.isEmpty() && !EXTENSIONS_BY_MIME.get(declaredMime).contains(ext)) {
+            throw MediaFailure.unsupportedMediaType("文件扩展名与实际文件类型不匹配");
+        }
+
+        boolean looksLikeImage = (!declaredMime.isEmpty() && declaredMime.startsWith("image/"))
+            || (!ext.isEmpty() && !"mp4".equals(ext));
+        if (looksLikeImage && totalSize > properties.getMaxImageBytes()) {
+            throw MediaFailure.fileTooLarge("图片大小不能超过 10 MB");
+        }
+        if (!looksLikeImage && totalSize > properties.getMaxVideoBytes()) {
+            throw MediaFailure.fileTooLarge("视频大小不能超过 50 MB");
+        }
+
+        String effectiveMime = !declaredMime.isEmpty() ? declaredMime : (matchedExtMime != null ? matchedExtMime : "");
+        String finalOriginalName = rawFilename.isEmpty()
+            ? ("unnamed." + defaultExtensionForMime(effectiveMime))
+            : rawFilename;
+        return new PrecheckedInit(finalOriginalName, effectiveMime);
+    }
+
+    private String mimeByExtension(String ext) {
+        if (ext == null || ext.isEmpty()) {
+            return null;
+        }
+        for (Map.Entry<String, Set<String>> entry : EXTENSIONS_BY_MIME.entrySet()) {
+            if (entry.getValue().contains(ext)) {
+                return entry.getKey();
+            }
+        }
+        return null;
+    }
+
+    private String defaultExtensionForMime(String mime) {
+        return switch (mime) {
+            case "image/jpeg" -> "jpg";
+            case "image/png" -> "png";
+            case "image/webp" -> "webp";
+            default -> "mp4";
+        };
     }
 
     private record DetectedSignature(MediaType type, String mimeType, String extension) {}

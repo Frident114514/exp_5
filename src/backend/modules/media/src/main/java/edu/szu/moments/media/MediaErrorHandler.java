@@ -9,6 +9,7 @@ import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -43,7 +44,12 @@ public class MediaErrorHandler {
         return mediaFailure(MediaFailure.fileTooLarge("上传文件超过大小限制"));
     }
 
-    @ExceptionHandler({MissingServletRequestPartException.class, MultipartException.class, MethodArgumentTypeMismatchException.class})
+    @ExceptionHandler({
+        MissingServletRequestPartException.class,
+        MultipartException.class,
+        MethodArgumentTypeMismatchException.class,
+        HttpMessageNotReadableException.class
+    })
     ResponseEntity<ApiResponse<Void>> badInput(Exception ignored) {
         return mediaFailure(MediaFailure.invalidFile("请求格式或上传文件参数不正确"));
     }

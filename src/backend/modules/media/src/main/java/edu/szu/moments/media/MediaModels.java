@@ -95,4 +95,59 @@ public final class MediaModels {
     ) {}
 
     public record CleanupSummary(int cleanedCount, List<Long> mediaIds) {}
+
+    public record MultipartInitRequest(
+        String fileName,
+        String mimeType,
+        long totalSize,
+        int totalParts
+    ) {}
+
+    public record MultipartInitResponse(
+        String uploadId,
+        String fileName,
+        String mimeType,
+        long totalSize,
+        int totalParts,
+        long maxPartBytes,
+        List<Integer> uploadedParts,
+        Instant createdAt
+    ) {}
+
+    public record MultipartPartResponse(
+        String uploadId,
+        int partNumber,
+        long partSize,
+        String sha256,
+        List<Integer> uploadedParts,
+        long uploadedBytes
+    ) {}
+
+    public record MultipartSessionStatus(
+        String uploadId,
+        String fileName,
+        String mimeType,
+        long totalSize,
+        int totalParts,
+        List<Integer> uploadedParts,
+        List<Integer> missingParts,
+        long uploadedBytes,
+        Instant createdAt,
+        Instant updatedAt
+    ) {}
+
+    public record MultipartAbortResponse(
+        String uploadId,
+        boolean aborted
+    ) {}
+
+    public record PrecheckedInit(
+        String fileName,
+        String mimeType
+    ) {}
+
+    public record StoredPart(
+        long size,
+        String sha256
+    ) {}
 }

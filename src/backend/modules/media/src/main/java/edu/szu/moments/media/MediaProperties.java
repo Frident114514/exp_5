@@ -34,6 +34,12 @@ public class MediaProperties {
     /** 可选 FFmpeg 可执行文件路径，不可用时自动降级为纯 Java Byte-Range HLS */
     private String ffmpegPath = "ffmpeg";
 
+    /** 分片上传单个分片大小上限（默认 10 MB） */
+    private long multipartMaxPartBytes = 10L * 1024 * 1024;
+
+    /** 单次分片上传会话最大允许分片数 */
+    private int multipartMaxParts = 100;
+
     public String getStorageDir() { return storageDir; }
     public void setStorageDir(String storageDir) { this.storageDir = storageDir; }
 
@@ -63,6 +69,12 @@ public class MediaProperties {
 
     public String getFfmpegPath() { return ffmpegPath; }
     public void setFfmpegPath(String ffmpegPath) { this.ffmpegPath = ffmpegPath; }
+
+    public long getMultipartMaxPartBytes() { return multipartMaxPartBytes; }
+    public void setMultipartMaxPartBytes(long multipartMaxPartBytes) { this.multipartMaxPartBytes = multipartMaxPartBytes; }
+
+    public int getMultipartMaxParts() { return multipartMaxParts; }
+    public void setMultipartMaxParts(int multipartMaxParts) { this.multipartMaxParts = multipartMaxParts; }
 
     public String contentBasePrefix() {
         return contentBasePath.endsWith("/")

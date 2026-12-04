@@ -1,8 +1,11 @@
 package edu.szu.moments.mediatest;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,6 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -514,5 +518,229 @@ class MediaIntegrationTest {
 
         assertThat(mediaRepository.findById(expiredId).orElseThrow().getStatus().name()).isEqualTo("DELETED");
         assertThat(countFilesOnDisk()).isEqualTo(1);
+    }
+
+    private static byte[] boxBytes(String type, byte[] payload) {
+        ByteBuffer buf = ByteBuffer.allocate(8 + payload.length).order(ByteOrder.BIG_ENDIAN);
+        buf.putInt(8 + payload.length);
+        buf.put(type.getBytes(StandardCharsets.US_ASCII));
+        buf.put(payload);
+        return buf.array();
+    }
+
+    private static byte[] buildFastStartMp4(int timescale, int durationUnits, int width, int height, int mdatPayloadSize) {
+        byte[] ftyp = boxBytes("ftyp", "isom\0\0\2\0isomiso2".getBytes(StandardCharsets.US_ASCII));
+        ByteBuffer mvhd = ByteBuffer.allocate(100).order(ByteOrder.BIG_ENDIAN);
+        mvhd.putInt(0);
+        mvhd.putInt(0);
+        mvhd.putInt(0);
+        mvhd.putInt(timescale);
+        mvhd.putInt(durationUnits);
+        byte[] mvhdBox = boxBytes("mvhd", mvhd.array());
+
+        ByteBuffer tkhd = ByteBuffer.allocate(84).order(ByteOrder.BIG_ENDIAN);
+        tkhd.putInt(0);
+        tkhd.putInt(76, width << 16);
+        tkhd.putInt(80, height << 16);
+        byte[] tkhdBox = boxBytes("tkhd", tkhd.array());
+        byte[] trakBox = boxBytes("trak", tkhdBox);
+
+        byte[] moovPayload = new byte[mvhdBox.length + trakBox.length];
+        System.arraycopy(mvhdBox, 0, moovPayload, 0, mvhdBox.length);
+        System.arraycopy(trakBox, 0, moovPayload, mvhdBox.length, trakBox.length);
+        byte[] moov = boxBytes("moov", moovPayload);
+
+        byte[] mdatContent = new byte[mdatPayloadSize];
+        for (int i = 0; i < mdatContent.length; i++) {
+            mdatContent[i] = (byte) ((i * 17 + 3) & 0xFF);
+        }
+        byte[] mdat = boxBytes("mdat", mdatContent);
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.writeBytes(ftyp);
+        out.writeBytes(moov);
+        out.writeBytes(mdat);
+        return out.toByteArray();
+    }
+
+    @Test
+    void X03_supportsChunkedResumableMp4UploadThenM02BindRangeMetaAndHlsClosedLoop() throws Exception {
+        byte[] videoBytes = buildFastStartMp4(1000, 12500, 1920, 1080, 640);
+        byte[] chunk1 = Arrays.copyOfRange(videoBytes, 0, 300);
+        byte[] chunk2 = Arrays.copyOfRange(videoBytes, 300, 600);
+        byte[] chunk3 = Arrays.copyOfRange(videoBytes, 600, videoBytes.length);
+
+        // 1. 初始化分片上传会话
+        String initBody = mvc.perform(post("/api/v1/media/multipart/init")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fileName\":\"../../unsafe/sunset.mp4\",\"mimeType\":\"video/mp4\",\"totalSize\":" + videoBytes.length + ",\"totalParts\":3}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value("OK"))
+            .andExpect(jsonPath("$.data.uploadId").isNotEmpty())
+            .andExpect(jsonPath("$.data.totalParts").value(3))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String uploadId = json.readTree(initBody).path("data").path("uploadId").asText();
+
+        // 2. 分片 1 使用 PUT 裸流上传，分片 2 使用 POST multipart/form-data 上传（兼容小程序 uni.uploadFile）
+        mvc.perform(put("/api/v1/media/multipart/" + uploadId + "/parts/1")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .content(chunk1))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.partNumber").value(1))
+            .andExpect(jsonPath("$.data.partSize").value(chunk1.length))
+            .andExpect(jsonPath("$.data.uploadedParts.length()").value(1));
+
+        mvc.perform(multipart("/api/v1/media/multipart/" + uploadId + "/parts/2")
+                .file(new MockMultipartFile("file", "part2.bin", "application/octet-stream", chunk2)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.partNumber").value(2))
+            .andExpect(jsonPath("$.data.uploadedParts[0]").value(1))
+            .andExpect(jsonPath("$.data.uploadedParts[1]").value(2))
+            .andExpect(jsonPath("$.data.uploadedBytes").value(chunk1.length + chunk2.length));
+
+        // 3. 模拟断线重连查询已上传与缺失分片（同时校验其他用户越权拦截 403）
+        collaborators.as(2, Role.USER);
+        mvc.perform(get("/api/v1/media/multipart/" + uploadId)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/media/multipart/" + uploadId + "/complete")).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/media/multipart/" + uploadId)).andExpect(status().isForbidden());
+        collaborators.as(1, Role.USER);
+
+        mvc.perform(get("/api/v1/media/multipart/" + uploadId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.uploadedParts.length()").value(2))
+            .andExpect(jsonPath("$.data.missingParts.length()").value(1))
+            .andExpect(jsonPath("$.data.missingParts[0]").value(3));
+
+        // 分片未齐时提前 complete -> 400 且保留已传分片供继续续传
+        mvc.perform(post("/api/v1/media/multipart/" + uploadId + "/complete"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        // 4. 续传缺失的分片 3 并提交 complete 合并落盘
+        mvc.perform(put("/api/v1/media/multipart/" + uploadId + "/parts/3")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .content(chunk3))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.uploadedParts.length()").value(3))
+            .andExpect(jsonPath("$.data.uploadedBytes").value(videoBytes.length));
+
+        String completeBody = mvc.perform(post("/api/v1/media/multipart/" + uploadId + "/complete"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.type").value("VIDEO"))
+            .andExpect(jsonPath("$.data.mimeType").value("video/mp4"))
+            .andExpect(jsonPath("$.data.size").value(videoBytes.length))
+            .andExpect(jsonPath("$.data.status").value("PENDING"))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        long mediaId = json.readTree(completeBody).path("data").path("mediaId").asLong();
+
+        // 验证临时分片目录已清理，仅留 1 个最终媒体文件
+        assertThat(Files.exists(mediaStorage.resolveMultipartDir(uploadId))).isFalse();
+        assertThat(countFilesOnDisk()).isEqualTo(1);
+
+        // 5. 绑定到 M02 动态后，验证 200/Range 206、MP4 秒开解析 /meta 与 HLS 完整闭环
+        createPost("{\"text\":\"大视频分片合拍闭环\",\"mediaIds\":[" + mediaId + "]}");
+        collaborators.logout();
+
+        mvc.perform(get("/api/v1/media/" + mediaId + "/content"))
+            .andExpect(status().isOk())
+            .andExpect(content().bytes(videoBytes));
+
+        mvc.perform(get("/api/v1/media/" + mediaId + "/content")
+                .header(HttpHeaders.RANGE, "bytes=100-399"))
+            .andExpect(status().isPartialContent())
+            .andExpect(content().bytes(Arrays.copyOfRange(videoBytes, 100, 400)));
+
+        mvc.perform(get("/api/v1/media/" + mediaId + "/meta"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.videoInfo.durationSeconds").value(12.5))
+            .andExpect(jsonPath("$.data.videoInfo.width").value(1920))
+            .andExpect(jsonPath("$.data.videoInfo.height").value(1080))
+            .andExpect(jsonPath("$.data.videoInfo.fastStart").value(true))
+            .andExpect(jsonPath("$.data.videoInfo.streamMode").value("JAVA_BYTERANGE_HLS"));
+
+        mvc.perform(get("/api/v1/media/" + mediaId + "/hls/index.m3u8"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("#EXT-X-BYTERANGE:")));
+    }
+
+    @Test
+    void X03_enforcesMultipartSecurityLimitsSpoofRejectionAbortAnd24hCleanup() throws Exception {
+        // 1. 初始化超限（5000 > 4096 -> 413）与不支持格式（text/plain -> 415）
+        mvc.perform(post("/api/v1/media/multipart/init")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fileName\":\"huge.mp4\",\"mimeType\":\"video/mp4\",\"totalSize\":5000,\"totalParts\":2}"))
+            .andExpect(status().isPayloadTooLarge())
+            .andExpect(jsonPath("$.code").value("FILE_TOO_LARGE"));
+
+        mvc.perform(post("/api/v1/media/multipart/init")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fileName\":\"evil.txt\",\"mimeType\":\"text/plain\",\"totalSize\":100,\"totalParts\":1}"))
+            .andExpect(status().isUnsupportedMediaType())
+            .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+
+        // 2. 伪造魔数分片在 complete 收口时必须被 415 拒绝并彻底清理临时目录与库记录
+        byte[] fakePart1 = "not-an-mp4-header-1".getBytes(StandardCharsets.UTF_8);
+        byte[] fakePart2 = "not-an-mp4-header-2".getBytes(StandardCharsets.UTF_8);
+        int fakeTotal = fakePart1.length + fakePart2.length;
+        String spoofInit = mvc.perform(post("/api/v1/media/multipart/init")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fileName\":\"spoof.mp4\",\"mimeType\":\"video/mp4\",\"totalSize\":" + fakeTotal + ",\"totalParts\":2}"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String spoofUploadId = json.readTree(spoofInit).path("data").path("uploadId").asText();
+
+        mvc.perform(put("/api/v1/media/multipart/" + spoofUploadId + "/parts/1")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).content(fakePart1))
+            .andExpect(status().isOk());
+        mvc.perform(put("/api/v1/media/multipart/" + spoofUploadId + "/parts/2")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).content(fakePart2))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/media/multipart/" + spoofUploadId + "/complete"))
+            .andExpect(status().isUnsupportedMediaType())
+            .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+        assertThat(Files.exists(mediaStorage.resolveMultipartDir(spoofUploadId))).isFalse();
+        assertThat(mediaRepository.count()).isZero();
+
+        // 3. 主动取消 DELETE 立即清盘，且超时 24h 的弃传分片会话由 cleanupExpiredPending 自动清零
+        String abortInit = mvc.perform(post("/api/v1/media/multipart/init")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fileName\":\"abort.mp4\",\"mimeType\":\"video/mp4\",\"totalSize\":100,\"totalParts\":2}"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String abortId = json.readTree(abortInit).path("data").path("uploadId").asText();
+        mvc.perform(put("/api/v1/media/multipart/" + abortId + "/parts/1")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).content(new byte[50]))
+            .andExpect(status().isOk());
+        mvc.perform(delete("/api/v1/media/multipart/" + abortId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.aborted").value(true));
+        assertThat(Files.exists(mediaStorage.resolveMultipartDir(abortId))).isFalse();
+
+        String expiredInit = mvc.perform(post("/api/v1/media/multipart/init")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fileName\":\"old.mp4\",\"mimeType\":\"video/mp4\",\"totalSize\":100,\"totalParts\":2}"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String expiredUploadId = json.readTree(expiredInit).path("data").path("uploadId").asText();
+        mvc.perform(put("/api/v1/media/multipart/" + expiredUploadId + "/parts/1")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).content(new byte[50]))
+            .andExpect(status().isOk());
+
+        clock.advance(Duration.ofHours(23));
+        String freshInit = mvc.perform(post("/api/v1/media/multipart/init")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fileName\":\"fresh.mp4\",\"mimeType\":\"video/mp4\",\"totalSize\":100,\"totalParts\":2}"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String freshUploadId = json.readTree(freshInit).path("data").path("uploadId").asText();
+        mvc.perform(put("/api/v1/media/multipart/" + freshUploadId + "/parts/1")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).content(new byte[50]))
+            .andExpect(status().isOk());
+
+        clock.advance(Duration.ofHours(2));
+        mediaService.cleanupExpiredPending();
+
+        assertThat(Files.exists(mediaStorage.resolveMultipartDir(expiredUploadId))).isFalse();
+        assertThat(Files.exists(mediaStorage.resolveMultipartDir(freshUploadId))).isTrue();
     }
 }

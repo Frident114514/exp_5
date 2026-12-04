@@ -1,7 +1,11 @@
 package edu.szu.moments.media;
 
+import java.io.IOException;
+import java.io.InputStream;
+
 import edu.szu.moments.media.MediaModels.*;
 import edu.szu.moments.posts.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.Resource;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
@@ -14,16 +18,69 @@ public class MediaController {
     private static final MediaType HLS_SEGMENT_TYPE = MediaType.parseMediaType("video/mp2t");
 
     private final MediaService service;
+    private final MultipartUploadService multipartUploadService;
     private final MediaStorage storage;
 
-    public MediaController(MediaService service, MediaStorage storage) {
+    public MediaController(MediaService service, MultipartUploadService multipartUploadService, MediaStorage storage) {
         this.service = service;
+        this.multipartUploadService = multipartUploadService;
         this.storage = storage;
     }
 
     @PostMapping(value = "/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<UploadedMedia> upload(@RequestParam(value = "file", required = false) MultipartFile file) {
         return ApiResponse.ok(service.upload(file));
+    }
+
+    @PostMapping(value = "/media/multipart/init", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ApiResponse<MultipartInitResponse> initMultipart(@RequestBody MultipartInitRequest request) {
+        return ApiResponse.ok(multipartUploadService.init(request));
+    }
+
+    @PutMapping("/media/multipart/{uploadId}/parts/{partNumber}")
+    public ApiResponse<MultipartPartResponse> uploadMultipartRaw(
+            @PathVariable String uploadId,
+            @PathVariable int partNumber,
+            HttpServletRequest request) {
+        try (InputStream body = request.getInputStream()) {
+            return ApiResponse.ok(
+                multipartUploadService.uploadPart(uploadId, partNumber, body, request.getContentLengthLong())
+            );
+        } catch (IOException ex) {
+            throw MediaFailure.invalidFile("读取分片请求体失败");
+        }
+    }
+
+    @PostMapping(value = "/media/multipart/{uploadId}/parts/{partNumber}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<MultipartPartResponse> uploadMultipartForm(
+            @PathVariable String uploadId,
+            @PathVariable int partNumber,
+            @RequestParam(value = "file", required = false) MultipartFile file) {
+        if (file == null || file.isEmpty() || file.getSize() <= 0) {
+            throw MediaFailure.invalidFile("分片文件不能为空");
+        }
+        try (InputStream body = file.getInputStream()) {
+            return ApiResponse.ok(
+                multipartUploadService.uploadPart(uploadId, partNumber, body, file.getSize())
+            );
+        } catch (IOException ex) {
+            throw MediaFailure.invalidFile("读取分片文件失败");
+        }
+    }
+
+    @GetMapping("/media/multipart/{uploadId}")
+    public ApiResponse<MultipartSessionStatus> multipartStatus(@PathVariable String uploadId) {
+        return ApiResponse.ok(multipartUploadService.status(uploadId));
+    }
+
+    @PostMapping("/media/multipart/{uploadId}/complete")
+    public ApiResponse<UploadedMedia> completeMultipart(@PathVariable String uploadId) {
+        return ApiResponse.ok(multipartUploadService.complete(uploadId));
+    }
+
+    @DeleteMapping("/media/multipart/{uploadId}")
+    public ApiResponse<MultipartAbortResponse> abortMultipart(@PathVariable String uploadId) {
+        return ApiResponse.ok(multipartUploadService.abort(uploadId));
     }
 
     @RequestMapping(value = "/media/{mediaId}/content", method = RequestMethod.HEAD)

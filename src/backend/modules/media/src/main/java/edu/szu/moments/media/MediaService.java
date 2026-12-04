@@ -280,6 +280,7 @@ public class MediaService implements MediaPort {
             cleanedIds.add(entity.getId());
         }
         repository.flush();
+        storage.cleanupExpiredMultipartSessions(cutoff);
         return new CleanupSummary(cleanedIds.size(), List.copyOf(cleanedIds));
     }
 

@@ -3,6 +3,7 @@ package edu.szu.moments.mediatest;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -10,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.List;
 import javax.imageio.ImageIO;
 
 import edu.szu.moments.media.*;
@@ -167,5 +169,43 @@ class MediaInnovationUnitTest {
             .isInstanceOf(MediaFailure.class)
             .extracting("status")
             .isEqualTo(400);
+    }
+
+    @Test
+    void rejectsPathTraversalMultipartUploadIdAndCleansExpiredMultipartSessions() throws Exception {
+        MediaProperties props = new MediaProperties();
+        props.setStorageDir(tempDir.toString());
+        MediaStorage storage = new MediaStorage(props);
+
+        assertThatThrownBy(() -> storage.resolveMultipartDir("../evil"))
+            .isInstanceOf(MediaFailure.class)
+            .extracting("status")
+            .isEqualTo(400);
+
+        String expiredId = "0123456789abcdef0123456789abcdef";
+        String freshId = "fedcba9876543210fedcba9876543210";
+
+        storage.writePartAtomically(expiredId, 1, new ByteArrayInputStream("part1".getBytes(StandardCharsets.UTF_8)), 1024);
+        Files.writeString(
+            storage.resolveMultipartDir(expiredId).resolve("session.properties"),
+            "updatedAtEpochMilli=1000\n",
+            StandardCharsets.UTF_8
+        );
+
+        storage.writePartAtomically(freshId, 1, new ByteArrayInputStream("part2".getBytes(StandardCharsets.UTF_8)), 1024);
+        long nowMs = 1_796_000_000_000L;
+        Files.writeString(
+            storage.resolveMultipartDir(freshId).resolve("session.properties"),
+            "updatedAtEpochMilli=" + nowMs + "\n",
+            StandardCharsets.UTF_8
+        );
+
+        int cleaned = storage.cleanupExpiredMultipartSessions(Instant.ofEpochMilli(nowMs - 10_000L));
+        assertThat(cleaned).isEqualTo(1);
+        assertThat(Files.exists(storage.resolveMultipartDir(expiredId))).isFalse();
+        assertThat(Files.exists(storage.resolveMultipartDir(freshId))).isTrue();
+
+        byte[] mergedHeader = storage.readLeadingBytes(List.of(storage.resolveMultipartPart(freshId, 1)), 16);
+        assertThat(mergedHeader).isEqualTo("part2".getBytes(StandardCharsets.UTF_8));
     }
 }
