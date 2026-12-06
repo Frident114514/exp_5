@@ -148,6 +148,7 @@ public class MediaService implements MediaPort {
         return videoStreamService.readHlsSegment(entity, segmentName);
     }
 
+    @Transactional
     public MediaStorageStats storageStats() {
         Actor actor = requireRole(Role.ADMIN);
         identity.lockActiveActor(actor);

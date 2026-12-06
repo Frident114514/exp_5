@@ -48,7 +48,8 @@ try {
         Start-Sleep -Milliseconds 250
     }
     if (-not $ready) { throw "MySQL did not start. See $mysqlLog" }
-    Remove-Item -LiteralPath $initFile
+    # mysqld can accept TCP while still reading init-file on Windows. Keep the
+    # temporary credentials file until the isolated process has stopped.
     $env:MOMENTS_DB_URL = "jdbc:mysql://127.0.0.1:${port}/moments_m01_test"
     $env:MOMENTS_DB_USER = 'm01_test'
     $env:MOMENTS_DB_PASSWORD = $testPassword

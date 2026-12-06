@@ -89,3 +89,7 @@ $env:MOMENTS_ADMIN_NICKNAME = '项目管理员'
 ## 好友与管理员统计
 
 M01 新增好友申请/处理/解除、真实业务每日活跃记录、管理员统计接口；启动自动执行 V6。字段、错误码、分页、统计口径和 M02/M05/M08 接入方式见 [完整约定](../../specs/contracts/m01-social-statistics.md)，[真实 MySQL 回归记录](../../tests/evidence/M01/social-statistics-2026-11-27/README.md)。原有准入配置和诊断脚本保持可用。
+
+### 兴趣资料与每周好友推荐
+
+启动执行 V7 新迁移，新增40项兴趣目录、本人兴趣整体替换、独立推荐开关与每周最多5人的推荐。见 [M01接口](../../specs/contracts/m01-interests-recommendations.md)。周名单持久化，查询实时过滤禁用、开关、好友和待处理申请；首次生成每实例最多4并发、SQL超时5秒、事务上限15秒，超额返回503。已有准入和完整压测诊断均保留。

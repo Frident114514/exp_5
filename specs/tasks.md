@@ -130,3 +130,7 @@ M01 当前可用版本：本人查询增加可配置的有界短等待；诊断�
 2026-12-02 M08 完成 [媒体预览与个人改密联调](../tests/evidence/M08/week2/README.md#媒体预览与改密联调2026-12-02)。9 项 Chromium、10 项真实 HTTP 检查通过；统计页待接入。
 
 2026-12-02 M08 完成 [真实统计、敏感词与 H5 联验](../tests/evidence/M08/week2/README.md#统计敏感词与-h5-联验2026-12-02)。49 项 Vitest 和 10 组真实后端及浏览器检查通过，证明业务操作反映到统计、敏感词修改影响发帖和评论、从 Web 删除的动态在 H5 广场和详情均不可见。统计已用 M01 契约，敏感词联调后端为 M04 `c4b7cc9`，合入主分支及 M07 同伴复核待完成。报告目录与缺项已更新。
+
+## 2026-12-06 M01 兴趣与推荐扩展
+
+M01新增兴趣资料、独立推荐开关和每周好友推荐后端；正式迁移V7__interests_and_friend_recommendations.sql。M05负责全部小程序页面，M08负责后台，其他成员仅后端；本次不修改前端。接口见 [约定](contracts/m01-interests-recommendations.md)，测试见 [证据](../tests/evidence/M01/interests-recommendations-2026-12-06/README.md)。
