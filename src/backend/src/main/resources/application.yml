@@ -57,3 +57,5 @@ moments:
     hls-segment-bytes: ${MOMENTS_MEDIA_HLS_SEGMENT_BYTES:524288}
     hls-segment-seconds: ${MOMENTS_MEDIA_HLS_SEGMENT_SECONDS:4}
     ffmpeg-path: ${MOMENTS_MEDIA_FFMPEG_PATH:ffmpeg}
+  reservations:
+    pending-holds-slot: ${MOMENTS_RESERVATION_PENDING_HOLDS_SLOT:false}
