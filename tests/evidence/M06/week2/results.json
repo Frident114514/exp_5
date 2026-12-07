@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-01",
+  "scope": "M06 week 2 media, tags, AI suggestions",
+  "typecheck": "passed",
+  "sfcCompile": {
+    "passed": 25,
+    "failed": 0
+  },
+  "nodeRegression": {
+    "passed": 21,
+    "failed": 0
+  },
+  "m07Regression": { "passed": 26, "failed": 0 },
+  "realMediaUploadEndpoint": "POST /api/v1/media",
+  "videoProcessingStatuses": ["PROCESSING", "READY", "FAILED"],
+  "aiEndpointsConfiguredByEnv": true,
+  "mpWeixinBuild": "blocked: spawn EPERM in Codex sandbox",
+  "realBackendIntegration": "not run: backend/MySQL not running"
+}

@@ -63,3 +63,23 @@ H5 未显式配置 API 地址时使用同源 `/api/v1`，Vite 开发代理默认
 
 - 微信开发者工具的导入与真机验证需在各自电脑完成；本目录只保证 `type-check`、三套测试与 `build:mp-weixin` 通过。
 - `manifest.json` 的 `mp-weixin.appid` 为空，导入时用测试号或游客模式。
+
+## M06 第二周功能
+
+- 图片：JPEG/PNG/WebP，多选 1–9 张，单张最多 10 MB。
+- 视频：MP4，单条最多 1 个、50 MB；上传完成与视频处理完成分开显示。
+- 媒体上传：真实 `POST /api/v1/media`，字段名 `file`，逐项展示上传进度，失败可重试或移除。
+- 标签：最多 5 个，单个 1–20 个字符，区分大小写并去重。
+- 发布/编辑：提交真实 `mediaIds` 与 `tags`；编辑只改正文时仍显式保留原媒体和标签。
+- 模型建议：`推荐标签`、`生成摘要`按钮不会自动覆盖内容；摘要绑定生成时的正文，正文改变后必须重新生成。
+- 敏感词或服务端拒绝发布时保留全部输入，直接显示服务端返回文案。
+- 发布与编辑页面使用 M05 的 `AppButton`、`FormField`、`StateView`、`page/section` 和 `uni.scss` 令牌。
+
+模型服务路径由以下环境变量配置，默认 `/ai/tags` 与 `/ai/summary`：
+
+```dotenv
+VITE_MINIAPP_AI_TAGS_PATH=/ai/tags
+VITE_MINIAPP_AI_SUMMARY_PATH=/ai/summary
+```
+
+媒体服务端返回 `processingStatus: PROCESSING | READY | FAILED` 时，列表和详情会展示对应视频状态；未返回该字段时，已发布媒体按可播放状态展示。

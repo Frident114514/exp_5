@@ -89,11 +89,18 @@ export type PostAuthor = Author
 
 export type MediaType = 'IMAGE' | 'VIDEO'
 
+export type MediaProcessingStatus = 'PROCESSING' | 'READY' | 'FAILED'
+
 /** 媒体项（M07 命名）；`url` 形如 /api/v1/media/33/content。 */
 export interface MediaItem {
   id: number
   type: MediaType
   url: string
+  /** 视频处理状态；服务端未返回时，已发布媒体按可播放处理。 */
+  processingStatus?: MediaProcessingStatus
+  processingMessage?: string
+  /** 兼容服务端媒体绑定状态；PROCESSING/READY/FAILED 也可直接放入此处。 */
+  status?: 'PENDING' | 'ACTIVE' | 'DELETED' | MediaProcessingStatus
 }
 
 /** M06 对媒体项的历史命名。 */
@@ -215,8 +222,23 @@ export interface RatingResult {
 /** `POST /media` 成功返回，`mediaId` 用于发布动态时的 mediaIds。 */
 export interface MediaUploadResult {
   mediaId: number
+  id?: number
   type: MediaType
+  mimeType?: string
+  size?: number
   url: string
+  status?: 'PENDING' | 'ACTIVE' | 'DELETED'
+  createdAt?: string
+  processingStatus?: MediaProcessingStatus
+  processingMessage?: string
+}
+
+export interface AiTagResult {
+  tags: string[]
+}
+
+export interface AiSummaryResult {
+  summary: string
 }
 
 /* ------------------------------------------------------------------ 错误 */
@@ -241,6 +263,7 @@ export type ApiErrorCode =
   | 'NETWORK_ERROR'
   | 'UNKNOWN_ERROR'
   | 'DEPENDENCY_UNAVAILABLE'
+  | 'CANCELLED'
 
 /** M05 请求层抛出的错误；`message` 可直接展示。 */
 export interface ApiError {

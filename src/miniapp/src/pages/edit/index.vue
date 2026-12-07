@@ -1,393 +1,283 @@
-<template>
-  <view class="page-shell">
-    <AppHeader
-      eyebrow="M06 · 编辑动态"
-      title="修改正文"
-      description="PATCH 只提交 text，省略 mediaIds 与 tags，避免覆盖或误删已有媒体关联。"
-    />
-
-    <view class="page-content">
-      <view v-if="loadStatus === 'loading'" class="card loading-card">
-        <view class="loading-card__spinner" />
-        <text class="loading-card__text">正在读取动态…</text>
-      </view>
-
-      <template v-else-if="loadStatus === 'error'">
-        <StatusPanel tone="error" title="无法编辑此动态" :message="loadError" />
-        <button class="secondary-button" @tap="goBack">返回我的动态</button>
-      </template>
-
-      <view v-else-if="post" class="card">
-        <view class="post-meta">
-          <view class="post-meta__id">动态 #{{ post.id }}</view>
-          <view class="post-meta__author">
-            {{ post.author.nickname }} · 作者 ID {{ post.author.id }}
-          </view>
-        </view>
-
-        <view class="section-heading">
-          <view>
-            <text class="section-heading__title">正文内容</text>
-            <text class="section-heading__hint">保存成功后返回“我的动态”即可看到修改</text>
-          </view>
-          <text :class="['counter', { 'counter--danger': textLength > POST_TEXT_MAX_LENGTH }]">
-            {{ textLength }} / {{ POST_TEXT_MAX_LENGTH }}
-          </text>
-        </view>
-
-        <textarea
-          v-model="text"
-          class="post-input"
-          :disabled="saveStatus === 'submitting'"
-          :maxlength="-1"
-          placeholder="请输入动态正文"
-          placeholder-class="post-input__placeholder"
-          @input="handleTextInput"
-        />
-        <text v-if="validationMessage" class="field-error">{{ validationMessage }}</text>
-
-        <view class="patch-preview">
-          <text class="patch-preview__label">本次 PATCH 请求体</text>
-          <text class="patch-preview__value">{ "text": "{{ trimmedPreview }}" }</text>
-          <text class="patch-preview__hint">mediaIds 和 tags 不发送，由后端保留原值。</text>
-        </view>
-
-        <StatusPanel
-          v-if="saveStatus === 'success'"
-          class="feedback"
-          tone="success"
-          title="修改已保存"
-          :message="`动态 #${post.id} 已更新，最后修改时间为 ${formatDateTime(post.updatedAt)}。`"
-        />
-
-        <StatusPanel
-          v-if="saveStatus === 'error'"
-          class="feedback"
-          tone="error"
-          title="保存失败"
-          :message="saveErrorMessage"
-        />
-
-        <view v-if="saveStatus !== 'success'" class="form-actions">
-          <button class="secondary-button" :disabled="saveStatus === 'submitting'" @tap="goBack">
-            取消
-          </button>
-          <button class="primary-button" :disabled="saveStatus === 'submitting'" @tap="save">
-            {{ saveStatus === 'submitting' ? '保存中…' : '保存修改' }}
-          </button>
-        </view>
-
-        <button v-else class="primary-button" @tap="goBack">返回我的动态</button>
-      </view>
-    </view>
-  </view>
-</template>
-
 <script setup lang="ts">
+/**
+ * 编辑动态 · 维护人：M06
+ * 加载真实媒体和标签；保存时显式提交完整当前列表，只改文字也不会误删原内容。
+ */
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import AppHeader from '@/components/AppHeader.vue'
-import StatusPanel from '@/components/StatusPanel.vue'
-import { ensureCurrentUser, getPostApi } from '@/api/runtime'
-import type { PostView } from '@/api/types'
-import { countCodePoints, POST_TEXT_MAX_LENGTH, validateEditedText } from '@/utils/postRules'
-import { getErrorMessage } from '@/utils/errors'
-import { formatDateTime } from '@/utils/format'
+import AppButton from '@/components/AppButton.vue'
+import MediaEditor from '@/components/MediaEditor.vue'
+import TagEditor from '@/components/TagEditor.vue'
+import AiAssistPanel from '@/components/AiAssistPanel.vue'
+import StateView from '@/components/StateView.vue'
+import { ensureCurrentUser, getPostApi } from '@/api/runtime.ts'
+import type { PostView } from '@/api/types.ts'
+import { countCodePoints, POST_TEXT_MAX_LENGTH } from '@/utils/postRules.ts'
+import { toEditableMediaItem, type EditableMediaItem } from '@/utils/media.ts'
+import { appendSummaryToText, isSuggestionCurrent, validatePostDraft } from '@/utils/submission.ts'
+import { getErrorMessage } from '@/utils/errors.ts'
+import { goBack, requireLogin } from '@/utils/navigate.ts'
+import { confirmAction } from '@/utils/feedback.ts'
 
-type LoadStatus = 'loading' | 'ready' | 'error'
-type SaveStatus = 'idle' | 'submitting' | 'success' | 'error'
+type SaveStatus = 'idle' | 'saving' | 'success' | 'error'
 
+const postId = ref<number | null>(null)
 const post = ref<PostView | null>(null)
-const text = ref('')
-const loadStatus = ref<LoadStatus>('loading')
-const saveStatus = ref<SaveStatus>('idle')
+const loading = ref(true)
 const loadError = ref('')
-const saveErrorMessage = ref('')
-const validationAttempted = ref(false)
+const text = ref('')
+const media = ref<EditableMediaItem[]>([])
+const tags = ref<string[]>([])
+const suggestedTags = ref<string[]>([])
+const tagSuggestionSource = ref('')
+const summaryDraft = ref('')
+const summarySource = ref('')
+const saveStatus = ref<SaveStatus>('idle')
+const saveError = ref('')
+let initialSnapshot = ''
 
 const textLength = computed(() => countCodePoints(text.value))
-const trimmedPreview = computed(() => text.value.trim().slice(0, 28).replace(/"/g, '\\"'))
-const validationMessage = computed(() => {
-  if (!validationAttempted.value || !post.value) return ''
-  const result = validateEditedText(text.value, post.value.media.length)
-  return result.valid ? '' : result.message
-})
+const tagsFresh = computed(() => suggestedTags.value.length > 0 && isSuggestionCurrent(tagSuggestionSource.value, text.value))
+const summaryFresh = computed(() => summaryDraft.value.trim().length > 0 && isSuggestionCurrent(summarySource.value, text.value))
+const saving = computed(() => saveStatus.value === 'saving')
+const dirty = computed(() => snapshot() !== initialSnapshot)
 
 onLoad((options) => {
-  const rawId = options?.id
-  const postId = Number(rawId)
-  if (!rawId || !Number.isInteger(postId) || postId < 1) {
-    loadStatus.value = 'error'
+  if (!requireLogin()) return
+  const id = Number(options?.postId)
+  if (!Number.isInteger(id) || id < 1) {
     loadError.value = '缺少有效的动态 ID'
+    loading.value = false
     return
   }
-  void loadPost(postId)
+  postId.value = id
+  void loadPost(id)
 })
 
-async function loadPost(postId: number): Promise<void> {
-  loadStatus.value = 'loading'
-  loadError.value = ''
+function snapshot(): string {
+  return JSON.stringify({
+    text: text.value,
+    mediaIds: media.value.map((item) => item.mediaId ?? 0),
+    tags: tags.value,
+  })
+}
 
+async function loadPost(id: number): Promise<void> {
+  loading.value = true
+  loadError.value = ''
   try {
     const currentUser = await ensureCurrentUser()
-    const result = await getPostApi().detail(postId)
-    if (result.author.id !== currentUser.id) {
-      throw new Error('只能编辑本人动态')
-    }
+    const result = await getPostApi().detail(id)
+    if (result.author.id !== currentUser.id) throw new Error('只能编辑本人动态')
     post.value = result
     text.value = result.text
-    loadStatus.value = 'ready'
+    media.value = result.media.map(toEditableMediaItem)
+    tags.value = [...result.tags]
+    initialSnapshot = snapshot()
   } catch (error) {
     loadError.value = getErrorMessage(error)
-    loadStatus.value = 'error'
+  } finally {
+    loading.value = false
   }
 }
 
-function handleTextInput(): void {
+function clearServerError(): void {
   if (saveStatus.value === 'error') {
     saveStatus.value = 'idle'
-    saveErrorMessage.value = ''
+    saveError.value = ''
   }
+}
+
+function handleSuggestedTags(nextTags: string[], sourceText: string): void {
+  suggestedTags.value = nextTags
+  tagSuggestionSource.value = sourceText
+}
+
+function handleSuggestedSummary(summary: string, sourceText: string): void {
+  summaryDraft.value = summary
+  summarySource.value = sourceText
+}
+
+function adoptSummary(): void {
+  if (!summaryFresh.value) return
+  text.value = appendSummaryToText(text.value, summaryDraft.value)
+  summaryDraft.value = ''
+  summarySource.value = ''
+  suggestedTags.value = []
+  tagSuggestionSource.value = ''
+  clearServerError()
+}
+
+function discardSummary(): void {
+  summaryDraft.value = ''
+  summarySource.value = ''
 }
 
 async function save(): Promise<void> {
-  if (!post.value || saveStatus.value === 'submitting') return
+  if (!post.value || saving.value) return
+  saveError.value = ''
+  const draft = validatePostDraft(text.value, media.value, tags.value)
+  if (!draft.valid) {
+    saveError.value = draft.message
+    saveStatus.value = 'error'
+    return
+  }
 
-  validationAttempted.value = true
-  const validation = validateEditedText(text.value, post.value.media.length)
-  if (!validation.valid) return
-
-  saveStatus.value = 'submitting'
-  saveErrorMessage.value = ''
-
+  saveStatus.value = 'saving'
   try {
     const updated = await getPostApi().edit(post.value.id, {
-      text: validation.normalized,
+      text: draft.text,
+      mediaIds: draft.mediaIds,
+      tags: draft.tags,
     })
     post.value = updated
     text.value = updated.text
+    media.value = updated.media.map(toEditableMediaItem)
+    tags.value = [...updated.tags]
+    initialSnapshot = snapshot()
+    suggestedTags.value = []
+    summaryDraft.value = ''
     saveStatus.value = 'success'
   } catch (error) {
-    saveErrorMessage.value = getErrorMessage(error)
+    // 保存失败保留正文、媒体和标签，服务端敏感词提示可直接展示。
+    saveError.value = getErrorMessage(error)
     saveStatus.value = 'error'
   }
 }
 
-function goBack(): void {
-  uni.navigateBack({
-    fail: () => {
-      uni.redirectTo({ url: '/pages/my-posts/index' })
-    },
-  })
+async function cancel(): Promise<void> {
+  if (dirty.value) {
+    const confirmed = await confirmAction('当前修改尚未保存，确定退出吗？', '取消编辑')
+    if (!confirmed) return
+  }
+  goBack()
 }
 </script>
 
-<style scoped>
-.page-shell {
-  min-height: 100vh;
-  padding: 28rpx 28rpx 54rpx;
-  background:
-    radial-gradient(circle at 0% 100%, rgba(89, 122, 255, 0.07), transparent 34%),
-    #f5f7fb;
+<template>
+  <view class="page safe-bottom">
+    <StateView
+      :status="loading ? 'loading' : loadError ? 'error' : 'ready'"
+      :description="loadError"
+      title="无法编辑此动态"
+      retry-text="重新加载"
+      @retry="postId && loadPost(postId)"
+    >
+      <view class="section">
+        <text class="section__title">动态 #{{ post?.id }}</text>
+        <text class="section__desc">{{ post?.author.nickname }} · 作者 ID {{ post?.author.id }}</text>
+      </view>
+
+      <view class="section">
+        <view class="row">
+          <text class="section__title">动态正文</text>
+          <text :class="['text-caption', { 'text-danger': textLength > POST_TEXT_MAX_LENGTH }]">
+            {{ textLength }} / {{ POST_TEXT_MAX_LENGTH }}
+          </text>
+        </view>
+        <textarea
+          v-model="text"
+          class="post-textarea"
+          :disabled="saving"
+          :maxlength="-1"
+          placeholder="请输入动态正文"
+          placeholder-class="form-placeholder"
+          @input="clearServerError"
+        />
+      </view>
+
+      <view class="section">
+        <MediaEditor v-model="media" :disabled="saving" @update:model-value="clearServerError" />
+      </view>
+
+      <view class="section">
+        <AiAssistPanel
+          :text="text"
+          :disabled="saving"
+          @tags="handleSuggestedTags"
+          @summary="handleSuggestedSummary"
+        />
+      </view>
+
+      <view v-if="suggestedTags.length" class="section">
+        <text class="section__title">推荐标签</text>
+        <text v-if="!tagsFresh" class="form-error">正文已修改，请重新生成标签后再采用。</text>
+        <TagEditor
+          v-if="tagsFresh"
+          v-model="tags"
+          :suggestions="suggestedTags"
+          :disabled="saving"
+          @update:model-value="clearServerError"
+        />
+      </view>
+
+      <view class="section">
+        <TagEditor v-model="tags" :disabled="saving" @update:model-value="clearServerError" />
+      </view>
+
+      <view v-if="summaryDraft" class="section">
+        <text class="section__title">摘要建议</text>
+        <text v-if="!summaryFresh" class="form-error">正文已修改，旧摘要不再对应当前正文，请重新生成。</text>
+        <textarea
+          v-model="summaryDraft"
+          class="summary-textarea"
+          :disabled="saving || !summaryFresh"
+          :maxlength="-1"
+        />
+        <view class="row">
+          <AppButton type="secondary" :block="false" :disabled="!summaryFresh" @click="adoptSummary">插入正文</AppButton>
+          <AppButton type="ghost" :block="false" @click="discardSummary">放弃建议</AppButton>
+        </view>
+      </view>
+
+      <view v-if="saveError" class="section form-error">{{ saveError }}</view>
+      <view v-if="saveStatus === 'success'" class="section success-panel">
+        <text class="section__title">修改已保存</text>
+        <text class="section__desc">媒体、标签与正文已按当前页面内容更新。</text>
+      </view>
+
+      <view class="section action-stack">
+        <AppButton v-if="saveStatus !== 'success'" type="primary" size="large" :loading="saving" @click="save">
+          {{ saving ? '保存中…' : '保存修改' }}
+        </AppButton>
+        <AppButton v-else type="primary" @click="goBack">返回我的动态</AppButton>
+        <AppButton type="ghost" :disabled="saving" @click="cancel">取消</AppButton>
+      </view>
+    </StateView>
+  </view>
+</template>
+
+<style lang="scss" scoped>
+.post-textarea,
+.summary-textarea {
+  width: 100%;
+  min-height: 300rpx;
+  padding: $space-md;
+  font-size: $font-size-body;
+  line-height: $line-height-base;
+  color: $text-primary;
+  border: 1px solid $border-color;
+  border-radius: $radius-md;
+  background: $bg-card;
 }
 
-.page-content {
-  display: flex;
-  flex-direction: column;
-  gap: 22rpx;
-  margin-top: 24rpx;
-}
-
-.card {
-  padding: 34rpx;
-  border: 1rpx solid #e4e8ef;
-  border-radius: 28rpx;
-  background: #ffffff;
-  box-shadow: 0 18rpx 60rpx rgba(27, 39, 71, 0.08);
-}
-
-.loading-card {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18rpx;
+.summary-textarea {
   min-height: 180rpx;
+  margin-bottom: $space-sm;
 }
 
-.loading-card__spinner {
-  width: 30rpx;
-  height: 30rpx;
-  border: 4rpx solid #dce4ff;
-  border-top-color: #335cff;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+.text-danger {
+  color: $color-danger;
 }
 
-.loading-card__text {
-  color: #667085;
-  font-size: 24rpx;
+.success-panel {
+  border-color: rgba(24, 169, 119, 0.24);
+  background: #effaf5;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.post-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12rpx;
-  margin-bottom: 28rpx;
-}
-
-.post-meta__id {
-  padding: 7rpx 13rpx;
-  color: #2748ad;
-  border-radius: 10rpx;
-  background: #edf1ff;
-  font-size: 22rpx;
-  font-weight: 800;
-}
-
-.post-meta__author {
-  color: #7a8496;
-  font-size: 22rpx;
-}
-
-.section-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24rpx;
-  margin-bottom: 18rpx;
-}
-
-.section-heading__title,
-.section-heading__hint {
-  display: block;
-}
-
-.section-heading__title {
-  color: #172033;
-  font-size: 31rpx;
-  font-weight: 800;
-}
-
-.section-heading__hint {
-  margin-top: 7rpx;
-  color: #7a8496;
-  font-size: 22rpx;
-  line-height: 1.5;
-}
-
-.counter {
-  flex: 0 0 auto;
-  color: #7a8496;
-  font-size: 22rpx;
-}
-
-.counter--danger {
-  color: #c4323d;
-  font-weight: 700;
-}
-
-.post-input {
-  width: 100%;
-  min-height: 330rpx;
-  padding: 26rpx;
-  color: #20293a;
-  border: 1rpx solid #d8deea;
-  border-radius: 20rpx;
-  background: #fbfcff;
-  font-size: 29rpx;
-  line-height: 1.7;
-}
-
-.post-input:focus {
-  border-color: #7f9bff;
-  background: #ffffff;
-}
-
-.post-input__placeholder {
-  color: #a1a9b6;
-}
-
-.field-error {
-  display: block;
-  margin-top: 12rpx;
-  color: #c4323d;
-  font-size: 23rpx;
-}
-
-.patch-preview {
+.action-stack {
   display: flex;
   flex-direction: column;
-  gap: 8rpx;
-  margin-top: 24rpx;
-  padding: 20rpx;
-  border-radius: 16rpx;
-  background: #f5f7fb;
-}
-
-.patch-preview__label,
-.patch-preview__hint {
-  color: #7a8496;
-  font-size: 21rpx;
-}
-
-.patch-preview__value {
-  color: #334155;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 21rpx;
-  line-height: 1.55;
-  word-break: break-all;
-}
-
-.patch-preview__hint {
-  line-height: 1.5;
-}
-
-.feedback {
-  margin-top: 24rpx;
-}
-
-.form-actions {
-  display: flex;
-  gap: 16rpx;
-  margin-top: 28rpx;
-}
-
-.form-actions button,
-.card > .primary-button,
-.secondary-button {
-  flex: 1;
-  margin: 0;
-  padding: 22rpx 26rpx;
-  border-radius: 17rpx;
-  font-size: 26rpx;
-  font-weight: 750;
-}
-
-.primary-button {
-  color: #ffffff;
-  background: linear-gradient(135deg, #3159f4, #557cff);
-  box-shadow: 0 12rpx 28rpx rgba(51, 92, 255, 0.2);
-}
-
-.primary-button[disabled],
-.secondary-button[disabled] {
-  opacity: 0.56;
-}
-
-.secondary-button {
-  color: #40506c;
-  background: #eef1f6;
-}
-
-.card > .primary-button {
-  width: 100%;
-  margin-top: 28rpx;
+  gap: $space-sm;
 }
 </style>

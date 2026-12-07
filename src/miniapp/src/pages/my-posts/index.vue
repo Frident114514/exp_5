@@ -57,7 +57,7 @@
       <view v-else-if="!loading && posts.length === 0" class="empty-state">
         <view class="empty-state__mark">文</view>
         <text class="empty-state__title">还没有发布动态</text>
-        <text class="empty-state__hint">发布第一条纯文本动态后，它会出现在这里。</text>
+        <text class="empty-state__hint">发布文字、图片或视频后，它会出现在这里。</text>
         <button class="empty-state__button" @tap="openPublish">发布第一条动态</button>
       </view>
 
@@ -90,9 +90,9 @@
       </view>
 
       <view class="contract-footer">
-        <text class="contract-footer__title">第一周边界</text>
+        <text class="contract-footer__title">媒体与标签</text>
         <text class="contract-footer__text">
-          当前仅演示纯文本动态。图片、视频、上传进度和标签将在第二周继续实现。
+          图片、视频和标签已接入发布流程；视频处理中和处理失败会直接显示在卡片上。
         </text>
       </view>
     </view>
