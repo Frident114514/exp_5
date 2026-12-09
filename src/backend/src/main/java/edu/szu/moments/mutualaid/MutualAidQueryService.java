@@ -53,7 +53,7 @@ public class MutualAidQueryService {
     /** 单条聚合状态：先走 M02 的 PostAccess，删除动态或禁用作者统一 404。 */
     @Transactional(readOnly = true)
     public MutualAidPostView view(long postId) {
-        PostSnapshot post = postAccess.snapshot(postId);
+        PostSnapshot post = postAccess.publicSnapshot(postId);
         return view(post, appointments.findByPostId(postId).orElse(null),
             helpRequests.findById(postId).orElse(null), actors.optionalUser());
     }
@@ -70,7 +70,7 @@ public class MutualAidQueryService {
         List<MutualAidPostView> result = new ArrayList<>();
         for (long id : ids) {
             try {
-                result.add(view(postAccess.snapshot(id), appointmentMap.get(id), helpMap.get(id), viewer));
+                result.add(view(postAccess.publicSnapshot(id), appointmentMap.get(id), helpMap.get(id), viewer));
             } catch (PostFailure invisible) {
                 // 删除、隐藏或作者被禁用的动态不返回，语义与单条 404 一致
             }
@@ -134,10 +134,13 @@ public class MutualAidQueryService {
         if (page < 1 || pageSize < 1 || pageSize > 50) {
             throw new ApiFailure(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "页码从 1 开始，每页 1–50 条");
         }
-        StringBuilder where = new StringBuilder(" where p.status = 'ACTIVE' and p.kind <> 'NORMAL' ");
+        StringBuilder where = new StringBuilder(" where ")
+            .append(edu.szu.moments.posts.DatabasePublicPostQuery.VISIBILITY.replace(":now", "?"))
+            .append(" and coalesce(a.kind,p.kind) <> 'NORMAL' ");
         List<Object> args = new ArrayList<>();
+        args.add(java.sql.Timestamp.from(clock.instant()));
         if (kind != null && !kind.isBlank()) {
-            where.append(" and p.kind = ? ");
+            where.append(" and coalesce(a.kind,p.kind) = ? ");
             args.add(kind.strip().toUpperCase(Locale.ROOT));
         }
         if (status != null && !status.isBlank()) {
@@ -151,7 +154,7 @@ public class MutualAidQueryService {
         pageArgs.add(pageSize);
         pageArgs.add((long) (page - 1) * pageSize);
         List<AdminPostView> items = jdbc.query(
-            "select p.id, p.author_id, p.kind, p.aid_status, p.created_at, p.updated_at, "
+            "select p.id, p.author_id, coalesce(a.kind,p.kind) kind, p.aid_status, p.created_at, p.updated_at, "
                 + "h.status help_status, a.id appointment_id, a.business_status, a.capacity, a.approved_count, "
                 + "(select count(*) from appointment_attendance aa where aa.appointment_id = a.id) arrived_count"
                 + from + " order by p.created_at desc, p.id desc limit ? offset ?",

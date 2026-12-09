@@ -62,7 +62,7 @@ public class AppointmentService {
     public AppointmentView create(CreateRequest request) {
         Actor actor = actors.requireUser();
         validateCreate(request);
-        PostState post = postAccess.requireVisible(request.postId());
+        PostState post = postAccess.requireActiveForAppointment(request.postId());
         if (post.authorId() != actor.id()) throw forbidden("只能为本人动态创建预约");
         var snapshot = postAccess.snapshot(request.postId());
         if (snapshot.kind() != edu.szu.moments.posts.PostEntity.Kind.NORMAL
@@ -71,6 +71,9 @@ public class AppointmentService {
         }
         if (appointments.existsByPostId(request.postId())) throw conflict("该动态已创建预约");
         Instant now = clock.instant();
+        if (snapshot.kind() == edu.szu.moments.posts.PostEntity.Kind.NORMAL && request.publishAt().isAfter(now)) {
+            throw conflict("定时预约须使用同类型动态，避免正文在开放前公开");
+        }
         Conditions conditions = normalizeConditions(request.allowedAccounts(), request.allowedUserIds(), request.conditionNote());
         AppointmentEntity appointment = new AppointmentEntity(request.postId(), actor.id(), request.kind(),
             request.publishAt(), request.deadline(), request.capacity(), conditions, now);
@@ -108,7 +111,7 @@ public class AppointmentService {
         AppointmentEntity appointment = find(id);
         Instant now = clock.instant();
         appointment.refreshStatus(now);
-        postAccess.requireVisible(appointment.getPostId());
+        postAccess.requireActiveForAppointment(appointment.getPostId());
         Actor actor = actors.optionalUser();
         boolean owner = actor != null && actor.id() == appointment.getAuthorId();
         if (appointment.getVisibilityStatus() != VisibilityStatus.PUBLIC && !owner) throw notFound("预约不存在或尚未公开");

@@ -60,7 +60,7 @@ class AppointmentMutualAidTest {
         appointment.addPending(false, NOW);
         appointment.approvePending(false, NOW);
         when(appointments.findById(10L)).thenReturn(Optional.of(appointment));
-        when(postAccess.requireVisible(10L)).thenReturn(new PostState(10, 1));
+        when(postAccess.requireActiveForAppointment(10L)).thenReturn(new PostState(10, 1));
         when(actors.optionalUser()).thenReturn(null);
         ArrivalRegistry arrivals = mock(ArrivalRegistry.class);
         when(arrivals.arrivedCount(10L)).thenReturn(1);

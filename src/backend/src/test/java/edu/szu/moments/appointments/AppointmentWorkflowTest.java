@@ -52,7 +52,7 @@ class AppointmentWorkflowTest {
         PostAccess postAccess = mock(PostAccess.class);
         AppointmentActorProvider actors = mock(AppointmentActorProvider.class);
         when(appointments.findById(10L)).thenReturn(Optional.of(appointment));
-        when(postAccess.requireVisible(10L)).thenReturn(new PostState(10, 1));
+        when(postAccess.requireActiveForAppointment(10L)).thenReturn(new PostState(10, 1));
         when(actors.optionalUser()).thenReturn(null, new Actor(1, "owner", Role.USER));
         AppointmentService service = service(appointments, mock(RegistrationRepository.class),
             mock(InventoryAdjustmentRepository.class), postAccess, mock(ApplicantProfileReader.class), actors, false);
