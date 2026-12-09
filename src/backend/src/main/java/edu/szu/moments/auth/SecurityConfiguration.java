@@ -92,7 +92,7 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                                 "/api/v1/search/natural").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/api/v1/media/*/content").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/posts", "/api/v1/posts/*",
+                        .requestMatchers(HttpMethod.GET, "/api/v1/appointments", "/api/v1/appointments/*", "/api/v1/posts", "/api/v1/posts/*",
                                 "/api/v1/posts/*/comments", "/api/v1/media/*/content",
                                 "/api/v1/media/*/thumbnail", "/api/v1/media/*/cover",
                                 "/api/v1/media/summaries", "/api/v1/media/*/meta",
