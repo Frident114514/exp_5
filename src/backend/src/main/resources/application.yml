@@ -68,3 +68,5 @@ moments:
     hot-window-days: ${MOMENTS_SEARCH_HOT_WINDOW_DAYS:7}
     hot-top-limit: ${MOMENTS_SEARCH_HOT_TOP_LIMIT:10}
     hot-max-terms-per-user-per-day: ${MOMENTS_SEARCH_HOT_USER_DAILY_CAP:30}
+  reservations:
+    pending-holds-slot: ${MOMENTS_RESERVATION_PENDING_HOLDS_SLOT:false}

@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-07",
+  "command": ".\\mvnw.cmd \"-Dtest=Appointment*Test\" test",
+  "environment": {
+    "java": "21.0.4",
+    "mavenWrapper": "3.9.9",
+    "integrationDatabase": "H2 2.3.232"
+  },
+  "summary": {
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {"name": "AppointmentPersistenceIntegrationTest", "tests": 3, "result": "passed"},
+    {"name": "AppointmentServiceTest", "tests": 7, "result": "passed"},
+    {"name": "AppointmentWorkflowTest", "tests": 6, "result": "passed"}
+  ],
+  "covered": [
+    "publish-time visibility",
+    "M02 post and author visibility",
+    "pending slot policy",
+    "concurrent approval capacity",
+    "apply-approve-cancel persistence flow",
+    "idempotent cancellation and slot release",
+    "re-register after cancellation",
+    "inventory non-negative and audit log",
+    "condition update consistency",
+    "verified account/user allowlist OR matching"
+  ]
+}

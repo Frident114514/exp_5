@@ -90,14 +90,19 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
-                                "/api/v1/search/natural").permitAll()
+                                "/api/v1/search/natural",
+                                // M07：批量查询互助状态，只读，按 PostAccess 过滤不可见动态
+                                "/api/v1/mutual-aid/posts/statuses").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/api/v1/media/*/content").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/posts", "/api/v1/posts/*",
+                        .requestMatchers(HttpMethod.GET, "/api/v1/appointments", "/api/v1/appointments/*", "/api/v1/posts", "/api/v1/posts/*",
                                 "/api/v1/posts/*/comments", "/api/v1/media/*/content",
                                 "/api/v1/media/*/thumbnail", "/api/v1/media/*/cover",
                                 "/api/v1/media/summaries", "/api/v1/media/*/meta",
                                 "/api/v1/media/*/hls/**",
-                                "/api/v1/search/hot", "/api/v1/search/natural").permitAll()
+                                "/api/v1/search/hot", "/api/v1/search/natural",
+                                // M07：互助状态公开查询；写接口仍要求登录
+                                "/api/v1/help-requests", "/api/v1/help-requests/*",
+                                "/api/v1/mutual-aid/posts/*").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/internal/m01-diagnostics").hasRole("ADMIN")
                         .anyRequest().authenticated())
