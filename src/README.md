@@ -43,6 +43,8 @@
 | `MEDIA_MAX_IMAGE_BYTES` | `10485760` | **M03** | 单张图片大小上限（10 MB，支持 JPEG/PNG/WebP） |
 | `MEDIA_MAX_VIDEO_BYTES` | `52428800` | **M03** | 单个 MP4 视频大小上限（50 MB，支持 Range 206） |
 | `MEDIA_PENDING_EXPIRE_HOURS` | `24` | **M03** | 未绑定或编辑移除解绑后 `PENDING` 媒体的过期清理小时数 |
+| `MOMENTS_LLM_API_KEY` | 仅服务端本地 `.env` 注入（留空示例） | **M03** | 大模型检索密钥；**禁止写入小程序端与 Git 仓库**，未设置时自动回退普通关键词检索 |
+| `MOMENTS_LLM_BASE_URL` | 服务端 OpenAI 兼容接口地址（留空示例） | **M03** | 模型网关地址，超时由 `MOMENTS_LLM_TIMEOUT_MS`（默认 3000ms）与每日额度控制 |
 | `VITE_MINIAPP_API_BASE_URL` | `http://127.0.0.1:8080/api/v1` | M05–M07 | 小程序请求的后端 API 基础路径 |
 | `VITE_ADMIN_API_BASE_URL` | `http://127.0.0.1:8080/api/v1` | M08 | Web 管理后台请求的后端 API 基础路径 |
 

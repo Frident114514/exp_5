@@ -81,6 +81,16 @@ public final class MediaModels {
         VideoProbeInfo videoInfo
     ) {}
 
+    public record MediaSummaryView(
+        long id,
+        MediaType type,
+        String url,
+        String coverUrl,
+        Double durationSeconds,
+        Integer width,
+        Integer height
+    ) {}
+
     public record MediaStorageStats(
         long totalCount,
         long pendingCount,

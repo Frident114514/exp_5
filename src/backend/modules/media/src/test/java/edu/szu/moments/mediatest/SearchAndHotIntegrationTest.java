@@ -1,0 +1,478 @@
+package edu.szu.moments.mediatest;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.szu.moments.media.*;
+import edu.szu.moments.media.search.*;
+import edu.szu.moments.media.search.SearchModels.CampusEntityItem;
+import edu.szu.moments.media.search.SearchModels.TargetType;
+import edu.szu.moments.mediatest.TestMediaCollaboratorsConfig.MutableClock;
+import edu.szu.moments.mediatest.TestMediaCollaboratorsConfig.TestCollaborators;
+import edu.szu.moments.posts.PostModels.Role;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(
+    classes = TestMediaApplication.class,
+    properties = "spring.main.allow-bean-definition-overriding=true"
+)
+@Import(SearchAndHotIntegrationTest.SearchTestStubsConfig.class)
+@AutoConfigureMockMvc
+class SearchAndHotIntegrationTest {
+    private static Path tempStorageDir;
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired TestCollaborators collaborators;
+    @Autowired MutableClock clock;
+    @Autowired MediaRepository mediaRepository;
+    @Autowired LlmGatewayClient llmGatewayClient;
+    @Autowired SearchProperties searchProperties;
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class SearchTestStubsConfig {
+        @Bean
+        @Primary
+        CampusEntityCatalogPort testCampusEntityCatalogPort() {
+            return () -> List.of(
+                new CampusEntityItem(
+                    TargetType.DISH,
+                    201L,
+                    "黄焖鸡米饭",
+                    "南区二楼食堂 3 号窗口",
+                    List.of("黄焖鸡", "二楼三号窗", "微辣"),
+                    null
+                ),
+                new CampusEntityItem(
+                    TargetType.TEACHER,
+                    305L,
+                    "张老师",
+                    "计算机与软件学院 · 软件工程",
+                    List.of("张教授", "软件工程", "张老师"),
+                    null
+                )
+            );
+        }
+
+        @Bean
+        @Primary
+        SearchSensitiveWordPort testSearchSensitiveWordPort() {
+            return text -> text != null && (text.contains("违禁词") || text.contains("代写"));
+        }
+    }
+
+    @DynamicPropertySource
+    static void configureProperties(DynamicPropertyRegistry registry) throws IOException {
+        tempStorageDir = Files.createTempDirectory("m03-search-store-");
+        tempStorageDir.toFile().deleteOnExit();
+
+        String envUrl = System.getenv("M03_TEST_DB_URL");
+        String url = (envUrl != null && !envUrl.isBlank())
+            ? envUrl
+            : "jdbc:h2:mem:m03_search_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+        boolean isH2 = url.startsWith("jdbc:h2:");
+
+        Path migrationDir = Files.createTempDirectory("m03-search-migrations-");
+        copyMigration("/fixtures/users-and-dependencies.sql", migrationDir.resolve("V1__test_dependencies.sql"), isH2);
+        copyMigration("/db/migration-candidates/m02/posts.sql", migrationDir.resolve("V2__posts.sql"), isH2);
+        copyMigration("/db/migration-candidates/m03/media.sql", migrationDir.resolve("V3__media_under_test.sql"), isH2);
+        copyMigration("/db/migration-candidates/m03/search_hot.sql", migrationDir.resolve("V4__search_hot.sql"), isH2);
+
+        registry.add("spring.datasource.url", () -> url);
+        registry.add("spring.datasource.username", () -> Objects.requireNonNullElse(System.getenv("M03_TEST_DB_USER"), "sa"));
+        registry.add("spring.datasource.password", () -> Objects.requireNonNullElse(System.getenv("M03_TEST_DB_PASSWORD"), ""));
+        registry.add("spring.flyway.locations", () -> "filesystem:" + migrationDir);
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
+        registry.add("spring.jpa.open-in-view", () -> "false");
+        registry.add("spring.jpa.properties.hibernate.jdbc.time_zone", () -> "UTC");
+        registry.add("spring.jpa.properties.hibernate.type.preferred_instant_jdbc_type", () -> "TIMESTAMP");
+        registry.add("moments.media.storage-dir", () -> tempStorageDir.toString());
+        registry.add("moments.media.cleanup-enabled", () -> "false");
+        registry.add("moments.media.ffmpeg-path", () -> "nonexistent-ffmpeg-in-search-test");
+        registry.add("moments.search.llm-enabled", () -> "true");
+        registry.add("moments.search.llm-base-url", () -> "https://mock-llm.local/v1");
+        registry.add("moments.search.llm-api-key", () -> "test-key-never-exposed");
+        registry.add("moments.search.llm-timeout-ms", () -> "1000");
+        registry.add("moments.search.llm-daily-global-quota", () -> "50");
+        registry.add("moments.search.llm-daily-user-quota", () -> "10");
+        registry.add("moments.search.hot-window-days", () -> "7");
+        registry.add("moments.search.hot-top-limit", () -> "10");
+        registry.add("spring.main.allow-bean-definition-overriding", () -> "true");
+        registry.add("spring.main.banner-mode", () -> "off");
+    }
+
+    private static void copyMigration(String resource, Path target, boolean stripMySqlCollationForH2) throws IOException {
+        try (InputStream in = SearchAndHotIntegrationTest.class.getResourceAsStream(resource)) {
+            String sql = new String(Objects.requireNonNull(in, "Missing resource: " + resource).readAllBytes(), StandardCharsets.UTF_8);
+            if (stripMySqlCollationForH2) {
+                sql = sql.replace("COLLATE=utf8mb4_0900_bin", "")
+                         .replace("COLLATE utf8mb4_0900_bin", "");
+            }
+            Files.writeString(target, sql, StandardCharsets.UTF_8);
+        }
+        target.toFile().deleteOnExit();
+        target.getParent().toFile().deleteOnExit();
+    }
+
+    @BeforeEach
+    void resetState() throws IOException {
+        for (String table : List.of(
+                "search_hot_blocked_terms",
+                "search_hot_records",
+                "fixture_audit",
+                "fixture_ratings",
+                "media",
+                "post_tags",
+                "posts",
+                "tags",
+                "users")) {
+            jdbc.update("DELETE FROM " + table);
+        }
+        jdbc.update(
+            "INSERT INTO users(id, nickname, role, status) VALUES " +
+            "(1, '陈同学', 'USER', 'ACTIVE'), " +
+            "(2, '林同学', 'USER', 'ACTIVE'), " +
+            "(3, '已禁用用户', 'USER', 'DISABLED'), " +
+            "(9, '测试管理员', 'ADMIN', 'ACTIVE')"
+        );
+        if (Files.exists(tempStorageDir)) {
+            try (Stream<Path> walk = Files.walk(tempStorageDir)) {
+                walk.sorted((a, b) -> b.compareTo(a))
+                    .filter(p -> !p.equals(tempStorageDir))
+                    .forEach(p -> {
+                        try { Files.deleteIfExists(p); } catch (IOException ignored) {}
+                    });
+            }
+        }
+        clock.set(Instant.parse("2026-12-08T10:00:00Z"));
+        collaborators.as(1, Role.USER);
+        llmGatewayClient.resetTransportToDefault();
+        llmGatewayClient.resetQuotaCountersForTest();
+        searchProperties.setLlmEnabled(true);
+        searchProperties.setLlmDailyGlobalQuota(50);
+        searchProperties.setLlmDailyUserQuota(10);
+    }
+
+    @AfterEach
+    void tearDown() {
+        llmGatewayClient.resetTransportToDefault();
+        collaborators.logout();
+    }
+
+    private static byte[] boxBytes(String type, byte[] payload) {
+        ByteBuffer buf = ByteBuffer.allocate(8 + payload.length).order(ByteOrder.BIG_ENDIAN);
+        buf.putInt(8 + payload.length);
+        buf.put(type.getBytes(StandardCharsets.US_ASCII));
+        buf.put(payload);
+        return buf.array();
+    }
+
+    private static byte[] buildMp4(int timescale, int durationUnits, int width, int height) {
+        byte[] ftyp = boxBytes("ftyp", "isom\0\0\2\0isomiso2".getBytes(StandardCharsets.US_ASCII));
+        ByteBuffer mvhd = ByteBuffer.allocate(100).order(ByteOrder.BIG_ENDIAN);
+        mvhd.putInt(0);
+        mvhd.putInt(0);
+        mvhd.putInt(0);
+        mvhd.putInt(timescale);
+        mvhd.putInt(durationUnits);
+        byte[] mvhdBox = boxBytes("mvhd", mvhd.array());
+
+        ByteBuffer tkhd = ByteBuffer.allocate(84).order(ByteOrder.BIG_ENDIAN);
+        tkhd.putInt(0);
+        tkhd.putInt(76, width << 16);
+        tkhd.putInt(80, height << 16);
+        byte[] tkhdBox = boxBytes("tkhd", tkhd.array());
+        byte[] trakBox = boxBytes("trak", tkhdBox);
+
+        byte[] moovPayload = new byte[mvhdBox.length + trakBox.length];
+        System.arraycopy(mvhdBox, 0, moovPayload, 0, mvhdBox.length);
+        System.arraycopy(trakBox, 0, moovPayload, mvhdBox.length, trakBox.length);
+        byte[] moov = boxBytes("moov", moovPayload);
+        byte[] mdat = boxBytes("mdat", new byte[256]);
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.writeBytes(ftyp);
+        out.writeBytes(moov);
+        out.writeBytes(mdat);
+        return out.toByteArray();
+    }
+
+    private long uploadVideo(String name, int timescale, int durationUnits, int width, int height) throws Exception {
+        byte[] bytes = buildMp4(timescale, durationUnits, width, height);
+        String body = mvc.perform(multipart("/api/v1/media")
+                .file(new MockMultipartFile("file", name, "video/mp4", bytes)))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return json.readTree(body).path("data").path("mediaId").asLong();
+    }
+
+    private long createPost(String payloadJson) throws Exception {
+        String body = mvc.perform(post("/api/v1/posts").contentType(MediaType.APPLICATION_JSON).content(payloadJson))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return json.readTree(body).path("data").path("id").asLong();
+    }
+
+    @Test
+    void providesVideoCoverUrlAndDurationWithoutDownloadingFullVideo() throws Exception {
+        long activeVideoId = uploadVideo("sunset.mp4", 1000, 12500, 1920, 1080);
+        long pendingVideoId = uploadVideo("pending.mp4", 1000, 5000, 1280, 720);
+        long postId = createPost("{\"text\":\"南区操场晚霞实拍\",\"tags\":[\"校园\"],\"mediaIds\":[" + activeVideoId + "]}");
+        assertThat(postId).isPositive();
+
+        collaborators.logout();
+        // 1. 视频封面可直接获取且为缓存生成的 image/jpeg，无需下载完整 MP4
+        byte[] coverBytes = mvc.perform(get("/api/v1/media/" + activeVideoId + "/cover"))
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "image/jpeg"))
+            .andReturn().getResponse().getContentAsByteArray();
+        assertThat(coverBytes.length).isGreaterThan(500);
+        assertThat(coverBytes[0]).isEqualTo((byte) 0xFF);
+        assertThat(coverBytes[1]).isEqualTo((byte) 0xD8);
+
+        // 2. 批量摘要返回 coverUrl 与 durationSeconds=12.5，未绑定 PENDING 视频被严格过滤
+        mvc.perform(get("/api/v1/media/summaries")
+                .param("ids", activeVideoId + "," + pendingVideoId + ",999999"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.length()").value(1))
+            .andExpect(jsonPath("$.data[0].id").value(activeVideoId))
+            .andExpect(jsonPath("$.data[0].type").value("VIDEO"))
+            .andExpect(jsonPath("$.data[0].coverUrl").value("/api/v1/media/" + activeVideoId + "/cover"))
+            .andExpect(jsonPath("$.data[0].durationSeconds").value(12.5))
+            .andExpect(jsonPath("$.data[0].width").value(1920))
+            .andExpect(jsonPath("$.data[0].height").value(1080));
+
+        // 3. 删除动态后封面与摘要均不再泄露
+        collaborators.as(1, Role.USER);
+        mvc.perform(delete("/api/v1/posts/" + postId)).andExpect(status().isOk());
+        collaborators.logout();
+        mvc.perform(get("/api/v1/media/" + activeVideoId + "/cover")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/media/summaries").param("ids", String.valueOf(activeVideoId)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.length()").value(0));
+    }
+
+    @Test
+    void executesNaturalSearchViaLlmAndEnforcesVisibilityAndEmptyGuidance() throws Exception {
+        long videoId = uploadVideo("evening.mp4", 1000, 15000, 1280, 720);
+        long visiblePostId = createPost("{\"text\":\"今天操场晚霞太美了，大家快看\",\"tags\":[\"校园\"],\"mediaIds\":[" + videoId + "]}");
+        long deletedPostId = createPost("{\"text\":\"晚霞草稿（已删除不可搜）\",\"tags\":[\"校园\"]}");
+        mvc.perform(delete("/api/v1/posts/" + deletedPostId)).andExpect(status().isOk());
+
+        // 插入一条归属已禁用用户的动态，验证 M02 publicList 同样不会泄露给自然语言搜索
+        jdbc.update(
+            "INSERT INTO posts(id, author_id, text, status, created_at, updated_at) VALUES (?, ?, ?, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+            8888L, 3L, "晚霞禁用用户动态（不应出现）"
+        );
+
+        llmGatewayClient.setTransportForTest((sys, user, timeout) -> """
+            {
+              "keyword": "晚霞",
+              "tag": "校园",
+              "dateFrom": "2026-12-08",
+              "dateTo": "2026-12-08",
+              "contentType": "VIDEO",
+              "targetTypes": ["POST"],
+              "hotTerm": "校园晚霞",
+              "intentSummary": "检索今天带#校园标签的晚霞视频动态"
+            }
+            """);
+
+        mvc.perform(post("/api/v1/search/natural")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"query\":\"帮我找一下今天操场晚霞的短视频能不能看到\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.engineMode").value("LLM"))
+            .andExpect(jsonPath("$.data.empty").value(false))
+            .andExpect(jsonPath("$.data.total").value(1))
+            .andExpect(jsonPath("$.data.items.length()").value(1))
+            .andExpect(jsonPath("$.data.items[0].targetType").value("POST"))
+            .andExpect(jsonPath("$.data.items[0].targetId").value(visiblePostId))
+            .andExpect(jsonPath("$.data.items[0].coverUrl").value("/api/v1/media/" + videoId + "/cover"))
+            .andExpect(jsonPath("$.data.items[0].durationSeconds").value(15.0))
+            .andExpect(jsonPath("$.data.items[0].openPath").value("/pages/post/detail?id=" + visiblePostId))
+            .andExpect(jsonPath("$.data.items[0].matchReason").value(org.hamcrest.Matchers.containsString("晚霞")));
+
+        // 无匹配结果时返回明确提示且不进入热搜
+        llmGatewayClient.setTransportForTest((sys, user, timeout) ->
+            "{\"keyword\":\"完全不存在外星飞船\",\"contentType\":\"ALL\",\"targetTypes\":[\"POST\"],\"hotTerm\":\"外星飞船\",\"intentSummary\":\"检索外星飞船\"}"
+        );
+        mvc.perform(get("/api/v1/search/natural").param("q", "有没有外星飞船"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.empty").value(true))
+            .andExpect(jsonPath("$.data.items.length()").value(0))
+            .andExpect(jsonPath("$.data.emptyMessage").isNotEmpty());
+
+        mvc.perform(get("/api/v1/search/hot"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(1))
+            .andExpect(jsonPath("$.data.items[0].term").value("校园晚霞"));
+    }
+
+    @Test
+    void fallsBackToKeywordSearchOnTimeoutAndQuotaExhaustion() throws Exception {
+        long postId = createPost("{\"text\":\"南区食堂黄焖鸡味道真不错\"}");
+        assertThat(postId).isPositive();
+
+        // 1. 模拟模型超时异常 -> 自动降级普通关键词检索并返回真实结果
+        llmGatewayClient.setTransportForTest((sys, user, timeout) -> {
+            throw new TimeoutException("mock timeout");
+        });
+        mvc.perform(post("/api/v1/search/natural")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"query\":\"帮我找一下黄焖鸡的动态\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.engineMode").value("FALLBACK_KEYWORD"))
+            .andExpect(jsonPath("$.data.fallbackReason").value(org.hamcrest.Matchers.containsString("超时")))
+            .andExpect(jsonPath("$.data.items.length()").value(1))
+            .andExpect(jsonPath("$.data.items[0].targetId").value(postId));
+
+        // 2. 模拟单用户每日额度限制（quota=1）：第1次走 LLM，第2次自动回退普通检索不阻塞
+        searchProperties.setLlmDailyUserQuota(1);
+        llmGatewayClient.resetQuotaCountersForTest();
+        AtomicInteger callCount = new AtomicInteger(0);
+        llmGatewayClient.setTransportForTest((sys, user, timeout) -> {
+            callCount.incrementAndGet();
+            return "{\"keyword\":\"黄焖鸡\",\"contentType\":\"ALL\",\"targetTypes\":[\"POST\"],\"hotTerm\":\"黄焖鸡\",\"intentSummary\":\"检索黄焖鸡\"}";
+        });
+
+        mvc.perform(get("/api/v1/search/natural").param("q", "黄焖鸡"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.engineMode").value("LLM"));
+
+        mvc.perform(get("/api/v1/search/natural").param("q", "黄焖鸡"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.engineMode").value("FALLBACK_KEYWORD"))
+            .andExpect(jsonPath("$.data.fallbackReason").value(org.hamcrest.Matchers.containsString("额度")));
+
+        assertThat(callCount.get()).isEqualTo(1);
+    }
+
+    @Test
+    void enforcesHotSearchPerUserDailyDedupSensitiveFilterAdminBlockAndWindowExpiry() throws Exception {
+        createPost("{\"text\":\"图书馆今天晚霞好美\"}");
+        createPost("{\"text\":\"有人需要违禁词吗\"}");
+        createPost("{\"text\":\"今天去了操场夜跑打卡\"}");
+
+        searchProperties.setLlmEnabled(false); // 专注验证规则解析 + 热搜统计逻辑
+
+        // 1. 用户1同一自然日重复搜"晚霞"5次（含全角/空格/长句提问），仅计 1 次热度
+        for (int i = 0; i < 4; i++) {
+            mvc.perform(get("/api/v1/search/natural").param("q", "晚霞")).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/v1/search/natural").param("q", "帮我找一下今天的晚霞的动态看看"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(1));
+
+        // 2. 用户2再搜一次"晚霞" -> 热度增至 2；同时搜包含"违禁词"的内容 -> 不可入热搜榜
+        collaborators.as(2, Role.USER);
+        mvc.perform(get("/api/v1/search/natural").param("q", "  晚霞  ")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/search/natural").param("q", "违禁词")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/search/natural").param("q", "操场夜跑")).andExpect(status().isOk());
+
+        // 3. 验证榜单："晚霞"热度=2，"操场夜跑"=1，不含长句问句也不含"违禁词"
+        String hotBody = mvc.perform(get("/api/v1/search/hot"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.windowDays").value(7))
+            .andExpect(jsonPath("$.data.items.length()").value(2))
+            .andExpect(jsonPath("$.data.items[0].term").value("晚霞"))
+            .andExpect(jsonPath("$.data.items[0].heatCount").value(2))
+            .andExpect(jsonPath("$.data.items[1].term").value("操场夜跑"))
+            .andExpect(jsonPath("$.data.items[1].heatCount").value(1))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(hotBody).doesNotContain("违禁词").doesNotContain("帮我找一下");
+
+        // 4. 管理员屏蔽"操场夜跑"（普通用户调用 403），屏蔽后立即从热搜隐藏
+        collaborators.as(1, Role.USER);
+        mvc.perform(post("/api/v1/admin/search/hot/block")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"term\":\"操场夜跑\",\"blocked\":true}"))
+            .andExpect(status().isForbidden());
+
+        collaborators.as(9, Role.ADMIN);
+        mvc.perform(post("/api/v1/admin/search/hot/block")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"term\":\"操场夜跑\",\"blocked\":true,\"reason\":\"测试屏蔽\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.blocked").value(true));
+
+        mvc.perform(get("/api/v1/search/hot"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(1));
+
+        // 5. 推进时钟超过 7 天窗口（+8天），"晚霞"过期不再出现在近7天热搜
+        clock.advance(Duration.ofDays(8));
+        mvc.perform(get("/api/v1/search/hot"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(0));
+    }
+
+    @Test
+    void returnsReadOnlyDishAndTeacherSuggestionsWithoutAutoWriting() throws Exception {
+        long postsBefore = jdbc.queryForObject("SELECT COUNT(*) FROM posts", Long.class);
+        long mediaBefore = mediaRepository.count();
+
+        llmGatewayClient.setTransportForTest((sys, user, timeout) -> """
+            {
+              "suggestions": [
+                {"targetType":"DISH","entityId":201,"reason":"正文提到在南区吃黄焖鸡米饭","confidence":0.95},
+                {"targetType":"TEACHER","entityId":305,"reason":"正文提到软件工程课程的张老师","confidence":0.89},
+                {"targetType":"DISH","entityId":99999,"reason":"不存在的实体应被服务端过滤","confidence":0.99}
+              ]
+            }
+            """);
+
+        mvc.perform(post("/api/v1/search/entity-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"午饭吃了黄焖鸡米饭，下午听了张老师的软件工程课\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.autoSaved").value(false))
+            .andExpect(jsonPath("$.data.suggestions.length()").value(2))
+            .andExpect(jsonPath("$.data.suggestions[0].targetType").value("DISH"))
+            .andExpect(jsonPath("$.data.suggestions[0].entityId").value(201))
+            .andExpect(jsonPath("$.data.suggestions[0].name").value("黄焖鸡米饭"))
+            .andExpect(jsonPath("$.data.suggestions[1].targetType").value("TEACHER"))
+            .andExpect(jsonPath("$.data.suggestions[1].entityId").value(305));
+
+        // 严格确认系统建议不自动写库
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM posts", Long.class)).isEqualTo(postsBefore);
+        assertThat(mediaRepository.count()).isEqualTo(mediaBefore);
+        assertThat(mediaRepository.count()).isZero();
+    }
+}

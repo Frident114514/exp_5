@@ -90,6 +90,10 @@ public class MediaProperties {
         return contentBasePrefix() + "/" + mediaId + "/thumbnail";
     }
 
+    public String coverUrl(long mediaId) {
+        return contentBasePrefix() + "/" + mediaId + "/cover";
+    }
+
     public String hlsUrl(long mediaId) {
         return contentBasePrefix() + "/" + mediaId + "/hls/index.m3u8";
     }

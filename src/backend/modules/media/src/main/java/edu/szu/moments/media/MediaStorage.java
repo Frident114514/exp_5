@@ -453,6 +453,7 @@ public class MediaStorage {
         deleteIfExists(storageKey);
         deletePathTree(derivedDir("thumbs").resolve(mediaId + ".jpg"));
         deletePathTree(derivedDir("hls").resolve(String.valueOf(mediaId)));
+        deletePathTree(derivedDir("meta").resolve(mediaId + ".properties"));
     }
 
     private void deletePathTree(Path path) {

@@ -2,6 +2,7 @@ package edu.szu.moments.media;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 
 import edu.szu.moments.media.MediaModels.*;
 import edu.szu.moments.posts.ApiResponse;
@@ -116,7 +117,7 @@ public class MediaController {
         return ResponseEntity.status(status).headers(headers).body(body);
     }
 
-    @GetMapping("/media/{mediaId}/thumbnail")
+    @GetMapping({"/media/{mediaId}/thumbnail", "/media/{mediaId}/cover"})
     public ResponseEntity<byte[]> thumbnail(@PathVariable long mediaId) {
         ThumbnailResult thumb = service.readPublishedThumbnail(mediaId);
         HttpHeaders headers = new HttpHeaders();
@@ -125,6 +126,12 @@ public class MediaController {
         headers.setCacheControl("public, max-age=300");
         headers.setContentLength(thumb.content().length);
         return new ResponseEntity<>(thumb.content(), headers, HttpStatus.OK);
+    }
+
+    @GetMapping("/media/summaries")
+    public ApiResponse<List<MediaSummaryView>> summaries(
+            @RequestParam(value = "ids", required = false) List<Long> ids) {
+        return ApiResponse.ok(service.getPublishedSummaries(ids));
     }
 
     @GetMapping("/media/{mediaId}/meta")

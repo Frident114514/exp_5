@@ -1,0 +1,170 @@
+# M03 第三周接口契约与热搜确认方案
+
+> 基础路径 `/api/v1`；沿用现有 JWT 与统一响应包装 `{code, data, message}`。  
+> 协作方：**M01（侯坚楷，迁移号与热搜规则确认）**、**M02（锡汉唐，检索与实体目录对接）**、**M04（梁国浩，敏感词接入）**、**M05/M06/M07（小程序）**、**M08（管理后台）**。
+
+---
+
+## 一、交侯坚楷（M01）确认的三项热搜规则
+
+### 1. 热搜统计时间窗
+- 采用 **滚动最近 7 天（以北京时间 `Asia/Shanghai` 自然日 `stat_date` 切分，默认 `hotWindowDays=7`）**，统计窗口内各热搜词的去重热度，取 **Top 10**。
+- 排序规则：`heatCount` 降序 → 最近一次搜索时间 `lastSearchedAt` 降序 → `normalizedTerm` 字典序升序。
+- 与 M01「十大热帖」严格分离：十大热搜统计的是 **用户真实搜索词条热度**；十大热帖是动态点赞/评论/评分维度榜单。
+
+### 2. 同一用户重复搜索的去重方式（防刷榜）
+- **去重主键**：`UNIQUE(stat_date, user_id, normalized_term)`。同一登录 `ACTIVE USER` 在同一北京时间自然日内对同一归一化词条搜索多次，当天 **只计 1 次热度**。
+- **匿名口径**：未登录游客可执行搜索，但**不计入热搜统计**，防止脚本无账号刷榜。
+- **单日上限**：每名用户在每个自然日最多记录 **30 个**不同词条，防止自动化批量刷冷门词。
+
+### 3. 公开热搜词的处理规则（防脏词、隐私泄露与长句污染）
+- **词条归一化**：去除首尾空格 → 连续空白合并为单空格 → 全角字符转半角 → 英文字母转小写；拒绝纯标点或纯数字词条。
+- **长度与长句过滤**：公开热搜词限定 **2–20 个 Unicode 字符**。用户输入的自然语言长问句（例如 `"帮我找一下最近7天南区操场晚霞的视频"`）**禁止整句上榜**，只提取语义/规则解析后的核心短关键词 `hotTerm`（如 `"晚霞"`、`"操场晚霞"`）入榜，避免把私人提问直接暴露在公开榜单上。
+- **零命中不上榜**：仅当该次自然语言或普通检索**至少命中 1 条公开可见结果（`total > 0`）**时才计入热搜。
+- **敏感词与管理员屏蔽**：热搜词写入前与对外返回前均调用敏感词过滤；同时提供管理员屏蔽/恢复接口，被屏蔽词立即从公开 Top 10 隐藏。
+
+### 4. 候选迁移说明
+- 已在模块内提供候选 SQL：[`search_hot.sql`](../../src/backend/modules/media/src/main/resources/db/migration-candidates/m03/search_hot.sql)（含 `search_hot_records` 与 `search_hot_blocked_terms`）。
+- 遵循小组 Flyway 纪律：**未擅自写入主工程 `db/migration/`**，待 M01 确认登记 `V8__search_hot.sql` 后迁入；迁移尚未登记前，服务自动降级使用 `${MOMENTS_MEDIA_DIR}/.search/` 原子本地文件持久化热搜，确保主工程直接可启动、可测试。
+
+---
+
+## 二、与 M02 的检索、实体类型及返回结构约定
+
+1. **支持的业务类型（`targetType`）**：`POST`（动态）、`DISH`（食堂菜品）、`TEACHER`（教师/课程）。
+2. **检索逻辑复用原则**：
+   - `POST` 类型检索**100% 复用 M02 公共查询 `PostService.publicList(PostFilter)`**，不另建 SQL 过滤规则，天然继承 `ACTIVE` 状态、未删除动态与未禁用作者校验，不泄露未公开或已删内容。
+   - 查询理解仅产出结构化参数：`keyword`、`tag`、`dateFrom`、`dateTo`（`YYYY-MM-DD`）、`contentType`（`ALL | TEXT | IMAGE | VIDEO`）、`targetTypes`。**严禁模型直接生成或执行任何 SQL**。
+   - `DISH` / `TEACHER` 通过只读端口 `CampusEntityCatalogPort` 对接 M02 菜品/老师目录；M02 尚未合入对应表前，缺省返回空目录，不影响 `POST` 检索。
+3. **点击跳转约定**：每条结果均携带 `targetType`、`targetId` 与推荐跳转路径 `openPath`（如 `/pages/post/detail?id=12`），供 M05 搜索页直接点击跳转。
+
+---
+
+## 三、接口契约清单
+
+### 3.1 站内自然语言搜索
+- 方法与路径：`POST /api/v1/search/natural` 与 `GET /api/v1/search/natural?q=...`
+- 权限：公开 / 登录用户可选携带 JWT（`ADMIN` 可搜索但不计入热搜，无权越界查看已删动态）
+- 请求示例（`POST`）：
+```json
+{
+  "query": "帮我找一下最近7天操场晚霞的短视频",
+  "targetTypes": ["POST", "DISH", "TEACHER"],
+  "contentType": "ALL",
+  "page": 1,
+  "pageSize": 10
+}
+```
+- 成功响应（`data`）：
+```json
+{
+  "query": "帮我找一下最近7天操场晚霞的短视频",
+  "engineMode": "LLM",
+  "fallbackReason": null,
+  "parsedIntent": {
+    "keyword": "晚霞",
+    "tag": null,
+    "dateFrom": "2026-12-03",
+    "dateTo": "2026-12-09",
+    "contentType": "VIDEO",
+    "targetTypes": ["POST"],
+    "hotTerm": "晚霞",
+    "intentSummary": "按视频类型检索最近7天关键词“晚霞”的公开动态"
+  },
+  "items": [
+    {
+      "targetType": "POST",
+      "targetId": 108,
+      "title": "操场看晚霞十分钟实拍",
+      "excerpt": "傍晚六点半南区操场整片天空都变成橘粉色……",
+      "coverUrl": "/api/v1/media/55/cover",
+      "durationSeconds": 12.5,
+      "tags": ["校园", "摄影"],
+      "matchReason": "正文包含“晚霞”，且含 1 段视频（12.5 秒）",
+      "openPath": "/pages/post/detail?id=108",
+      "author": { "id": 1, "nickname": "测试用户甲" },
+      "createdAt": "2026-12-08T10:30:00Z"
+    }
+  ],
+  "page": 1,
+  "pageSize": 10,
+  "total": 1,
+  "empty": false,
+  "emptyMessage": null
+}
+```
+- **模型失败/超时/额度耗尽回退**：`engineMode` 自动切换为 `"FALLBACK_KEYWORD"`，`fallbackReason` 说明降级原因，并继续调用 M02 公共检索返回真实匹配结果；若无匹配结果，`items` 为空、`empty: true`、`emptyMessage` 给出明确引导提示。
+
+### 3.2 十大热搜榜单
+- 方法与路径：`GET /api/v1/search/hot`
+- 权限：公开
+- 成功响应（`data`）：
+```json
+{
+  "windowDays": 7,
+  "windowStartDate": "2026-12-03",
+  "windowEndDate": "2026-12-09",
+  "generatedAt": "2026-12-09T05:30:00Z",
+  "items": [
+    { "rank": 1, "term": "晚霞", "heatCount": 18, "lastSearchedAt": "2026-12-09T05:21:00Z" }
+  ]
+}
+```
+
+### 3.3 管理员热搜词屏蔽/恢复
+- 方法与路径：`POST /api/v1/admin/search/hot/block`
+- 权限：`ADMIN`（匿名 `401`，普通用户 `403`）
+- 请求示例：`{ "term": "不当热词", "blocked": true, "reason": "广告引流" }`
+
+### 3.4 菜品/老师关联建议（只读不自动写入）
+- 方法与路径：`POST /api/v1/search/entity-suggestions`
+- 权限：登录 `USER`（匿名 `401`，管理员 `403`）
+- 规则：**仅返回候选与理由，绝不修改数据库帖子或关联关系**；必须由用户确认后自行通过发帖/编辑接口提交。
+- 请求示例：`{ "text": "今天在南区二楼吃黄焖鸡米饭太香了，顺便上了张老师的微积分课", "targetTypes": ["DISH", "TEACHER"], "maxSuggestions": 5 }`
+- 成功响应（`data`）：
+```json
+{
+  "engineMode": "LLM",
+  "fallbackReason": null,
+  "autoSaved": false,
+  "suggestions": [
+    {
+      "targetType": "DISH",
+      "entityId": 201,
+      "name": "黄焖鸡米饭",
+      "subTitle": "南区二楼食堂 3 号窗口",
+      "reason": "动态正文直接提及菜品“黄焖鸡米饭”及所在位置“南区二楼”",
+      "confidence": 0.92
+    }
+  ]
+}
+```
+
+### 3.5 视频封面与媒体轻量摘要（列表零完整视频下载）
+- `GET /api/v1/media/{mediaId}/cover`（与 `/thumbnail` 等价）：支持图片和视频。视频优先利用本地 `ffmpeg` 抽取首帧并缓存至 `.derived/thumbs/{id}.jpg`；无 `ffmpeg` 环境时自动渲染标准视频封面卡片缓存为 JPEG，列表无需下载完整 MP4。
+- `GET /api/v1/media/summaries?ids=1,2,3`（最多 50 个 ID，公开访问但严格过滤仅返回 `ACTIVE` 且关联动态/作者有效的媒体）：
+```json
+[
+  {
+    "id": 55,
+    "type": "VIDEO",
+    "url": "/api/v1/media/55/content",
+    "coverUrl": "/api/v1/media/55/cover",
+    "durationSeconds": 12.5,
+    "width": 1920,
+    "height": 1080
+  }
+]
+```
+
+---
+
+## 四、模型配置说明与密钥安全规则
+
+1. 模型密钥仅通过服务端环境变量注入：
+   - `MOMENTS_LLM_API_KEY`（**禁止写入任何小程序代码、前端 `.env`、配置文件默认值或 Git 仓库**）
+   - `MOMENTS_LLM_BASE_URL`（OpenAI 兼容接口地址，默认空，未配置时自动走本地规则回退）
+   - `MOMENTS_LLM_MODEL`（默认 `gpt-4o-mini`）
+   - `MOMENTS_LLM_TIMEOUT_MS`（默认 `3000` ms）
+   - `MOMENTS_LLM_DAILY_GLOBAL_QUOTA` / `MOMENTS_LLM_DAILY_USER_QUOTA`（默认全站 `200` 次/天、单用户 `20` 次/天）
+2. 任何超时、额度耗尽、密钥缺失或第三方 5xx/格式异常都会触发静默降级，保证搜索主链路可用，并在日志中屏蔽敏感密钥。

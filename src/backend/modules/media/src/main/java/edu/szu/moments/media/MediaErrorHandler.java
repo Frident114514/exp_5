@@ -1,5 +1,6 @@
 package edu.szu.moments.media;
 
+import edu.szu.moments.media.search.SiteSearchController;
 import edu.szu.moments.posts.ApiResponse;
 import edu.szu.moments.posts.PostFailure;
 import org.slf4j.Logger;
@@ -17,7 +18,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
-@RestControllerAdvice(basePackageClasses = MediaController.class)
+@RestControllerAdvice(basePackageClasses = {MediaController.class, SiteSearchController.class})
 public class MediaErrorHandler {
     private static final Logger LOG = LoggerFactory.getLogger(MediaErrorHandler.class);
 

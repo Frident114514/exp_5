@@ -1,0 +1,121 @@
+package edu.szu.moments.media.search;
+
+import java.time.Instant;
+import java.util.List;
+
+import edu.szu.moments.posts.PostModels.Author;
+
+public final class SearchModels {
+    private SearchModels() {}
+
+    public enum TargetType {
+        POST, DISH, TEACHER
+    }
+
+    public enum ContentFilterType {
+        ALL, TEXT, IMAGE, VIDEO
+    }
+
+    public record NaturalSearchRequest(
+        String query,
+        List<TargetType> targetTypes,
+        ContentFilterType contentType,
+        Integer page,
+        Integer pageSize
+    ) {}
+
+    public record ParsedSearchIntent(
+        String keyword,
+        String tag,
+        String dateFrom,
+        String dateTo,
+        ContentFilterType contentType,
+        List<TargetType> targetTypes,
+        String hotTerm,
+        String intentSummary
+    ) {}
+
+    public record SearchResultItem(
+        TargetType targetType,
+        long targetId,
+        String title,
+        String excerpt,
+        String coverUrl,
+        Double durationSeconds,
+        List<String> tags,
+        String matchReason,
+        String openPath,
+        Author author,
+        Instant createdAt
+    ) {}
+
+    public record NaturalSearchResponse(
+        String query,
+        String engineMode,
+        String fallbackReason,
+        ParsedSearchIntent parsedIntent,
+        List<SearchResultItem> items,
+        int page,
+        int pageSize,
+        long total,
+        boolean empty,
+        String emptyMessage
+    ) {}
+
+    public record HotSearchItem(
+        int rank,
+        String term,
+        long heatCount,
+        Instant lastSearchedAt
+    ) {}
+
+    public record HotSearchResponse(
+        int windowDays,
+        String windowStartDate,
+        String windowEndDate,
+        Instant generatedAt,
+        List<HotSearchItem> items
+    ) {}
+
+    public record CampusEntityItem(
+        TargetType targetType,
+        long id,
+        String name,
+        String subTitle,
+        List<String> keywords,
+        String coverUrl
+    ) {}
+
+    public record EntitySuggestionRequest(
+        String text,
+        List<TargetType> targetTypes,
+        Integer maxSuggestions
+    ) {}
+
+    public record EntitySuggestionItem(
+        TargetType targetType,
+        long entityId,
+        String name,
+        String subTitle,
+        String reason,
+        double confidence
+    ) {}
+
+    public record EntitySuggestionResponse(
+        String engineMode,
+        String fallbackReason,
+        boolean autoSaved,
+        List<EntitySuggestionItem> suggestions
+    ) {}
+
+    public record BlockHotTermRequest(
+        String term,
+        boolean blocked,
+        String reason
+    ) {}
+
+    public record BlockHotTermResponse(
+        String normalizedTerm,
+        boolean blocked
+    ) {}
+}

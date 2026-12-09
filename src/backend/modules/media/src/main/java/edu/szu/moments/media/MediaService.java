@@ -122,7 +122,7 @@ public class MediaService implements MediaPort {
     public MediaMetaView getPublishedMeta(long mediaId) {
         MediaEntity entity = requirePublishedMedia(mediaId);
         String sha256 = storage.computeSha256(entity.getStorageKey());
-        String thumbUrl = entity.getType() == MediaType.IMAGE ? properties.thumbnailUrl(mediaId) : null;
+        String thumbUrl = properties.coverUrl(mediaId);
         String hlsUrl = entity.getType() == MediaType.VIDEO ? properties.hlsUrl(mediaId) : null;
         VideoProbeInfo videoInfo = videoStreamService.probe(entity);
         return new MediaMetaView(
@@ -136,6 +136,67 @@ public class MediaService implements MediaPort {
             hlsUrl,
             videoInfo
         );
+    }
+
+    /**
+     * 批量读取公开可见媒体的轻量摘要（直接返回封面 URL 与缓存时长/宽高，避免列表页逐条下载完整视频）。
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public List<MediaSummaryView> getPublishedSummaries(List<Long> mediaIds) {
+        if (mediaIds == null || mediaIds.isEmpty()) {
+            return List.of();
+        }
+        List<Long> requested = mediaIds.stream()
+            .filter(id -> id != null && id > 0)
+            .distinct()
+            .limit(50)
+            .toList();
+        if (requested.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, MediaEntity> byId = new HashMap<>();
+        repository.findAllById(requested).forEach(m -> byId.put(m.getId(), m));
+
+        Set<Long> visiblePostIds = new HashSet<>();
+        List<MediaSummaryView> results = new ArrayList<>();
+        for (Long id : requested) {
+            MediaEntity entity = byId.get(id);
+            if (entity == null || entity.getStatus() != MediaStatus.ACTIVE || entity.getPostId() == null) {
+                continue;
+            }
+            if (!visiblePostIds.contains(entity.getPostId())) {
+                try {
+                    postAccess.requireVisible(entity.getPostId());
+                    visiblePostIds.add(entity.getPostId());
+                } catch (RuntimeException ex) {
+                    continue;
+                }
+            }
+            if (!storage.exists(entity.getStorageKey())) {
+                continue;
+            }
+            Double durationSeconds = null;
+            Integer width = null;
+            Integer height = null;
+            if (entity.getType() == MediaType.VIDEO) {
+                VideoProbeInfo probe = videoStreamService.probe(entity);
+                if (probe != null) {
+                    durationSeconds = probe.durationSeconds();
+                    width = probe.width();
+                    height = probe.height();
+                }
+            }
+            results.add(new MediaSummaryView(
+                entity.getId(),
+                entity.getType(),
+                properties.contentUrl(entity.getId()),
+                properties.coverUrl(entity.getId()),
+                durationSeconds,
+                width,
+                height
+            ));
+        }
+        return results;
     }
 
     public String getPublishedHlsPlaylist(long mediaId) {
@@ -245,11 +306,42 @@ public class MediaService implements MediaPort {
                 existing.unbindToPending(now);
             }
         }
+        List<MediaEntity> videosToPrewarm = new ArrayList<>();
         for (int i = 0; i < requested.size(); i++) {
             MediaEntity target = lockedById.get(requested.get(i));
             target.bindToPost(postId, i, now);
+            if (target.getType() == MediaType.VIDEO) {
+                videosToPrewarm.add(target);
+            }
         }
         repository.flush();
+        scheduleVideoMetadataPrewarm(videosToPrewarm);
+    }
+
+    private void scheduleVideoMetadataPrewarm(List<MediaEntity> videos) {
+        if (videos.isEmpty()) {
+            return;
+        }
+        Runnable task = () -> {
+            for (MediaEntity video : videos) {
+                try {
+                    videoStreamService.probe(video);
+                    thumbnailService.prewarmCover(video);
+                } catch (Exception ignored) {
+                    // 封面/元数据预热失败不影响主链路
+                }
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    task.run();
+                }
+            });
+        } else {
+            task.run();
+        }
     }
 
     @Override

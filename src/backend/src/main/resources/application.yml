@@ -57,3 +57,14 @@ moments:
     hls-segment-bytes: ${MOMENTS_MEDIA_HLS_SEGMENT_BYTES:524288}
     hls-segment-seconds: ${MOMENTS_MEDIA_HLS_SEGMENT_SECONDS:4}
     ffmpeg-path: ${MOMENTS_MEDIA_FFMPEG_PATH:ffmpeg}
+  search:
+    llm-enabled: ${MOMENTS_LLM_ENABLED:true}
+    llm-base-url: ${MOMENTS_LLM_BASE_URL:}
+    llm-api-key: ${MOMENTS_LLM_API_KEY:}
+    llm-model: ${MOMENTS_LLM_MODEL:gpt-4o-mini}
+    llm-timeout-ms: ${MOMENTS_LLM_TIMEOUT_MS:3000}
+    llm-daily-global-quota: ${MOMENTS_LLM_DAILY_GLOBAL_QUOTA:200}
+    llm-daily-user-quota: ${MOMENTS_LLM_DAILY_USER_QUOTA:20}
+    hot-window-days: ${MOMENTS_SEARCH_HOT_WINDOW_DAYS:7}
+    hot-top-limit: ${MOMENTS_SEARCH_HOT_TOP_LIMIT:10}
+    hot-max-terms-per-user-per-day: ${MOMENTS_SEARCH_HOT_USER_DAILY_CAP:30}

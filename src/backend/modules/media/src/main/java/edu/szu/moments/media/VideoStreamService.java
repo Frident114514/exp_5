@@ -1,10 +1,15 @@
 package edu.szu.moments.media;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
@@ -43,10 +48,86 @@ public class VideoStreamService {
         if (entity.getType() != MediaType.VIDEO) {
             return null;
         }
+        String mode = ffmpegAvailable ? MODE_FFMPEG : MODE_BYTE_RANGE;
+        Path cachePath = storage.derivedDir("meta").resolve(entity.getId() + ".properties");
+        VideoProbeInfo cached = readCachedProbe(cachePath, mode);
+        if (cached != null) {
+            return cached;
+        }
         Path path = storage.resolveSafePath(entity.getStorageKey());
         ParsedMp4 parsed = Mp4BoxParser.parse(path);
-        String mode = ffmpegAvailable ? MODE_FFMPEG : MODE_BYTE_RANGE;
-        return new VideoProbeInfo(parsed.durationSeconds(), parsed.width(), parsed.height(), parsed.fastStart(), mode);
+        VideoProbeInfo info = new VideoProbeInfo(
+            parsed.durationSeconds(),
+            parsed.width(),
+            parsed.height(),
+            parsed.fastStart(),
+            mode
+        );
+        writeCachedProbe(cachePath, info);
+        return info;
+    }
+
+    private VideoProbeInfo readCachedProbe(Path cachePath, String mode) {
+        if (!Files.isRegularFile(cachePath)) {
+            return null;
+        }
+        Properties props = new Properties();
+        try (InputStream in = Files.newInputStream(cachePath);
+             var reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+            props.load(reader);
+            Double duration = parseNullableDouble(props.getProperty("durationSeconds"));
+            Integer width = parseNullableInt(props.getProperty("width"));
+            Integer height = parseNullableInt(props.getProperty("height"));
+            boolean fastStart = Boolean.parseBoolean(props.getProperty("fastStart", "false"));
+            return new VideoProbeInfo(duration, width, height, fastStart, mode);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private void writeCachedProbe(Path cachePath, VideoProbeInfo info) {
+        try {
+            Files.createDirectories(cachePath.getParent());
+            Properties props = new Properties();
+            if (info.durationSeconds() != null) {
+                props.setProperty("durationSeconds", Double.toString(info.durationSeconds()));
+            }
+            if (info.width() != null) {
+                props.setProperty("width", Integer.toString(info.width()));
+            }
+            if (info.height() != null) {
+                props.setProperty("height", Integer.toString(info.height()));
+            }
+            props.setProperty("fastStart", Boolean.toString(info.fastStart()));
+            try (OutputStream out = Files.newOutputStream(cachePath);
+                 var writer = new OutputStreamWriter(out, StandardCharsets.UTF_8)) {
+                props.store(writer, null);
+            }
+        } catch (IOException ignored) {
+            // Cache miss fallback is harmless
+        }
+    }
+
+    private static Double parseNullableDouble(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return Double.parseDouble(raw.trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private static Integer parseNullableInt(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     public String getOrBuildPlaylist(MediaEntity entity) {
@@ -163,7 +244,7 @@ public class VideoStreamService {
         }
     }
 
-    private static boolean probeFfmpeg(String ffmpegPath) {
+    static boolean probeFfmpeg(String ffmpegPath) {
         if (ffmpegPath == null || ffmpegPath.isBlank()) {
             return false;
         }
