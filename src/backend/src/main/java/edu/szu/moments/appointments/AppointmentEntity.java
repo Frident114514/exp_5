@@ -139,6 +139,11 @@ public class AppointmentEntity {
         touch(now);
     }
 
+    /** CLOSED / RESOLVED 为终态，不可重开。 */
+    public boolean isTerminal() {
+        return businessStatus == BusinessStatus.CLOSED || businessStatus == BusinessStatus.RESOLVED;
+    }
+
     public void setManualBusinessStatus(BusinessStatus status, Instant now) {
         this.businessStatus = status;
         touch(now);
@@ -151,7 +156,10 @@ public class AppointmentEntity {
             visibilityStatus = now.isBefore(publishAt) ? VisibilityStatus.SCHEDULED : VisibilityStatus.PUBLIC;
         }
         if (businessStatus != BusinessStatus.CLOSED && businessStatus != BusinessStatus.RESOLVED) {
-            if (!now.isBefore(deadline)) businessStatus = BusinessStatus.DEADLINE_PASSED;
+            if (kind == Kind.LOST_FOUND) {
+                // 失物不使用 FULL / DEADLINE_PASSED；只在作者操作时进入 RESOLVED / CLOSED。
+                businessStatus = BusinessStatus.OPEN;
+            } else if (!now.isBefore(deadline)) businessStatus = BusinessStatus.DEADLINE_PASSED;
             else if (remainingCount <= 0) businessStatus = BusinessStatus.FULL;
             else businessStatus = BusinessStatus.OPEN;
         }

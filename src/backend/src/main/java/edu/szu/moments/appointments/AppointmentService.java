@@ -31,6 +31,13 @@ public class AppointmentService {
     private final AppointmentLockRegistry locks;
     private final Clock clock;
     private final boolean pendingHoldsSlot;
+    /** M07 互助模块提供；独立装配时为 null，到位人数按 0 计算。 */
+    private ArrivalRegistry arrivals;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setArrivalRegistry(ArrivalRegistry arrivals) {
+        this.arrivals = arrivals;
+    }
 
     public AppointmentService(AppointmentRepository appointments,
                               RegistrationRepository registrations,
@@ -57,6 +64,11 @@ public class AppointmentService {
         validateCreate(request);
         PostState post = postAccess.requireVisible(request.postId());
         if (post.authorId() != actor.id()) throw forbidden("只能为本人动态创建预约");
+        var snapshot = postAccess.snapshot(request.postId());
+        if (snapshot.kind() != edu.szu.moments.posts.PostEntity.Kind.NORMAL
+                && !snapshot.kind().name().equals(request.kind().name())) {
+            throw conflict("动态分类与预约类型不一致");
+        }
         if (appointments.existsByPostId(request.postId())) throw conflict("该动态已创建预约");
         Instant now = clock.instant();
         Conditions conditions = normalizeConditions(request.allowedAccounts(), request.allowedUserIds(), request.conditionNote());
@@ -75,7 +87,9 @@ public class AppointmentService {
         Instant now = clock.instant();
         Page<AppointmentEntity> result = appointments.findPublic(now, page(page, pageSize));
         result.forEach(a -> a.refreshStatus(now));
-        return new PageData<>(result.getContent().stream().map(this::view).toList(),
+        Map<Long, Integer> arrived = arrivedCounts(result.getContent());
+        return new PageData<>(result.getContent().stream()
+            .map(a -> view(a, arrived.getOrDefault(a.getId(), 0))).toList(),
             result.getNumber() + 1, result.getSize(), result.getTotalElements());
     }
 
@@ -83,7 +97,9 @@ public class AppointmentService {
     public PageData<AppointmentView> listMine(int page, int pageSize) {
         Actor actor = actors.requireUser();
         Page<AppointmentEntity> result = appointments.findMine(actor.id(), page(page, pageSize));
-        return new PageData<>(result.getContent().stream().map(this::view).toList(),
+        Map<Long, Integer> arrived = arrivedCounts(result.getContent());
+        return new PageData<>(result.getContent().stream()
+            .map(a -> view(a, arrived.getOrDefault(a.getId(), 0))).toList(),
             result.getNumber() + 1, result.getSize(), result.getTotalElements());
     }
 
@@ -154,6 +170,9 @@ public class AppointmentService {
                     || request.status() == BusinessStatus.FULL
                     || request.status() == BusinessStatus.DEADLINE_PASSED) {
                 throw validation("业务状态只能设置为 OPEN、CLOSED 或 RESOLVED");
+            }
+            if (appointment.isTerminal()) {
+                throw conflict("已关闭或已解决的预约为终态，不能重新打开");
             }
             Instant now = clock.instant();
             appointment.setManualBusinessStatus(request.status(), now);
@@ -352,6 +371,55 @@ public class AppointmentService {
             result.getNumber() + 1, result.getSize(), result.getTotalElements());
     }
 
+    /** 作者把已通过的报名者标记为已到位；重复标记幂等，不重复写记录。 */
+    @Transactional
+    public AttendanceView markArrived(long appointmentId, AttendanceMarkRequest request) {
+        ReentrantLock lock = locks.lock(appointmentId);
+        lock.lock();
+        try {
+            AppointmentEntity appointment = lockAppointment(appointmentId);
+            Actor actor = actors.requireUser();
+            requireOwner(actor, appointment);
+            postAccess.requireVisible(appointment.getPostId());
+            if (appointment.getKind() != Kind.HELP_WANTED) throw validation("只有缺人预约可以标记已到位");
+            if (request == null || request.userId() == null || request.userId() < 1) {
+                throw validation("报名用户 ID 必须大于 0");
+            }
+            if (appointment.isTerminal()) throw conflict("预约已关闭或已解决，不能标记到位");
+            long userId = request.userId();
+            RegistrationEntity registration = registrations
+                .findByAppointmentIdAndApplicantId(appointmentId, userId)
+                .orElseThrow(() -> notFound("该用户没有报名记录"));
+            if (registration.getStatus() != RegistrationStatus.APPROVED) {
+                throw conflict("只能标记审核通过的报名者");
+            }
+            ArrivalRegistry registry = arrivals;
+            if (registry == null) {
+                throw new ApiFailure(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", "到位服务暂不可用");
+            }
+            return registry.mark(appointmentId, appointment.getPostId(), userId, actor.id(), clock.instant()).view();
+        } finally {
+            locks.unlock(appointmentId, lock);
+        }
+    }
+
+    /** 作者或管理员查看到位记录；管理员只读。 */
+    @Transactional(readOnly = true)
+    public PageData<AttendanceView> listAttendance(long appointmentId, int page, int pageSize) {
+        Actor actor = actors.optionalUser();
+        if (actor == null) throw new ApiFailure(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "请登录后查看");
+        AppointmentEntity appointment = find(appointmentId);
+        if (actor.role() != Role.ADMIN && actor.id() != appointment.getAuthorId()) {
+            throw forbidden("只能查看本人预约的到位记录");
+        }
+        ArrivalRegistry registry = arrivals;
+        if (registry == null) {
+            throw new ApiFailure(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", "到位服务暂不可用");
+        }
+        page(page, pageSize); // 复用分页校验：页码从 1 开始，每页 1–50 条
+        return registry.list(appointmentId, page, pageSize);
+    }
+
     private AppointmentEntity find(long id) {
         return appointments.findById(id).orElseThrow(() -> notFound("预约不存在"));
     }
@@ -413,9 +481,31 @@ public class AppointmentService {
     }
 
     private AppointmentView view(AppointmentEntity a) {
+        return view(a, arrivals == null ? 0 : arrivals.arrivedCount(a.getId()));
+    }
+
+    private AppointmentView view(AppointmentEntity a, int arrivedCount) {
+        int registrationGap = Math.max(0, a.getCapacity() - a.getApprovedCount());
+        int arrivalGap = Math.max(0, a.getCapacity() - arrivedCount);
         return new AppointmentView(a.getId(), a.getPostId(), a.getAuthorId(), a.getKind(), a.getPublishAt(),
             a.getDeadline(), a.getCapacity(), a.getApprovedCount(), a.getPendingCount(), a.getRemainingCount(),
-            a.getVisibilityStatus(), a.getBusinessStatus(), a.conditions(), a.getCreatedAt(), a.getUpdatedAt());
+            a.getVisibilityStatus(), a.getBusinessStatus(), a.conditions(), a.getCreatedAt(), a.getUpdatedAt(),
+            arrivedCount, registrationGap, arrivalGap, gapStatus(a, arrivedCount));
+    }
+
+    private Map<Long, Integer> arrivedCounts(List<AppointmentEntity> rows) {
+        if (arrivals == null || rows.isEmpty()) return Map.of();
+        return arrivals.arrivedCounts(rows.stream().map(AppointmentEntity::getId).toList());
+    }
+
+    /** 缺口状态以到位为准：COMPLETE（全到位）→ FILLED（报名满未全到）→ OPEN（还缺报名）。 */
+    private GapStatus gapStatus(AppointmentEntity a, int arrived) {
+        if (a.getBusinessStatus() == BusinessStatus.RESOLVED) return GapStatus.RESOLVED;
+        if (a.getBusinessStatus() == BusinessStatus.CLOSED
+                || a.getBusinessStatus() == BusinessStatus.DEADLINE_PASSED) return GapStatus.CLOSED;
+        if (arrived >= a.getCapacity()) return GapStatus.COMPLETE;
+        if (a.getApprovedCount() >= a.getCapacity()) return GapStatus.FILLED;
+        return GapStatus.OPEN;
     }
 
     private RegistrationView registrationView(RegistrationEntity r) {

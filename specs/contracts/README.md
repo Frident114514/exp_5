@@ -17,6 +17,7 @@
 | [media-module.md](media-module.md) | M03 已实现媒体上传、Range 读取、存储键、清理规则及 `MediaPort` 端口适配约定 |
 | [m03-search-hot.md](m03-search-hot.md) | M03 第三周自然语言搜索、热搜规则（交侯坚楷确认）、菜品/老师建议及视频封面摘要契约 |
 | [appointments-module.md](appointments-module.md) | 预约/报名、审核、取消、条件与库存流水候选约定；四项规则待确认 |
+| [mutual-aid-module.md](mutual-aid-module.md) | M07 第三周校园互助：求助状态、缺人缺口与已到位、失物状态机、`kind`/`aidStatus` 筛选与管理查询 |
 
 M02 的独立实现与模块测试已完成，真实认证、媒体、评分及前端联调待完成。各模块约定的确认和验收状态见 [总任务表](../tasks.md)，文档存在不代表已联调。
 

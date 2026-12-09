@@ -15,6 +15,8 @@ public final class AppointmentModels {
         PENDING_HOLD, REVIEW_APPROVE, REVIEW_REJECT, CANCEL_PENDING, CANCEL_APPROVED, MANUAL_ADJUSTMENT
     }
     public enum Role { USER, ADMIN }
+    /** 缺人缺口状态；以“已到位”为准，同时给出报名缺口与到位缺口。 */
+    public enum GapStatus { OPEN, FILLED, COMPLETE, CLOSED, RESOLVED }
 
     public record Actor(long id, String account, Role role) {}
     public record ApplicantProfile(long id, String account, String nickname, Role role, String status) {}
@@ -63,7 +65,11 @@ public final class AppointmentModels {
         BusinessStatus businessStatus,
         Conditions conditions,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        int arrivedCount,
+        int registrationGap,
+        int arrivalGap,
+        GapStatus gapStatus
     ) {}
 
     public record RegistrationView(
@@ -77,6 +83,11 @@ public final class AppointmentModels {
         Instant cancelledAt,
         Instant updatedAt
     ) {}
+
+    /** 已到位登记请求；userId 必须已有 APPROVED 报名。 */
+    public record AttendanceMarkRequest(Long userId) {}
+
+    public record AttendanceView(long appointmentId, long userId, long markedBy, Instant createdAt) {}
 
     public record InventoryAdjustmentView(
         long id,

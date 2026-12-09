@@ -24,9 +24,11 @@ public final class PostModels {
     }
     public record PostView(long id, Author author, String text, List<MediaView> media,
                            List<String> tags, Instant createdAt, Instant updatedAt,
-                           RatingSummary rating) {}
+                           RatingSummary rating,
+                           PostEntity.Kind kind, PostEntity.AidStatus aidStatus) {}
     public record PageView<T>(List<T> items, int page, int pageSize, long total) {}
     public record PostState(long id, long authorId) {}
+    /** 供 M07 互助模块读取分类与求助状态；不改变 PostState 的既有调用方。 */
+    public record PostSnapshot(long id, long authorId, PostEntity.Kind kind, PostEntity.AidStatus aidStatus) {}
     public record TagAssignment(long postId, String name) {}
 }
-

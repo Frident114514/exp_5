@@ -25,6 +25,13 @@ public class PostService {
     private final AdminAuditPort audit;
     private final Clock clock;
     private final org.springframework.context.ApplicationEventPublisher events;
+    /** M07 互助模块提供；M02 独立工程没有该 bean，只有创建互助动态时才需要。 */
+    private PostMutualAidPort mutualAid;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setMutualAidPort(PostMutualAidPort mutualAid) {
+        this.mutualAid = mutualAid;
+    }
 
     public PostService(PostRepository posts, TagRepository tags, AuthorRepository authors,
                        PostAccess access, IdentityPort identity, MediaPort media,
@@ -49,10 +56,18 @@ public class PostService {
         identity.lockActiveActor(actor);
         verifyMedia(actor.id(), null, change.text(), change.mediaIds());
         var now = clock.instant();
-        PostEntity post = new PostEntity(actor.id(), change.text(), now);
+        PostEntity.Kind kind = change.kind() == null ? PostEntity.Kind.NORMAL : change.kind();
+        PostEntity post = new PostEntity(actor.id(), change.text(), kind, now);
         post.edit(change.text(), resolveTags(change.tags()), now);
         posts.saveAndFlush(post);
         media.replaceBindings(actor.id(), post.getId(), change.mediaIds(), now);
+        if (kind != PostEntity.Kind.NORMAL) {
+            // 与发帖同事务补建互助业务记录，避免“动态已发布但业务记录缺失”。
+            if (mutualAid == null) {
+                throw PostFailure.dependency();
+            }
+            mutualAid.attach(post.getId(), actor.id(), kind, now);
+        }
         events.publishEvent(new UserActivity(actor.id()));
         return new CreatedPost(post.getId());
     }
@@ -222,7 +237,8 @@ public class PostService {
             return new PostView(post.getId(), author, post.getText(),
                 List.copyOf(mediaMap.get(post.getId())),
                 List.copyOf(tagMap.getOrDefault(post.getId(), List.of())),
-                post.getCreatedAt(), post.getUpdatedAt(), ratingMap.get(post.getId()));
+                post.getCreatedAt(), post.getUpdatedAt(), ratingMap.get(post.getId()),
+                post.getKind(), post.getAidStatus());
         }).toList();
     }
 }

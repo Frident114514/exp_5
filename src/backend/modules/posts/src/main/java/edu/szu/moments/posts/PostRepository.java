@@ -23,5 +23,11 @@ public interface PostRepository extends JpaRepository<PostEntity, Long>, JpaSpec
 
     @Query("select new edu.szu.moments.posts.PostModels$TagAssignment(p.id, t.name) from MomentPost p join p.tags t where p.id in :ids order by t.name")
     List<PostModels.TagAssignment> findTagAssignments(@Param("ids") Collection<Long> ids);
+
+    /** M07 求助状态镜像写入；只改 aid_status 与 updated_at，不动正文和媒体。 */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
+    @Query("update MomentPost p set p.aidStatus = :status, p.updatedAt = :now where p.id = :id")
+    int updateAidStatus(@Param("id") long id, @Param("status") PostEntity.AidStatus status,
+                        @Param("now") java.time.Instant now);
 }
 

@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: edu.szu.moments.appointments.AppointmentPersistenceIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.277 s -- in edu.szu.moments.appointments.AppointmentPersistenceIntegrationTest

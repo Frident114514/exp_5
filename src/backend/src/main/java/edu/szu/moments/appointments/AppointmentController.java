@@ -76,6 +76,19 @@ public class AppointmentController {
         return ApiResponse.ok(service.cancel(id, registrationId));
     }
 
+    @PostMapping("/{id}/attendance")
+    public ApiResponse<AttendanceView> markArrived(@PathVariable long id,
+                                                   @RequestBody AttendanceMarkRequest request) {
+        return ApiResponse.ok(service.markArrived(id, request));
+    }
+
+    @GetMapping("/{id}/attendance")
+    public ApiResponse<PageData<AttendanceView>> attendance(@PathVariable long id,
+                                                            @RequestParam(defaultValue = "1") int page,
+                                                            @RequestParam(defaultValue = "10") int pageSize) {
+        return ApiResponse.ok(service.listAttendance(id, page, pageSize));
+    }
+
     @PostMapping("/{id}/inventory-adjustments")
     public ApiResponse<AppointmentView> adjustInventory(@PathVariable long id,
                                                          @RequestBody InventoryAdjustmentRequest request) {

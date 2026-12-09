@@ -29,7 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
 })
 @Import({AppointmentConfiguration.class, AppointmentService.class, AppointmentLockRegistry.class})
 class AppointmentPersistenceIntegrationTest {
-    private static final Instant NOW = Instant.parse("2026-12-07T03:00:00Z");
+    // 该测试装配真实系统时钟（AppointmentConfiguration.appointmentClock），
+    // 因此基准时间必须跟随当前时间；固定日期会在截止判断处变成过去时间而误报“预约已截止”。
+    private static final Instant NOW = Instant.now();
 
     @Autowired AppointmentService service;
     @Autowired AppointmentRepository appointments;

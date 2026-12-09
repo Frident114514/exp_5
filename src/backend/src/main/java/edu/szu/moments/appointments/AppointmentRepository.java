@@ -10,6 +10,10 @@ import org.springframework.data.repository.query.Param;
 public interface AppointmentRepository extends JpaRepository<AppointmentEntity, Long> {
     boolean existsByPostId(long postId);
 
+    java.util.Optional<AppointmentEntity> findByPostId(long postId);
+
+    java.util.List<AppointmentEntity> findByPostIdIn(java.util.Collection<Long> postIds);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from AppointmentEntity a where a.id = :id")
     Optional<AppointmentEntity> lockById(@Param("id") long id);

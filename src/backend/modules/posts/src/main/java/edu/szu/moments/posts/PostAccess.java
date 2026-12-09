@@ -29,6 +29,21 @@ public class PostAccess {
         return new PostState(post.getId(), post.getAuthorId());
     }
 
+    /** 供 M07 读取分类与求助状态；不改变 requireVisible 的既有语义。 */
+    @Transactional(readOnly = true)
+    public PostModels.PostSnapshot snapshot(long id) {
+        PostEntity post = visibleEntity(id);
+        return new PostModels.PostSnapshot(post.getId(), post.getAuthorId(), post.getKind(), post.getAidStatus());
+    }
+
+    /** 仅供互助模块复用：调用方必须已持有同一事务，并自行完成作者校验。 */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void setAidStatus(long id, PostEntity.AidStatus status, java.time.Instant now) {
+        if (posts.updateAidStatus(id, status, now) != 1) {
+            throw PostFailure.missing();
+        }
+    }
+
     PostEntity visibleEntity(long id) {
         return check(posts.findById(id).orElseThrow(PostFailure::missing));
     }
