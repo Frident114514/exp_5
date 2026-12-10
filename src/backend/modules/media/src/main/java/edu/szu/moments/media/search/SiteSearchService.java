@@ -13,6 +13,7 @@ import edu.szu.moments.posts.PostFilter;
 import edu.szu.moments.posts.PostModels.*;
 import edu.szu.moments.posts.PostService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * M03 站内自然语言搜索、实体关联建议与十大热搜服务：
@@ -159,18 +160,27 @@ public class SiteSearchService {
         return new EntitySuggestionResponse(MODE_FALLBACK, llmOutcome.fallbackReason(), false, ruleMatches);
     }
 
+    @Transactional
     public BlockHotTermResponse setHotTermBlocked(BlockHotTermRequest request) {
         Actor actor = requireRole(Role.ADMIN);
         identity.lockActiveActor(actor);
         if (request == null || request.term() == null || request.term().isBlank()) {
             throw MediaFailure.invalidFile("热搜词不能为空");
         }
+        String cleanReason = request.reason() == null ? "" : request.reason().trim();
         try {
-            String normalized = hotSearchStore.setBlocked(request.term(), request.blocked(), actor.id(), request.reason());
-            return new BlockHotTermResponse(normalized, request.blocked());
+            String normalized = hotSearchStore.setBlocked(request.term(), request.blocked(), actor.id(), cleanReason);
+            return new BlockHotTermResponse(normalized, request.blocked(), cleanReason);
         } catch (IllegalArgumentException ex) {
             throw MediaFailure.invalidFile(ex.getMessage());
         }
+    }
+
+    @Transactional
+    public BlockedHotTermsResponse listBlockedHotTerms() {
+        Actor actor = requireRole(Role.ADMIN);
+        identity.lockActiveActor(actor);
+        return new BlockedHotTermsResponse(hotSearchStore.listBlockedTerms());
     }
 
     private PostSearchBundle searchPostsViaM02(ParsedSearchIntent intent, int page, int pageSize) {

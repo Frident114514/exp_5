@@ -43,6 +43,11 @@ public class SiteSearchController {
         return ApiResponse.ok(searchService.suggestEntities(request));
     }
 
+    @GetMapping("/admin/search/hot/blocked")
+    public ApiResponse<BlockedHotTermsResponse> listBlockedHotTerms() {
+        return ApiResponse.ok(searchService.listBlockedHotTerms());
+    }
+
     @PostMapping("/admin/search/hot/block")
     public ApiResponse<BlockHotTermResponse> blockHotTerm(
             @RequestBody(required = false) BlockHotTermRequest request) {

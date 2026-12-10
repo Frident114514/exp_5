@@ -418,8 +418,12 @@ class SearchAndHotIntegrationTest {
             .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(hotBody).doesNotContain("违禁词").doesNotContain("帮我找一下");
 
-        // 4. 管理员屏蔽"操场夜跑"（普通用户调用 403），屏蔽后立即从热搜隐藏
+        // 4. 管理员查询/屏蔽/恢复已屏蔽热搜词（匿名 401，普通用户调用 403），屏蔽后立即从热搜隐藏并可在已屏蔽列表查看原因
+        collaborators.logout();
+        mvc.perform(get("/api/v1/admin/search/hot/blocked")).andExpect(status().isUnauthorized());
+
         collaborators.as(1, Role.USER);
+        mvc.perform(get("/api/v1/admin/search/hot/blocked")).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/admin/search/hot/block")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"term\":\"操场夜跑\",\"blocked\":true}"))
@@ -430,11 +434,36 @@ class SearchAndHotIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"term\":\"操场夜跑\",\"blocked\":true,\"reason\":\"测试屏蔽\"}"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.blocked").value(true));
+            .andExpect(jsonPath("$.data.blocked").value(true))
+            .andExpect(jsonPath("$.data.reason").value("测试屏蔽"));
+
+        mvc.perform(get("/api/v1/admin/search/hot/blocked"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(1))
+            .andExpect(jsonPath("$.data.items[0].term").value("操场夜跑"))
+            .andExpect(jsonPath("$.data.items[0].normalizedTerm").value("操场夜跑"))
+            .andExpect(jsonPath("$.data.items[0].reason").value("测试屏蔽"))
+            .andExpect(jsonPath("$.data.items[0].blockedBy").value(9))
+            .andExpect(jsonPath("$.data.items[0].createdAt").isNotEmpty());
 
         mvc.perform(get("/api/v1/search/hot"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.items.length()").value(1));
+
+        // 管理员通过一键恢复解除屏蔽后，列表清空且热搜重新恢复展示
+        mvc.perform(post("/api/v1/admin/search/hot/block")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"term\":\"操场夜跑\",\"blocked\":false}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.blocked").value(false));
+
+        mvc.perform(get("/api/v1/admin/search/hot/blocked"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(0));
+
+        mvc.perform(get("/api/v1/search/hot"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(2));
 
         // 5. 推进时钟超过 7 天窗口（+8天），"晚霞"过期不再出现在近7天热搜
         clock.advance(Duration.ofDays(8));

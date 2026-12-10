@@ -111,10 +111,28 @@
 }
 ```
 
-### 3.3 管理员热搜词屏蔽/恢复
-- 方法与路径：`POST /api/v1/admin/search/hot/block`
-- 权限：`ADMIN`（匿名 `401`，普通用户 `403`）
-- 请求示例：`{ "term": "不当热词", "blocked": true, "reason": "广告引流" }`
+### 3.3 管理员热搜词屏蔽、恢复与已屏蔽列表查询
+- **屏蔽/恢复**：`POST /api/v1/admin/search/hot/block`
+  - 权限：`ADMIN`（匿名 `401`，普通用户 `403`）
+  - 请求示例：`{ "term": "不当热词", "blocked": true, "reason": "广告引流" }`
+  - 成功响应（`data`）：`{ "normalizedTerm": "不当热词", "blocked": true, "reason": "广告引流" }`
+- **已屏蔽词列表查询**：`GET /api/v1/admin/search/hot/blocked`
+  - 权限：`ADMIN`（匿名 `401`，普通用户 `403`）
+  - 说明：按屏蔽时间倒序返回全部已屏蔽词条及屏蔽原因，供 M08 管理后台展示与一键恢复。
+  - 成功响应（`data`）：
+```json
+{
+  "items": [
+    {
+      "term": "不当热词",
+      "normalizedTerm": "不当热词",
+      "reason": "广告引流",
+      "blockedBy": 9,
+      "createdAt": "2026-12-10T03:20:00Z"
+    }
+  ]
+}
+```
 
 ### 3.4 菜品/老师关联建议（只读不自动写入）
 - 方法与路径：`POST /api/v1/search/entity-suggestions`

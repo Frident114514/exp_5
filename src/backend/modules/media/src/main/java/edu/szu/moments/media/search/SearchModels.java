@@ -116,6 +116,19 @@ public final class SearchModels {
 
     public record BlockHotTermResponse(
         String normalizedTerm,
-        boolean blocked
+        boolean blocked,
+        String reason
+    ) {}
+
+    public record BlockedHotTermItem(
+        String term,
+        String normalizedTerm,
+        String reason,
+        long blockedBy,
+        Instant createdAt
+    ) {}
+
+    public record BlockedHotTermsResponse(
+        List<BlockedHotTermItem> items
     ) {}
 }

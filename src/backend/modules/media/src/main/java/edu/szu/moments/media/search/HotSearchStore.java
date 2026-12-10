@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.szu.moments.media.MediaStorage;
+import edu.szu.moments.media.search.SearchModels.BlockedHotTermItem;
 import edu.szu.moments.media.search.SearchModels.HotSearchItem;
 import edu.szu.moments.media.search.SearchModels.HotSearchResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -134,6 +135,7 @@ public class HotSearchStore {
         if (normalized == null) {
             throw new IllegalArgumentException("热搜屏蔽词长度须在 2–20 个有效字符之间");
         }
+        String cleanReason = reason == null ? "" : reason.trim();
         Instant now = clock.instant();
         if (isDbTablesReady()) {
             if (blocked) {
@@ -141,7 +143,7 @@ public class HotSearchStore {
                 jdbc.update(
                     "INSERT INTO search_hot_blocked_terms(normalized_term, reason, blocked_by, created_at) VALUES (?, ?, ?, ?)",
                     normalized,
-                    reason == null ? "" : reason.trim(),
+                    cleanReason,
                     adminId,
                     Timestamp.from(now)
                 );
@@ -153,12 +155,56 @@ public class HotSearchStore {
         synchronized (fileLock) {
             FileSnapshot snap = loadSnapshot();
             if (blocked) {
-                snap.blockedTerms.add(normalized);
+                snap.blockedEntries.put(
+                    normalized,
+                    new FileBlockedEntry(normalized, cleanReason, adminId, now.toEpochMilli())
+                );
             } else {
-                snap.blockedTerms.remove(normalized);
+                snap.blockedEntries.remove(normalized);
             }
             saveSnapshot(snap);
             return normalized;
+        }
+    }
+
+    public List<BlockedHotTermItem> listBlockedTerms() {
+        if (isDbTablesReady()) {
+            return jdbc.query(
+                """
+                SELECT normalized_term, reason, blocked_by, created_at
+                FROM search_hot_blocked_terms
+                ORDER BY created_at DESC, normalized_term ASC
+                """,
+                (rs, rowNum) -> {
+                    String term = rs.getString("normalized_term");
+                    String reason = rs.getString("reason");
+                    long blockedBy = rs.getLong("blocked_by");
+                    Timestamp ts = rs.getTimestamp("created_at");
+                    Instant createdAt = ts != null ? ts.toInstant() : Instant.EPOCH;
+                    return new BlockedHotTermItem(
+                        term,
+                        term,
+                        reason == null ? "" : reason,
+                        blockedBy,
+                        createdAt
+                    );
+                }
+            );
+        }
+        synchronized (fileLock) {
+            FileSnapshot snap = loadSnapshot();
+            return snap.blockedEntries.values().stream()
+                .sorted(Comparator
+                    .comparingLong(FileBlockedEntry::createdAtEpochMilli).reversed()
+                    .thenComparing(FileBlockedEntry::normalizedTerm))
+                .map(entry -> new BlockedHotTermItem(
+                    entry.normalizedTerm(),
+                    entry.normalizedTerm(),
+                    entry.reason(),
+                    entry.blockedBy(),
+                    Instant.ofEpochMilli(entry.createdAtEpochMilli())
+                ))
+                .toList();
         }
     }
 
@@ -230,7 +276,7 @@ public class HotSearchStore {
     private boolean recordInFile(LocalDate statDate, long userId, String normalized, String display, Instant now) {
         synchronized (fileLock) {
             FileSnapshot snap = loadSnapshot();
-            if (snap.blockedTerms.contains(normalized)) {
+            if (snap.blockedEntries.containsKey(normalized)) {
                 return false;
             }
             String day = statDate.toString();
@@ -253,7 +299,7 @@ public class HotSearchStore {
             FileSnapshot snap = loadSnapshot();
             Map<String, List<FileRecord>> grouped = new HashMap<>();
             for (FileRecord rec : snap.records) {
-                if (snap.blockedTerms.contains(rec.normalizedTerm)) {
+                if (snap.blockedEntries.containsKey(rec.normalizedTerm)) {
                     continue;
                 }
                 LocalDate d = LocalDate.parse(rec.statDate);
@@ -290,8 +336,22 @@ public class HotSearchStore {
         }
         try {
             JsonNode root = json.readTree(Files.readString(file, StandardCharsets.UTF_8));
+            for (JsonNode b : root.path("blockedEntries")) {
+                String term = b.path("normalizedTerm").asText("");
+                if (!term.isBlank()) {
+                    snap.blockedEntries.put(term, new FileBlockedEntry(
+                        term,
+                        b.path("reason").asText(""),
+                        b.path("blockedBy").asLong(0L),
+                        b.path("createdAtEpochMilli").asLong(0L)
+                    ));
+                }
+            }
             for (JsonNode b : root.path("blockedTerms")) {
-                snap.blockedTerms.add(b.asText());
+                String term = b.asText("");
+                if (!term.isBlank()) {
+                    snap.blockedEntries.putIfAbsent(term, new FileBlockedEntry(term, "", 0L, 0L));
+                }
             }
             for (JsonNode r : root.path("records")) {
                 snap.records.add(new FileRecord(
@@ -313,7 +373,8 @@ public class HotSearchStore {
             Files.createDirectories(file.getParent());
             Path tmp = file.resolveSibling("hot-search.json.tmp");
             Map<String, Object> payload = Map.of(
-                "blockedTerms", snap.blockedTerms,
+                "blockedTerms", snap.blockedEntries.keySet(),
+                "blockedEntries", snap.blockedEntries.values(),
                 "records", snap.records
             );
             Files.writeString(tmp, json.writeValueAsString(payload), StandardCharsets.UTF_8);
@@ -370,9 +431,16 @@ public class HotSearchStore {
     private record AggregatedTerm(String term, String displayTerm, long heatCount, Instant lastSearchedAt) {}
 
     private static final class FileSnapshot {
-        final Set<String> blockedTerms = new TreeSet<>();
+        final Map<String, FileBlockedEntry> blockedEntries = new TreeMap<>();
         final List<FileRecord> records = new ArrayList<>();
     }
+
+    private record FileBlockedEntry(
+        String normalizedTerm,
+        String reason,
+        long blockedBy,
+        long createdAtEpochMilli
+    ) {}
 
     private record FileRecord(
         String statDate,
