@@ -1,0 +1,184 @@
+package edu.szu.moments.posts;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = {"moments.search.llm-enabled=false", "moments.auth.requests-per-second=1000", "moments.auth.burst=1000"})
+class WeekThreeFeedIntegrationTest {
+    @Autowired TestRestTemplate http;
+    @Autowired JdbcTemplate db;
+
+    record User(long id, String token) {}
+
+    @Test
+    void latestAndHotUseStableDatabasePagesAndFilterBeforeCounting() {
+        var first = user();
+        var reader = user();
+        String tag = tag();
+        long hot = post(first, tag, "NORMAL");
+        long latest = post(reader, tag, "NORMAL");
+        db.update("INSERT INTO ratings(post_id,user_id,score,created_at,updated_at) VALUES (?,?,5,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",
+            hot, reader.id());
+        db.update("UPDATE posts SET created_at='2026-12-05 05:00:00' WHERE id IN (?,?)", hot, latest);
+        String query = "/posts?tag=" + tag + "&kind=NORMAL&from=2026-12-05&to=2026-12-05&pageSize=1";
+        assertThat(ids(get(query + "&sort=LATEST", null, 200))).containsExactly(latest);
+        var hotPage = get(query + "&sort=HOT", null, 200);
+        assertThat(ids(hotPage)).containsExactly(hot);
+        assertThat(hotPage.path("total").asLong()).isEqualTo(2);
+        assertThat(ids(get(query + "&sort=HOT&page=2", null, 200))).containsExactly(latest);
+        get(query + "&sort=UNKNOWN", null, 400);
+    }
+
+    @Test
+    void recommendationUsesInterestAndOwnTagsThenDiversifiesAndFriendRemovalIsImmediate() {
+        var viewer = user();
+        var friend = user();
+        var other = user();
+        String tag = tag();
+        db.update("INSERT INTO user_interests(user_id,interest_id) VALUES (?,9)", viewer.id());
+        publish(viewer, "NORMAL", tag(), "自定义动手标签");
+        long friendPost = publish(friend, "NORMAL", tag, "摄影");
+        long secondFriend = publish(friend, "NORMAL", tag, "摄影");
+        long recentMatch = publish(other, "NORMAL", tag, "自定义动手标签");
+        long fallback = post(other, tag, "NORMAL");
+        long low = Math.min(viewer.id(), friend.id()), high = Math.max(viewer.id(), friend.id());
+        db.update("INSERT INTO friendships(user_low,user_high,created_at) VALUES (?,?,UTC_TIMESTAMP(6))", low, high);
+        String query = "/posts?tag=" + tag;
+        assertThat(ids(get(query + "&sort=RECOMMENDED", viewer.token(), 200)))
+            .containsExactly(secondFriend, recentMatch, friendPost, fallback);
+        assertThat(ids(get(query + "&friendsOnly=true&pageSize=1&page=2", viewer.token(), 200))).containsExactly(friendPost);
+        get(query + "&friendsOnly=true", null, 401);
+        db.update("DELETE FROM friendships WHERE user_low=? AND user_high=?", low, high);
+        var empty = get(query + "&friendsOnly=true", viewer.token(), 200);
+        assertThat(empty.path("total").asLong()).isZero();
+        assertThat(ids(empty)).isEmpty();
+    }
+
+    @Test
+    void scheduledAppointmentMustStartFromAnUnpublishedPost() {
+        var author = user();
+        String tag = tag();
+        long draft = post(author, tag, "HELP_WANTED");
+        long ordinary = post(author, tag, "NORMAL");
+        Instant start = Instant.now().plusSeconds(3600);
+        long appointment = createAppointment(author, draft, start, 201).path("id").asLong();
+        createAppointment(author, ordinary, start, 409);
+        get("/appointments/" + appointment, null, 404);
+        assertThat(get("/appointments/" + appointment, author.token(), 200)
+            .path("visibilityStatus").asText()).isEqualTo("SCHEDULED");
+        get("/posts/" + draft, author.token(), 404);
+        assertThat(ids(get("/posts?tag=" + tag, null, 200))).containsExactly(ordinary);
+    }
+
+    @Test
+    void visibilityAndParticipationAgreeAcrossPublicEntrances() {
+        var author = user();
+        var disabled = user();
+        String tag = tag();
+        long open = post(author, tag, "HELP_WANTED");
+        long scheduled = post(author, tag, "HELP_WANTED");
+        long hidden = post(author, tag, "HELP_WANTED");
+        long expired = post(author, tag, "HELP_WANTED");
+        long full = post(author, tag, "HELP_WANTED");
+        long draft = post(author, tag, "HELP_WANTED");
+        long help = post(author, tag, "HELP");
+        long resolved = post(author, tag, "HELP");
+        long disabledPost = post(disabled, tag, "NORMAL");
+        long deleted = post(author, tag, "NORMAL");
+        appointment(author.id(), open, "PUBLIC", -3600, 3600, "OPEN", 2);
+        appointment(author.id(), scheduled, "SCHEDULED", 3600, 7200, "OPEN", 2);
+        appointment(author.id(), hidden, "HIDDEN", -3600, 3600, "OPEN", 2);
+        appointment(author.id(), expired, "PUBLIC", -7200, -3600, "OPEN", 2);
+        appointment(author.id(), full, "PUBLIC", -3600, 3600, "FULL", 0);
+        db.update("UPDATE users SET status='DISABLED' WHERE id=?", disabled.id());
+        db.update("UPDATE posts SET status='DELETED' WHERE id=?", deleted);
+        db.update("UPDATE posts SET aid_status='RESOLVED' WHERE id=?", resolved);
+        String query = "/posts?tag=" + tag;
+        assertThat(ids(get(query + "&sort=HOT", null, 200))).containsExactly(resolved, help, full, expired, open);
+        assertThat(ids(get(query + "&pendingParticipation=true", null, 200))).containsExactly(open);
+        assertThat(ids(get(query + "&unresolved=true", null, 200))).containsExactly(help);
+        assertThat(ids(get(query + "&unresolved=true&pendingParticipation=true", null, 200))).isEmpty();
+        for (long id : List.of(scheduled, hidden, draft, disabledPost, deleted)) {
+            get("/posts/" + id, null, 404);
+            get("/posts/" + id + "/comments", null, 404);
+            get("/mutual-aid/posts/" + id, null, 404);
+        }
+        assertThat(get("/posts/" + open, null, 200).path("kind").asText()).isEqualTo("HELP_WANTED");
+        var search = http.postForEntity("/api/v1/search/natural", Map.of("query", tag, "targetTypes", List.of("POST")), JsonNode.class);
+        assertThat(search.getStatusCode().value()).isEqualTo(200);
+        var results = new ArrayList<Long>();
+        search.getBody().path("data").path("items").forEach(item -> results.add(item.path("targetId").asLong()));
+        assertThat(results).containsExactlyInAnyOrder(open, expired, full, help, resolved);
+    }
+
+    private String tag() { return "w3" + UUID.randomUUID().toString().substring(0, 8); }
+
+    private User user() {
+        String account = "m02_" + tag();
+        String password = "WeekThree-fixture-1";
+        var registered = http.postForEntity("/api/v1/auth/register",
+            Map.of("account", account, "nickname", account, "password", password), JsonNode.class);
+        assertThat(registered.getStatusCode().value()).isEqualTo(201);
+        var login = http.postForEntity("/api/v1/auth/login", Map.of("account", account, "password", password), JsonNode.class);
+        assertThat(login.getStatusCode().value()).isEqualTo(200);
+        return new User(registered.getBody().path("data").path("id").asLong(),
+            login.getBody().path("data").path("accessToken").asText());
+    }
+
+    private long post(User user, String tag, String kind) { return publish(user, kind, tag); }
+
+    private JsonNode createAppointment(User author, long post, Instant start, int status) {
+        var headers = new HttpHeaders();
+        headers.setBearerAuth(author.token());
+        var response = http.postForEntity("/api/v1/appointments", new HttpEntity<>(Map.of(
+            "postId", post, "kind", "HELP_WANTED", "publishAt", start.toString(),
+            "deadline", start.plusSeconds(7200).toString(), "capacity", 2), headers), JsonNode.class);
+        assertThat(response.getStatusCode().value()).withFailMessage("%s", response.getBody()).isEqualTo(status);
+        return response.getBody().path("data");
+    }
+
+    private long publish(User user, String kind, String... tags) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(user.token());
+        var result = http.postForEntity("/api/v1/posts", new HttpEntity<>(
+            Map.of("text", tags[0] + " 校园联调样例", "tags", tags, "kind", kind), headers), JsonNode.class);
+        assertThat(result.getStatusCode().value()).withFailMessage("%s", result.getBody()).isEqualTo(200);
+        return result.getBody().path("data").path("id").asLong();
+    }
+
+    private void appointment(long author, long post, String visibility, int start, int end, String status, int remaining) {
+        db.update("""
+            INSERT INTO appointments(post_id,author_id,kind,publish_at,deadline,capacity,remaining_count,
+              visibility_status,business_status,created_at,updated_at)
+            VALUES (?,?,'HELP_WANTED',TIMESTAMPADD(SECOND,?,UTC_TIMESTAMP(6)),
+              TIMESTAMPADD(SECOND,?,UTC_TIMESTAMP(6)),2,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))
+            """, post, author, start, end, remaining, visibility, status);
+    }
+
+    private JsonNode get(String path, String token, int status) {
+        var headers = new HttpHeaders();
+        if (token != null) headers.setBearerAuth(token);
+        var result = http.exchange("/api/v1" + path, HttpMethod.GET, new HttpEntity<>(headers), JsonNode.class);
+        assertThat(result.getStatusCode().value()).withFailMessage("%s: %s", path, result.getBody()).isEqualTo(status);
+        return result.getBody().path("data");
+    }
+
+    private List<Long> ids(JsonNode data) {
+        var ids = new ArrayList<Long>();
+        data.path("items").forEach(item -> ids.add(item.path("id").asLong()));
+        return ids;
+    }
+}

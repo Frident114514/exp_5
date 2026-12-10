@@ -1,0 +1,190 @@
+{
+  "note": "虚构联调数据，不含真实账号密码或真实用户资料。先用 M01 注册用户，再按 kind 发布动态，最后建预约/标状态。时间为 UTC，前端按北京时间展示。",
+  "users": [
+    {
+      "key": "owner",
+      "id": 70001,
+      "account": "m07_owner",
+      "nickname": "互助发布者",
+      "role": "USER",
+      "status": "ACTIVE"
+    },
+    {
+      "key": "helperA",
+      "id": 70002,
+      "account": "m07_helper_a",
+      "nickname": "报名同学甲",
+      "role": "USER",
+      "status": "ACTIVE"
+    },
+    {
+      "key": "helperB",
+      "id": 70003,
+      "account": "m07_helper_b",
+      "nickname": "报名同学乙",
+      "role": "USER",
+      "status": "ACTIVE"
+    },
+    {
+      "key": "admin",
+      "id": 70004,
+      "account": "m07_admin",
+      "nickname": "管理员",
+      "role": "ADMIN",
+      "status": "ACTIVE"
+    }
+  ],
+  "posts": [
+    {
+      "id": 71001,
+      "authorId": 70001,
+      "kind": "HELP",
+      "aidStatus": "UNRESOLVED",
+      "text": "图书馆三楼捡到一张校园卡，失主联系我"
+    },
+    {
+      "id": 71002,
+      "authorId": 70001,
+      "kind": "HELP",
+      "aidStatus": "RESOLVED",
+      "text": "求周二晚上的高数笔记，已找到"
+    },
+    {
+      "id": 71003,
+      "authorId": 70001,
+      "kind": "HELP_WANTED",
+      "aidStatus": null,
+      "text": "周五下午招募两名搬器材志愿者"
+    },
+    {
+      "id": 71004,
+      "authorId": 70001,
+      "kind": "LOST_FOUND",
+      "aidStatus": null,
+      "text": "丢失蓝色雨伞，拾到请告知"
+    },
+    {
+      "id": 71005,
+      "authorId": 70001,
+      "kind": "NORMAL",
+      "aidStatus": null,
+      "text": "今天的晚霞很好看"
+    },
+    {
+      "id": 71006,
+      "authorId": 70001,
+      "kind": "HELP",
+      "aidStatus": "UNRESOLVED",
+      "text": "已删除的求助（用于 404 验证）",
+      "status": "DELETED"
+    }
+  ],
+  "helpRequests": [
+    {
+      "postId": 71001,
+      "status": "UNRESOLVED",
+      "resolvedAt": null,
+      "resolvedBy": null
+    },
+    {
+      "postId": 71002,
+      "status": "RESOLVED",
+      "resolvedAt": "2026-12-09T02:00:00Z",
+      "resolvedBy": 70001
+    }
+  ],
+  "appointments": [
+    {
+      "id": 72001,
+      "postId": 71003,
+      "authorId": 70001,
+      "kind": "HELP_WANTED",
+      "publishAt": "2026-12-08T02:00:00Z",
+      "deadline": "2026-12-10T10:00:00Z",
+      "capacity": 2,
+      "approvedCount": 2,
+      "pendingCount": 0,
+      "remainingCount": 0,
+      "visibilityStatus": "PUBLIC",
+      "businessStatus": "FULL",
+      "allowedAccounts": [],
+      "allowedUserIds": [],
+      "conditionNote": null
+    },
+    {
+      "id": 72002,
+      "postId": 71004,
+      "authorId": 70001,
+      "kind": "LOST_FOUND",
+      "publishAt": "2026-12-08T00:00:00Z",
+      "deadline": "2026-12-20T00:00:00Z",
+      "capacity": 1,
+      "approvedCount": 0,
+      "pendingCount": 0,
+      "remainingCount": 1,
+      "visibilityStatus": "PUBLIC",
+      "businessStatus": "OPEN",
+      "allowedAccounts": [],
+      "allowedUserIds": [],
+      "conditionNote": null
+    }
+  ],
+  "registrations": [
+    {
+      "id": 73001,
+      "appointmentId": 72001,
+      "applicantId": 70002,
+      "status": "APPROVED"
+    },
+    {
+      "id": 73002,
+      "appointmentId": 72001,
+      "applicantId": 70003,
+      "status": "APPROVED"
+    }
+  ],
+  "attendance": [
+    {
+      "appointmentId": 72001,
+      "userId": 70002,
+      "markedBy": 70001,
+      "createdAt": "2026-12-09T03:00:00Z"
+    }
+  ],
+  "operationLogs": [
+    {
+      "postId": 71001,
+      "actorId": 70001,
+      "action": "CREATE_HELP",
+      "fromStatus": null,
+      "toStatus": "UNRESOLVED"
+    },
+    {
+      "postId": 71002,
+      "actorId": 70001,
+      "action": "RESOLVE_HELP",
+      "fromStatus": "UNRESOLVED",
+      "toStatus": "RESOLVED"
+    },
+    {
+      "postId": 71003,
+      "actorId": 70001,
+      "action": "MARK_ARRIVED",
+      "fromStatus": null,
+      "toStatus": null,
+      "detail": "appointmentId=72001, userId=70002"
+    }
+  ],
+  "expectedChecks": [
+    "GET /api/v1/posts?kind=HELP&aidStatus=UNRESOLVED 只返回 71001，total=1",
+    "GET /api/v1/posts?aidStatus=UNRESOLVED（不带 kind）不生效，71003/71004/71005 不被筛掉",
+    "PATCH /api/v1/help-requests/71001/status {action:RESOLVE} 成功；再次调用返回 409",
+    "PATCH /api/v1/help-requests/71006/status 返回 404（动态已删除）",
+    "POST /api/v1/appointments/72001/attendance {userId:70002} 幂等，arrivedCount 保持 1",
+    "POST /api/v1/appointments/72001/attendance {userId:70003} 后 arrivedCount=2，gapStatus=COMPLETE",
+    "POST /api/v1/appointments/72001/attendance {userId:70004} 返回 409（无报名/未通过）",
+    "PATCH /api/v1/mutual-aid/posts/71004/status {action:RESOLVE} 成功；再次操作返回 409",
+    "普通用户 GET /api/v1/admin/mutual-aid/posts 返回 403，管理员返回 3 条互助动态（71001/71003/71004）",
+    "GET /api/v1/admin/mutual-aid/logs?postId=71001 只返回该动态的记录"
+  ]
+}

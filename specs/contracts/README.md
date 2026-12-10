@@ -14,11 +14,14 @@
 | [api.md](api.md) | 全组 API 路径、统一响应、权限和分页约定 |
 | [data-model.md](data-model.md) | 全组数据模型及字段约定 |
 | [posts-module.md](posts-module.md) | M02 已实现接口的参数、PATCH 行为、样例及跨模块端口、事务和接入要求 |
+| [m02-week3-feed.md](m02-week3-feed.md) | M02 第三周广场排序、兴趣推荐、组合筛选及公开查询交接 |
 | [media-module.md](media-module.md) | M03 已实现媒体上传、Range 读取、存储键、清理规则及 `MediaPort` 端口适配约定 |
 | [m01-social-statistics.md](m01-social-statistics.md) | M01 好友、活跃与后台统计 |
 | [m01-interests-recommendations.md](m01-interests-recommendations.md) | M01 兴趣目录、两个开关与每周好友推荐 |
 | [interaction-module.md](interaction-module.md) | M04 评分评论与摘要 |
 | [m03-search-hot.md](m03-search-hot.md) | M03 第三周自然语言搜索、热搜规则（交侯坚楷确认）、菜品/老师建议及视频封面摘要契约 |
+| [appointments-module.md](appointments-module.md) | 预约/报名、审核、取消、条件与库存流水候选约定；四项规则待确认 |
+| [mutual-aid-module.md](mutual-aid-module.md) | M07 第三周校园互助：求助状态、缺人缺口与已到位、失物状态机、`kind`/`aidStatus` 筛选与管理查询 |
 
 当前三周范围及各端负责人见 [任务补充](../three-week-plan.md)。各模块约定的确认和验收状态见 [总任务表](../tasks.md)，文档存在不代表已联调。
 

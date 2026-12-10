@@ -24,7 +24,17 @@ public class PostService {
     private final RatingPort ratings;
     private final AdminAuditPort audit;
     private final Clock clock;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PublicPostQuery publicQuery;
     private final org.springframework.context.ApplicationEventPublisher events;
+    /** M07 互助模块提供；M02 独立工程没有该 bean，只有创建互助动态时才需要。 */
+    private PostMutualAidPort mutualAid;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setMutualAidPort(PostMutualAidPort mutualAid) {
+        this.mutualAid = mutualAid;
+    }
 
     public PostService(PostRepository posts, TagRepository tags, AuthorRepository authors,
                        PostAccess access, IdentityPort identity, MediaPort media,
@@ -49,10 +59,18 @@ public class PostService {
         identity.lockActiveActor(actor);
         verifyMedia(actor.id(), null, change.text(), change.mediaIds());
         var now = clock.instant();
-        PostEntity post = new PostEntity(actor.id(), change.text(), now);
+        PostEntity.Kind kind = change.kind() == null ? PostEntity.Kind.NORMAL : change.kind();
+        PostEntity post = new PostEntity(actor.id(), change.text(), kind, now);
         post.edit(change.text(), resolveTags(change.tags()), now);
         posts.saveAndFlush(post);
         media.replaceBindings(actor.id(), post.getId(), change.mediaIds(), now);
+        if (kind != PostEntity.Kind.NORMAL) {
+            // 与发帖同事务补建互助业务记录，避免“动态已发布但业务记录缺失”。
+            if (mutualAid == null) {
+                throw PostFailure.dependency();
+            }
+            mutualAid.attach(post.getId(), actor.id(), kind, now);
+        }
         events.publishEvent(new UserActivity(actor.id()));
         return new CreatedPost(post.getId());
     }
@@ -98,11 +116,49 @@ public class PostService {
     }
 
     public PostView detail(long id) {
-        return views(List.of(access.visibleEntity(id))).getFirst();
+        var post = access.visibleEntity(id);
+        var kind = access.publicKind(post);
+        return withKind(views(List.of(post)).getFirst(), kind);
     }
 
     public PageView<PostView> publicList(PostFilter filter) {
-        return list(filter);
+        return publicPage(filter, PublicPostQuery.Options.latest());
+    }
+
+    public PageView<PostView> feed(PostFilter filter, PublicPostQuery.Order order,
+                                   boolean friendsOnly, boolean pending, boolean unresolved) {
+        Long viewer = null;
+        if (friendsOnly) {
+            viewer = requireRole(Role.USER).id();
+        } else if (order == PublicPostQuery.Order.RECOMMENDED) {
+            try {
+                Actor actor = identity.requireActor();
+                if (actor.role() == Role.USER) viewer = actor.id();
+            } catch (PostFailure failure) {
+                if (failure.status() != 401) throw failure;
+            }
+        }
+        return publicPage(filter, new PublicPostQuery.Options(order, viewer, friendsOnly, pending, unresolved));
+    }
+
+    private PageView<PostView> publicPage(PostFilter filter, PublicPostQuery.Options options) {
+        if (publicQuery == null) {
+            if (!options.equals(PublicPostQuery.Options.latest())) throw PostFailure.dependency();
+            return list(filter);
+        }
+        var result = publicQuery.find(filter, options);
+        var ids = result.items().stream().map(PublicPostQuery.Item::id).toList();
+        var entities = posts.findAllById(ids).stream().collect(Collectors.toMap(PostEntity::getId, post -> post));
+        var viewsById = views(ids.stream().map(entities::get).filter(Objects::nonNull).toList()).stream()
+            .collect(Collectors.toMap(PostView::id, view -> view));
+        var items = result.items().stream().filter(item -> viewsById.containsKey(item.id()))
+            .map(item -> withKind(viewsById.get(item.id()), item.kind())).toList();
+        return new PageView<>(items, filter.page(), filter.pageSize(), result.total());
+    }
+
+    private PostView withKind(PostView view, PostEntity.Kind kind) {
+        return new PostView(view.id(), view.author(), view.text(), view.media(), view.tags(),
+            view.createdAt(), view.updatedAt(), view.rating(), kind, view.aidStatus());
     }
 
     public PageView<PostView> mine(int page, int pageSize) {
@@ -112,7 +168,7 @@ public class PostService {
 
     public PageView<PostView> adminList(PostFilter filter) {
         requireRole(Role.ADMIN);
-        return list(filter);
+        return publicList(filter);
     }
 
     private PageView<PostView> list(PostFilter filter) {
@@ -222,7 +278,8 @@ public class PostService {
             return new PostView(post.getId(), author, post.getText(),
                 List.copyOf(mediaMap.get(post.getId())),
                 List.copyOf(tagMap.getOrDefault(post.getId(), List.of())),
-                post.getCreatedAt(), post.getUpdatedAt(), ratingMap.get(post.getId()));
+                post.getCreatedAt(), post.getUpdatedAt(), ratingMap.get(post.getId()),
+                post.getKind(), post.getAidStatus());
         }).toList();
     }
 }

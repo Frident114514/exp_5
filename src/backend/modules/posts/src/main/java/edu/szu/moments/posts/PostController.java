@@ -42,9 +42,17 @@ public class PostController {
             @RequestParam(required = false) String from,
             @RequestParam(required = false) String to,
             @RequestParam(required = false) String tag,
+            @RequestParam(required = false) String kind,
+            @RequestParam(required = false) String aidStatus,
+            @RequestParam(defaultValue = "LATEST") String sort,
+            @RequestParam(defaultValue = "false") boolean friendsOnly,
+            @RequestParam(defaultValue = "false") boolean pendingParticipation,
+            @RequestParam(defaultValue = "false") boolean unresolved,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int pageSize) {
-        return ApiResponse.ok(service.publicList(PostFilter.parse(from, to, tag, null, null, page, pageSize)));
+        return ApiResponse.ok(service.feed(
+            PostFilter.parse(from, to, tag, null, null, kind, aidStatus, page, pageSize),
+            PublicPostQuery.Order.parse(sort), friendsOnly, pendingParticipation, unresolved));
     }
 
     @GetMapping("/users/me/posts")
@@ -61,9 +69,12 @@ public class PostController {
             @RequestParam(required = false) String tag,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long authorId,
+            @RequestParam(required = false) String kind,
+            @RequestParam(required = false) String aidStatus,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int pageSize) {
-        return ApiResponse.ok(service.adminList(PostFilter.parse(from, to, tag, keyword, authorId, page, pageSize)));
+        return ApiResponse.ok(service.adminList(
+            PostFilter.parse(from, to, tag, keyword, authorId, kind, aidStatus, page, pageSize)));
     }
 
     @DeleteMapping("/admin/posts/{postId}")
