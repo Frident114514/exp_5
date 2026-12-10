@@ -1,7 +1,7 @@
 # M03 第三周接口契约与热搜确认方案
 
 > 基础路径 `/api/v1`；沿用现有 JWT 与统一响应包装 `{code, data, message}`。  
-> 协作方：**M01（侯坚楷，迁移号与热搜规则确认）**、**M02（锡汉唐，检索与实体目录对接）**、**M04（梁国浩，敏感词接入）**、**M05/M06/M07（小程序）**、**M08（管理后台）**。
+> 协作方：**M01（侯坚楷，迁移号与热搜规则确认）**、**M02（锡汉唐，检索与实体目录对接）**、**M04（梁国浩，敏感词接入）**、**M05（全部小程序前端）**、**M08（管理后台）**。
 
 ---
 
@@ -10,7 +10,7 @@
 ### 1. 热搜统计时间窗
 - 采用 **滚动最近 7 天（以北京时间 `Asia/Shanghai` 自然日 `stat_date` 切分，默认 `hotWindowDays=7`）**，统计窗口内各热搜词的去重热度，取 **Top 10**。
 - 排序规则：`heatCount` 降序 → 最近一次搜索时间 `lastSearchedAt` 降序 → `normalizedTerm` 字典序升序。
-- 与 M01「十大热帖」严格分离：十大热搜统计的是 **用户真实搜索词条热度**；十大热帖是动态点赞/评论/评分维度榜单。
+- 与 M04「十大热帖」严格分离：十大热搜统计的是 **用户真实搜索词条热度**；十大热帖是动态点赞/评论/评分维度榜单。
 
 ### 2. 同一用户重复搜索的去重方式（防刷榜）
 - **去重主键**：`UNIQUE(stat_date, user_id, normalized_term)`。同一登录 `ACTIVE USER` 在同一北京时间自然日内对同一归一化词条搜索多次，当天 **只计 1 次热度**。
@@ -31,11 +31,11 @@
 
 ## 二、与 M02 的检索、实体类型及返回结构约定
 
-1. **支持的业务类型（`targetType`）**：`POST`（动态）、`DISH`（食堂菜品）、`TEACHER`（教师/课程）。
+1. **支持的业务类型（`targetType`）**：`POST`（动态）、`DISH`（食堂菜品）、`TEACHER`（老师）。
 2. **检索逻辑复用原则**：
    - `POST` 类型检索**100% 复用 M02 公共查询 `PostService.publicList(PostFilter)`**，不另建 SQL 过滤规则，天然继承 `ACTIVE` 状态、未删除动态与未禁用作者校验，不泄露未公开或已删内容。
    - 查询理解仅产出结构化参数：`keyword`、`tag`、`dateFrom`、`dateTo`（`YYYY-MM-DD`）、`contentType`（`ALL | TEXT | IMAGE | VIDEO`）、`targetTypes`。**严禁模型直接生成或执行任何 SQL**。
-   - `DISH` / `TEACHER` 通过只读端口 `CampusEntityCatalogPort` 对接 M02 菜品/老师目录；M02 尚未合入对应表前，缺省返回空目录，不影响 `POST` 检索。
+   - `DISH` / `TEACHER` 通过只读端口 `CampusEntityCatalogPort` 对接 M02/M04 共同约定的菜品/老师目录；M02 尚未合入对应表前，缺省返回空目录，不影响 `POST` 检索。
 3. **点击跳转约定**：每条结果均携带 `targetType`、`targetId` 与推荐跳转路径 `openPath`（如 `/pages/post/detail?id=12`），供 M05 搜索页直接点击跳转。
 
 ---
@@ -132,7 +132,7 @@
       "targetType": "DISH",
       "entityId": 201,
       "name": "黄焖鸡米饭",
-      "subTitle": "南区二楼食堂 3 号窗口",
+      "subTitle": "南区食堂二楼",
       "reason": "动态正文直接提及菜品“黄焖鸡米饭”及所在位置“南区二楼”",
       "confidence": 0.92
     }
