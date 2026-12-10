@@ -16,4 +16,9 @@ public interface CommentRepository extends JpaRepository<CommentEntity, Long> {
     @Query("update CommentEntity c set c.status = edu.szu.moments.interaction.CommentEntity$Status.DELETED "
         + "where c.userId = :userId and c.status = edu.szu.moments.interaction.CommentEntity$Status.ACTIVE")
     int softDeleteActiveByUserId(@Param("userId") long userId);
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE comments SET status='DELETED',deleted_at=:now "
+        + "WHERE user_id=:userId AND status='ACTIVE'", nativeQuery = true)
+    int softDeleteActiveByUserIdAndTime(@Param("userId") long userId, @Param("now") java.time.Instant now);
 }

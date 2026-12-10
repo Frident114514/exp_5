@@ -47,14 +47,18 @@ class InteractionSchemaTest {
         Path v1 = versions.resolve("V1__test_users.sql");
         Path v2 = versions.resolve("V2__m02_posts.sql");
         Path v3 = versions.resolve("V3__m04_interaction.sql");
+        Path v4 = versions.resolve("V4__m04_campus_rankings.sql");
         try (var users = InteractionSchemaTest.class.getResourceAsStream("/fixtures/users.sql")) {
             Files.copy(users, v1);
             Files.copy(Path.of("../posts/src/main/resources/db/migration-candidates/m02/posts.sql"), v2);
             Files.copy(Path.of("src/main/resources/db/migration-candidates/m04/interaction.sql"), v3);
-            var result = Flyway.configure().dataSource(url, user, password)
-                .locations("filesystem:" + versions).load().migrate();
-            assertThat(result.migrationsExecuted).isEqualTo(3);
+            Files.copy(Path.of("src/main/resources/db/migration-candidates/m04/campus_rankings.sql"), v4);
+            Flyway flyway = Flyway.configure().dataSource(url, user, password)
+                .locations("filesystem:" + versions).load();
+            flyway.migrate();
+            assertThat(flyway.info().applied()).hasSize(4);
         } finally {
+            Files.deleteIfExists(v4);
             Files.deleteIfExists(v3);
             Files.deleteIfExists(v2);
             Files.deleteIfExists(v1);
@@ -67,6 +71,21 @@ class InteractionSchemaTest {
 
     @BeforeEach
     void seedUsersAndPost() {
+        db.update("DELETE FROM campus_ranking_items");
+        db.update("DELETE FROM campus_ranking_months");
+        db.update("DELETE FROM weekly_post_ranking_items");
+        db.update("DELETE FROM weekly_post_ranking_periods");
+        db.update("DELETE FROM campus_entity_comments");
+        db.update("DELETE FROM campus_entity_ratings");
+        db.update("DELETE FROM campus_entity_likes");
+        db.update("DELETE FROM campus_entities");
+        db.update("DELETE FROM post_like_events");
+        db.update("DELETE FROM post_rating_events");
+        db.update("DELETE FROM post_likes");
+        db.update("DELETE FROM comments");
+        db.update("DELETE FROM ratings");
+        db.update("DELETE FROM posts");
+        db.update("DELETE FROM users");
         db.update("INSERT INTO users VALUES (11, '甲', 'USER', 'ACTIVE'), (22, '乙', 'USER', 'ACTIVE'), (33, '丙', 'USER', 'ACTIVE')");
         db.update("INSERT INTO posts(id, author_id, text, created_at, updated_at) VALUES (101, 11, '校园', ?, ?)", NOW, NOW);
     }

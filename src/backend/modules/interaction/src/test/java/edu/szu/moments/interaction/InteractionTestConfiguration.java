@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.HashMap;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -16,6 +17,8 @@ import edu.szu.moments.posts.PostFailure;
 import edu.szu.moments.posts.PostModels.Actor;
 import edu.szu.moments.posts.PostModels.MediaCandidate;
 import edu.szu.moments.posts.PostModels.MediaView;
+import edu.szu.moments.posts.PostModels.MediaStatus;
+import edu.szu.moments.posts.PostModels.MediaType;
 import edu.szu.moments.posts.PostModels.Role;
 
 @TestConfiguration(proxyBeanMethods = false)
@@ -25,9 +28,12 @@ public class InteractionTestConfiguration {
         return new InteractionTestPorts(jdbc);
     }
 
-    public static final class InteractionTestPorts implements IdentityPort, MediaPort, AdminAuditPort {
+    public static final class InteractionTestPorts implements IdentityPort, MediaPort, AdminAuditPort,
+            CampusRankingPostPort {
         private final JdbcTemplate jdbc;
         private final ThreadLocal<Actor> currentActor = new ThreadLocal<>();
+        private final Map<Long, Set<Long>> associationAuthors = new HashMap<>();
+        private Set<Long> hiddenPosts = Set.of();
 
         InteractionTestPorts(JdbcTemplate jdbc) {
             this.jdbc = jdbc;
@@ -39,6 +45,15 @@ public class InteractionTestConfiguration {
 
         public void logout() {
             currentActor.remove();
+        }
+
+        public void setAssociationAuthors(Map<Long, Set<Long>> authors) {
+            associationAuthors.clear();
+            associationAuthors.putAll(authors);
+        }
+
+        public void setHiddenPosts(Set<Long> postIds) {
+            hiddenPosts = Set.copyOf(postIds);
         }
 
         @Override
@@ -67,7 +82,8 @@ public class InteractionTestConfiguration {
 
         @Override
         public List<MediaCandidate> lockAndInspect(List<Long> mediaIds) {
-            return List.of();
+            return mediaIds.stream().map(id -> new MediaCandidate(id, 22, 102L,
+                MediaType.IMAGE, MediaStatus.ACTIVE)).toList();
         }
 
         @Override
@@ -80,5 +96,21 @@ public class InteractionTestConfiguration {
 
         @Override
         public void recordDeletePost(long adminId, long postId, Instant occurredAt) {}
+
+        @Override
+        public Set<Long> currentlyPublic(Set<Long> postIds) {
+            return postIds.stream().filter(id -> !hiddenPosts.contains(id))
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        }
+
+        @Override
+        public Map<Long, Set<Long>> publicAssociationAuthors(Set<Long> entityIds) {
+            Map<Long, Set<Long>> result = new HashMap<>();
+            entityIds.forEach(id -> {
+                Set<Long> authors = associationAuthors.get(id);
+                if (authors != null && !authors.isEmpty()) result.put(id, Set.copyOf(authors));
+            });
+            return result;
+        }
     }
 }

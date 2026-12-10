@@ -102,7 +102,9 @@ class SecurityConfiguration {
                                 "/api/v1/search/hot", "/api/v1/search/natural",
                                 // M07：互助状态公开查询；写接口仍要求登录
                                 "/api/v1/help-requests", "/api/v1/help-requests/*",
-                                "/api/v1/mutual-aid/posts/*").permitAll()
+                                "/api/v1/mutual-aid/posts/*",
+                                "/api/v1/rankings/**", "/api/v1/campus-entities/**",
+                                "/api/v1/campus-entities").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/internal/m01-diagnostics").hasRole("ADMIN")
                         .anyRequest().authenticated())

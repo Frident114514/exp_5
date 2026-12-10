@@ -1,18 +1,22 @@
 package edu.szu.moments.interaction;
 
 import static edu.szu.moments.interaction.InteractionModels.*;
+import edu.szu.moments.interaction.CampusModels.DeleteResult;
 import static edu.szu.moments.posts.PostModels.*;
 
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.Instant;
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,12 +41,17 @@ public class InteractionService implements RatingPort {
     private final IdentityPort identity;
     private final Clock clock;
     private final org.springframework.context.ApplicationEventPublisher events;
+    private final JdbcTemplate jdbc;
+    private final CampusRankingSchema rankingSchema;
 
     public InteractionService(RatingRepository ratings, CommentRepository comments,
                               AuthorRepository authors, PostAccess posts,
                               IdentityPort identity, @Qualifier("interactionClock") Clock clock,
-                              org.springframework.context.ApplicationEventPublisher events) {
+                              org.springframework.context.ApplicationEventPublisher events,
+                              JdbcTemplate jdbc, CampusRankingSchema rankingSchema) {
         this.events = events;
+        this.jdbc = jdbc;
+        this.rankingSchema = rankingSchema;
         this.ratings = ratings;
         this.comments = comments;
         this.authors = authors;
@@ -62,7 +71,9 @@ public class InteractionService implements RatingPort {
         PostState post = posts.lockVisibleForInteraction(postId);
         rejectAuthor(actor, post);
 
-        ratings.upsert(postId, actor.id(), score, clock.instant());
+        Instant now = clock.instant();
+        ratings.upsert(postId, actor.id(), score, now);
+        if (rankingSchema.available()) recordRatingEvent(postId, actor.id(), score, now);
         events.publishEvent(new edu.szu.moments.posts.UserActivity(actor.id()));
         return new RatingResult(score, summarize(Set.of(postId)).get(postId));
     }
@@ -104,6 +115,31 @@ public class InteractionService implements RatingPort {
         return new PageView<>(items, page, pageSize, result.getTotalElements());
     }
 
+    @Transactional
+    public DeleteResult deleteComment(long postId, long commentId) {
+        InteractionPage.requirePostId(postId);
+        if (commentId < 1) throw PostFailure.invalid("评论 ID 必须为正整数");
+        Actor actor = requireUser();
+        identity.lockActiveActor(actor);
+        posts.lockVisibleForInteraction(postId);
+        List<CommentOwner> matches = jdbc.query("SELECT user_id,status FROM comments WHERE id=? AND post_id=?",
+            (rs, row) -> new CommentOwner(rs.getLong("user_id"), rs.getString("status")), commentId, postId);
+        if (matches.isEmpty()) throw PostFailure.missing();
+        CommentOwner comment = matches.getFirst();
+        if (comment.userId() != actor.id()) throw PostFailure.forbidden("只能删除本人评论");
+        if (comment.status().equals(CommentEntity.Status.ACTIVE.name())) {
+            if (rankingSchema.available()) {
+                jdbc.update("UPDATE comments SET status='DELETED',deleted_at=? WHERE id=? AND post_id=? "
+                        + "AND user_id=? AND status='ACTIVE'",
+                    java.sql.Timestamp.from(clock.instant()), commentId, postId, actor.id());
+            } else {
+                jdbc.update("UPDATE comments SET status='DELETED' WHERE id=? AND post_id=? "
+                        + "AND user_id=? AND status='ACTIVE'", commentId, postId, actor.id());
+            }
+        }
+        return new DeleteResult(true);
+    }
+
     @Override
     public Map<Long, RatingSummary> summarize(Set<Long> postIds) {
         if (postIds == null || postIds.isEmpty()) {
@@ -131,9 +167,32 @@ public class InteractionService implements RatingPort {
         if (userId < 1) {
             throw PostFailure.invalid("用户 ID 必须为正整数");
         }
-        int deletedComments = comments.softDeleteActiveByUserId(userId);
+        Instant now = clock.instant();
+        boolean rankingAvailable = rankingSchema.available();
+        int deletedComments;
+        if (rankingAvailable) {
+            deletedComments = comments.softDeleteActiveByUserIdAndTime(userId, now);
+        } else {
+            deletedComments = comments.softDeleteActiveByUserId(userId);
+        }
         ratings.deleteByUserId(userId);
+        if (rankingAvailable) {
+            jdbc.update("DELETE FROM post_likes WHERE user_id = ?", userId);
+            Instant weekStart = java.time.LocalDate.now(clock.withZone(java.time.ZoneId.of("Asia/Shanghai")))
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+                .atStartOfDay(java.time.ZoneId.of("Asia/Shanghai")).toInstant();
+            jdbc.update("DELETE FROM post_like_events WHERE user_id = ? AND occurred_at >= ?", userId,
+                java.sql.Timestamp.from(weekStart));
+            jdbc.update("DELETE FROM post_rating_events WHERE user_id = ? AND occurred_at >= ?", userId,
+                java.sql.Timestamp.from(weekStart));
+        }
         return deletedComments;
+    }
+
+    private void recordRatingEvent(long postId, long userId, int score, java.time.Instant now) {
+        // The event row preserves the latest rating state at a weekly boundary.
+        jdbc.update("INSERT INTO post_rating_events(post_id,user_id,score,occurred_at) VALUES (?,?,?,?)",
+            postId, userId, score, java.sql.Timestamp.from(now));
     }
 
     private Actor requireUser() {
@@ -177,4 +236,6 @@ public class InteractionService implements RatingPort {
         }
         return normalized;
     }
+
+    private record CommentOwner(long userId, String status) {}
 }

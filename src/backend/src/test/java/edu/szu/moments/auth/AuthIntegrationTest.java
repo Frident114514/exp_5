@@ -41,6 +41,7 @@ class AuthIntegrationTest {
     @Autowired AuthAdmission admission;
     @Autowired AuthService authService;
     @Autowired AdminUserService adminUsers;
+    @Autowired edu.szu.moments.media.search.CampusEntityCatalogPort campusCatalog;
     @Autowired org.springframework.context.ConfigurableApplicationContext context;
 
     @Test
@@ -193,6 +194,14 @@ class AuthIntegrationTest {
         expect(authenticated("/posts/" + postId + "/comments", HttpMethod.POST, commenterToken,
                 Map.of("content", "真实接口联调评论")), HttpStatus.OK, "OK");
         expect(get("/posts/" + postId + "/comments", null), HttpStatus.OK, "OK");
+        boolean campusSchemaInstalled = campusSchemaInstalled();
+        if (campusSchemaInstalled) {
+            expect(authenticated("/posts/" + postId + "/like", HttpMethod.PUT, commenterToken, null),
+                    HttpStatus.OK, "OK");
+        } else {
+            expect(authenticated("/posts/" + postId + "/like", HttpMethod.PUT, commenterToken, null),
+                    HttpStatus.SERVICE_UNAVAILABLE, "DEPENDENCY_UNAVAILABLE");
+        }
 
         String adminAccount = account();
         authService.initializeAdmin(adminAccount, PASSWORD, "集成验收管理员");
@@ -204,6 +213,12 @@ class AuthIntegrationTest {
         assertThat(db.queryForObject("SELECT COUNT(*) FROM comments WHERE user_id=? AND status='ACTIVE'",
                 Integer.class, commenterId)).isZero();
         expect(get("/users/me", commenterToken), HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED");
+        if (campusSchemaInstalled) {
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM post_likes WHERE user_id=?", Integer.class, commenterId))
+                    .isZero();
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM comments WHERE user_id=? AND deleted_at IS NOT NULL",
+                    Integer.class, commenterId)).isEqualTo(1);
+        }
 
         expect(authenticated("/admin/users/" + ownerId, HttpMethod.DELETE, adminToken, null),
                 HttpStatus.OK, "OK");
@@ -222,6 +237,10 @@ class AuthIntegrationTest {
         long postId = created.getBody().path("data").path("id").asLong();
         db.update("INSERT INTO ratings(post_id,user_id,score,created_at,updated_at) VALUES (?,?,5,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))", postId, id);
         db.update("INSERT INTO comments(post_id,user_id,content,status,created_at) VALUES (?,?,'rollback','ACTIVE',UTC_TIMESTAMP(6))", postId, id);
+        boolean campusSchemaInstalled = campusSchemaInstalled();
+        if (campusSchemaInstalled) {
+            db.update("INSERT INTO post_likes VALUES (?,?,TRUE,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))", postId, id);
+        }
         var multicaster = context.getBean("applicationEventMulticaster",
                 org.springframework.context.event.ApplicationEventMulticaster.class);
         org.springframework.context.ApplicationListener<org.springframework.context.PayloadApplicationEvent<?>> listener = event -> {
@@ -230,6 +249,10 @@ class AuthIntegrationTest {
                 assertThat(db.queryForObject("SELECT status FROM posts WHERE id=?", String.class, postId)).isEqualTo("DELETED");
                 assertThat(db.queryForObject("SELECT COUNT(*) FROM ratings WHERE user_id=?", Integer.class, id)).isZero();
                 assertThat(db.queryForObject("SELECT status FROM comments WHERE user_id=?", String.class, id)).isEqualTo("DELETED");
+                if (campusSchemaInstalled) {
+                    assertThat(db.queryForObject("SELECT COUNT(*) FROM post_likes WHERE user_id=?", Integer.class, id))
+                            .isZero();
+                }
                 db.update("UPDATE users SET nickname='listener update' WHERE id=?", id);
                 throw new IllegalStateException("simulated module failure");
             }
@@ -246,6 +269,121 @@ class AuthIntegrationTest {
         assertThat(db.queryForObject("SELECT status FROM posts WHERE id=?", String.class, postId)).isEqualTo("ACTIVE");
         assertThat(db.queryForObject("SELECT COUNT(*) FROM ratings WHERE user_id=?", Integer.class, id)).isEqualTo(1);
         assertThat(db.queryForObject("SELECT status FROM comments WHERE user_id=?", String.class, id)).isEqualTo("ACTIVE");
+        if (campusSchemaInstalled) {
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM post_likes WHERE user_id=? AND active=TRUE",
+                    Integer.class, id)).isEqualTo(1);
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM comments WHERE user_id=? AND deleted_at IS NOT NULL",
+                    Integer.class, id)).isZero();
+        }
+    }
+
+    @Test
+    void campusEndpointsEnforceJwtAndAdminRole() {
+        expect(post("/campus-entities", Map.of("type", "TEACHER", "name", "联调老师", "department", "测试院系")),
+                HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED");
+        String user = account();
+        expect(register(user), HttpStatus.CREATED, "OK");
+        String userToken = token(user);
+        expect(get("/admin/campus-entities", userToken), HttpStatus.FORBIDDEN, "FORBIDDEN");
+        if (!campusSchemaInstalled()) {
+            expect(get("/campus-entities?type=TEACHER", null), HttpStatus.SERVICE_UNAVAILABLE, "DEPENDENCY_UNAVAILABLE");
+            return;
+        }
+        var submitted = authenticated("/campus-entities", HttpMethod.POST, userToken,
+                Map.of("type", "TEACHER", "name", user, "department", "隔离测试院系"));
+        expect(submitted, HttpStatus.OK, "OK");
+        String id = submitted.getBody().path("data").path("id").asText();
+        expect(get("/campus-entities/" + id, null), HttpStatus.NOT_FOUND, "NOT_FOUND");
+        String admin = account();
+        authService.initializeAdmin(admin, PASSWORD, "榜单验收管理员");
+        String adminToken = token(admin);
+        expect(get("/admin/campus-entities?status=PENDING&type=TEACHER", adminToken), HttpStatus.OK, "OK");
+        expect(authenticated("/admin/campus-entities/" + id + "/review", HttpMethod.POST, adminToken,
+                Map.of("decision", "APPROVE")), HttpStatus.OK, "OK");
+        expect(get("/campus-entities/" + id, null), HttpStatus.OK, "OK");
+        expect(authenticated("/campus-entities/" + id + "/rating", HttpMethod.PUT, adminToken,
+                Map.of("score", 5)), HttpStatus.FORBIDDEN, "FORBIDDEN");
+    }
+
+    @Test
+    void campusRankingsUseProductionVisibilityAndConfirmedAssociations() {
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE version='10' AND success",
+            Integer.class)).isEqualTo(1);
+        String teacher = account();
+        expect(register(teacher), HttpStatus.CREATED, "OK");
+        String ownerToken = token(teacher);
+        var submitted = authenticated("/campus-entities", HttpMethod.POST, ownerToken,
+            Map.of("type", "TEACHER", "name", teacher, "department", "榜单联调"));
+        expect(submitted, HttpStatus.OK, "OK");
+        long entityId = submitted.getBody().path("data").path("id").asLong();
+        assertThat(campusCatalog.listActiveEntities()).noneMatch(item -> item.id() == entityId);
+        String admin = account();
+        authService.initializeAdmin(admin, PASSWORD, "榜单联调管理");
+        String adminToken = token(admin);
+        expect(authenticated("/admin/campus-entities/" + entityId + "/review", HttpMethod.POST, adminToken,
+            Map.of("decision", "APPROVE")), HttpStatus.OK, "OK");
+
+        assertThat(campusCatalog.listActiveEntities()).anyMatch(item -> item.id() == entityId);
+        String campusPath = "/campus-entities/" + entityId;
+        for (int voter = 0; voter < 5; voter++) {
+            String user = account();
+            expect(register(user), HttpStatus.CREATED, "OK");
+            expect(authenticated(campusPath + "/rating", HttpMethod.PUT, token(user), Map.of("score", 5)),
+                HttpStatus.OK, "OK");
+            assertThat(get(campusPath, null).getBody().at("/data/rankingEligible").asBoolean()).isEqualTo(voter == 4);
+        }
+        assertCampusParticipants(entityId, 5);
+
+        var post = authenticated("/posts", HttpMethod.POST, ownerToken,
+            Map.of("text", "本人确认关联的公开动态", "mediaIds", java.util.List.of(), "tags", java.util.List.of()));
+        expect(post, HttpStatus.OK, "OK");
+        long postId = post.getBody().path("data").path("id").asLong();
+        String postPath = "/posts/" + postId;
+        String link = postPath + "/campus-entities/" + entityId;
+        expect(authenticated(link, HttpMethod.PUT, null, null), HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED");
+
+        String reader = account();
+        expect(register(reader), HttpStatus.CREATED, "OK");
+        String readerToken = token(reader);
+        expect(authenticated(link, HttpMethod.PUT, readerToken, null), HttpStatus.FORBIDDEN, "FORBIDDEN");
+        expect(authenticated(link, HttpMethod.PUT, ownerToken, null), HttpStatus.OK, "OK");
+        expect(authenticated(link, HttpMethod.PUT, ownerToken, null), HttpStatus.OK, "OK");
+        assertCampusParticipants(entityId, 6);
+        expect(authenticated(link, HttpMethod.DELETE, ownerToken, null), HttpStatus.OK, "OK");
+        assertCampusParticipants(entityId, 5);
+        expect(authenticated(link, HttpMethod.PUT, ownerToken, null), HttpStatus.OK, "OK");
+
+        expect(authenticated(postPath + "/like", HttpMethod.PUT, readerToken, null), HttpStatus.OK, "OK");
+        assertThat(weeklyContains(postId)).isTrue();
+        expect(authenticated("/admin" + postPath, HttpMethod.DELETE, adminToken, null), HttpStatus.OK, "OK");
+        assertThat(weeklyContains(postId)).isFalse();
+        assertCampusParticipants(entityId, 5);
+    }
+
+    private void assertCampusParticipants(long entityId, int expected) {
+        var response = get("/rankings/campus?type=TEACHER&direction=RED&pageSize=50", null);
+        expect(response, HttpStatus.OK, "OK");
+        for (JsonNode rank : response.getBody().at("/data/items")) {
+            if (rank.at("/entity/id").asLong() == entityId) {
+                assertThat(rank.path("participantCount").asInt()).isEqualTo(expected);
+                return;
+            }
+        }
+        throw new AssertionError("Approved teacher is missing from campus ranking");
+    }
+
+    private boolean weeklyContains(long postId) {
+        var response = get("/rankings/posts/weekly", null);
+        expect(response, HttpStatus.OK, "OK");
+        for (JsonNode item : response.getBody().at("/data/items")) {
+            if (item.path("postId").asLong() == postId) return true;
+        }
+        return false;
+    }
+
+    private boolean campusSchemaInstalled() {
+        return db.queryForObject("SELECT COUNT(*) FROM information_schema.tables "
+                + "WHERE table_schema=DATABASE() AND table_name='post_likes'", Integer.class) == 1;
     }
 
     private ResponseEntity<JsonNode> change(String token, String oldPassword, String newPassword) {

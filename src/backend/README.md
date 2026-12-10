@@ -93,3 +93,16 @@ M01 新增好友申请/处理/解除、真实业务每日活跃记录、管理�
 ### 兴趣资料与每周好友推荐
 
 启动执行 V7 新迁移，新增40项兴趣目录、本人兴趣整体替换、独立推荐开关与每周最多5人的推荐。见 [M01接口](../../specs/contracts/m01-interests-recommendations.md)。周名单持久化，查询实时过滤禁用、开关、好友和待处理申请；首次生成每实例最多4并发、SQL超时5秒、事务上限15秒，超额返回503。已有准入和完整压测诊断均保留。
+
+
+## M04 校园互动与榜单
+
+在 V1–V9 基线上启动时 Flyway 自动执行 V10。既有评分回填为评分事件，软删评论仍保持隐藏。周榜和对象关联复用 M02 的动态可见性，M03 的搜索建议读取已审核条目目录。
+
+在独立 MySQL 8.4 测试库、随机管理员密码和本机地址下启动后端，以真实 JWT 验证用户提审、审核公开、图片和排行读写。在 `src/backend/` 下运行：
+
+```sh
+python3 scripts/verify_m04_campus.py http://127.0.0.1:8080/api/v1 ../../specs/contracts/m04-campus-teacher-seeds.json
+```
+
+脚本读取启动后端时设置的 `MOMENTS_ADMIN_ACCOUNT` 和 `MOMENTS_ADMIN_PASSWORD`，在隔离库写入测试数据。使用新库执行以避免真实教师样例发生重复提交。接口和批次限制见 [M04 榜单契约](../../specs/contracts/m04-campus-rankings.md)，实测结果见 [第三周验证证据](../../tests/evidence/M04/week3/README.md)。

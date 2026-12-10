@@ -21,6 +21,8 @@ import org.springframework.context.ApplicationContext;
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.flyway.enabled=false",
+        "MOMENTS_ADMIN_ACCOUNT=",
+        "MOMENTS_ADMIN_PASSWORD=",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "moments.jwt.secret=c2VjcmV0LXNlY3JldC1zZWNyZXQtc2VjcmV0LXNlY3JldC0xMjM0NTY3OA==",
         "moments.media.storage-dir=${java.io.tmpdir}/moments-mutual-aid-context",

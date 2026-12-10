@@ -392,7 +392,7 @@ class PostIntegrationTest {
                     ports.as(user, Role.USER);
                     try {
                         start.await();
-                        return service.create(new PostChange("并发标签", List.of(), List.of("共同标签"))).id();
+                        return service.create(new PostChange("并发标签", List.of(), List.of("共同标签"), null)).id();
                     } finally {
                         ports.logout();
                     }
