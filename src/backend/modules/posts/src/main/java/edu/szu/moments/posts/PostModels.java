@@ -3,6 +3,7 @@ package edu.szu.moments.posts;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
 public final class PostModels {
     private PostModels() {}
@@ -26,6 +27,8 @@ public final class PostModels {
                            List<String> tags, Instant createdAt, Instant updatedAt,
                            RatingSummary rating,
                            PostEntity.Kind kind, PostEntity.AidStatus aidStatus) {}
+    public record AdminPostView(@JsonUnwrapped PostView post, Instant publishAt,
+                                Instant deadline, Integer capacity, Integer remainingCount) {}
     public record PageView<T>(List<T> items, int page, int pageSize, long total) {}
     public record PostState(long id, long authorId) {}
     /** 供 M07 互助模块读取分类与求助状态；不改变 PostState 的既有调用方。 */

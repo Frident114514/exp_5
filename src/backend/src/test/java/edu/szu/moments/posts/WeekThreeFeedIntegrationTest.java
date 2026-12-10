@@ -24,6 +24,41 @@ class WeekThreeFeedIntegrationTest {
     record User(long id, String token) {}
 
     @Test
+    void adminListReturnsAppointmentSummaryWithoutChangingPublicPosts() {
+        var author = user();
+        var admin = user("ADMIN");
+        String tag = tag();
+        long open = post(author, tag, "HELP_WANTED");
+        long full = post(author, tag, "HELP_WANTED");
+        long ordinary = post(author, tag, "NORMAL");
+        Instant publishAt = Instant.parse("2026-12-08T08:00:00Z");
+        createAppointment(author, open, publishAt, 201);
+        createAppointment(author, full, publishAt, 201);
+        db.update("UPDATE appointments SET approved_count=capacity, remaining_count=0, business_status='FULL' WHERE post_id=?", full);
+
+        String route = "/admin/posts?tag=" + tag + "&pageSize=2";
+        get(route, author.token(), 403);
+        var firstPage = get(route, admin.token(), 200);
+        assertThat(firstPage.path("total").asLong()).isEqualTo(3);
+        assertThat(ids(firstPage)).containsExactly(ordinary, full);
+        var noAppointment = firstPage.path("items").get(0);
+        for (String field : List.of("publishAt", "deadline", "capacity", "remainingCount")) {
+            assertThat(noAppointment.path(field).isNull()).as(field).isTrue();
+            assertThat(get("/posts/" + open, null, 200).has(field)).as(field).isFalse();
+        }
+        assertThat(noAppointment.path("author").path("id").asLong()).isEqualTo(author.id());
+        assertThat(firstPage.path("items").get(1).path("remainingCount").asInt(-1)).isZero();
+
+        var next = get(route + "&page=2", admin.token(), 200);
+        assertThat(ids(next)).containsExactly(open);
+        var item = next.path("items").get(0);
+        assertThat(item.path("publishAt").asText()).isEqualTo(publishAt.toString());
+        assertThat(item.path("deadline").asText()).isEqualTo(publishAt.plusSeconds(7200).toString());
+        assertThat(item.path("capacity").asInt()).isEqualTo(2);
+        assertThat(item.path("remainingCount").asInt()).isEqualTo(2);
+    }
+
+    @Test
     void latestAndHotUseStableDatabasePagesAndFilterBeforeCounting() {
         var first = user();
         var reader = user();
@@ -127,14 +162,20 @@ class WeekThreeFeedIntegrationTest {
     private String tag() { return "w3" + UUID.randomUUID().toString().substring(0, 8); }
 
     private User user() {
+        return user("USER");
+    }
+
+    private User user(String role) {
         String account = "m02_" + tag();
         String password = "WeekThree-fixture-1";
         var registered = http.postForEntity("/api/v1/auth/register",
             Map.of("account", account, "nickname", account, "password", password), JsonNode.class);
         assertThat(registered.getStatusCode().value()).isEqualTo(201);
+        long id = registered.getBody().path("data").path("id").asLong();
+        if ("ADMIN".equals(role)) db.update("UPDATE users SET role='ADMIN' WHERE id=?", id);
         var login = http.postForEntity("/api/v1/auth/login", Map.of("account", account, "password", password), JsonNode.class);
         assertThat(login.getStatusCode().value()).isEqualTo(200);
-        return new User(registered.getBody().path("data").path("id").asLong(),
+        return new User(id,
             login.getBody().path("data").path("accessToken").asText());
     }
 

@@ -1,8 +1,12 @@
 package edu.szu.moments.posts;
 
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -56,6 +60,24 @@ public class DatabasePublicPostQuery implements PublicPostQuery {
         return db.query("SELECT " + KIND + FROM + VISIBILITY + " AND p.id=:id",
             new MapSqlParameterSource("id", id).addValue("now", Timestamp.from(clock.instant())),
             (rs, row) -> PostEntity.Kind.valueOf(rs.getString(1))).stream().findFirst().orElse(null);
+    }
+
+    @Override
+    public Map<Long, AppointmentSummary> appointmentSummaries(List<Long> postIds) {
+        if (postIds.isEmpty()) return Map.of();
+        return db.query("""
+            SELECT post_id, publish_at, deadline, capacity, remaining_count
+            FROM appointments WHERE post_id IN (:postIds)
+            """, new MapSqlParameterSource("postIds", postIds), rows -> {
+            Map<Long, AppointmentSummary> summaries = new HashMap<>();
+            while (rows.next()) {
+                summaries.put(rows.getLong("post_id"), new AppointmentSummary(
+                    rows.getObject("publish_at", LocalDateTime.class).toInstant(ZoneOffset.UTC),
+                    rows.getObject("deadline", LocalDateTime.class).toInstant(ZoneOffset.UTC),
+                    rows.getInt("capacity"), rows.getInt("remaining_count")));
+            }
+            return summaries;
+        });
     }
 
     @Override

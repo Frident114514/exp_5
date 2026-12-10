@@ -36,8 +36,10 @@ M01 第二周新增好友申请、好友关系与后台统计，完整字段、�
 | U05 | `POST /posts/{postId}/comments` | 非作者用户 | `content`：1–500 字符 | 新评论 ID、作者、时间 |
 | A01 | `GET /admin/users` | 管理员 | 关键词、分页 | 用户列表 |
 | A01 | `DELETE /admin/users/{userId}` | 管理员 | 无 | 成功状态 |
-| A02 | `GET /admin/posts` | 管理员 | 关键词、作者、日期、标签、分页 | 动态列表 |
+| A02 | `GET /admin/posts` | 管理员 | 关键词、作者、日期、标签、分页 | 动态列表；每条附 `publishAt`（预约开放时间）、`deadline`（报名截止时间）、`capacity`（总名额）、`remainingCount`（剩余库存） |
 | A02 | `DELETE /admin/posts/{postId}` | 管理员 | 无 | 成功状态 |
+
+后台动态列表的预约字段位于 `data.items[]`，与动态 `id` 同级。时间为 UTC ISO 8601；无关联预约时四项均为 `null`，满员时 `remainingCount` 为 `0`。分页、可见性和公开动态接口保持原有行为。
 
 `from`、`to` 使用 `YYYY-MM-DD`，按北京时间的自然日筛选，包含起止日期；`from` 不得晚于 `to`。`tag` 一次传一个标签，日期与标签条件同时存在时取交集。删除接口统一返回 HTTP 200 和 `code: "OK"`。
 

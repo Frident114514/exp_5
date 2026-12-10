@@ -63,7 +63,7 @@ public class PostController {
     }
 
     @GetMapping("/admin/posts")
-    public ApiResponse<PageView<PostView>> adminList(
+    public ApiResponse<PageView<AdminPostView>> adminList(
             @RequestParam(required = false) String from,
             @RequestParam(required = false) String to,
             @RequestParam(required = false) String tag,

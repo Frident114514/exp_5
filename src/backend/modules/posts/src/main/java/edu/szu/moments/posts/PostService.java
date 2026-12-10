@@ -166,9 +166,18 @@ public class PostService {
         return list(PostFilter.parse(null, null, null, null, actor.id(), page, pageSize));
     }
 
-    public PageView<PostView> adminList(PostFilter filter) {
+    public PageView<AdminPostView> adminList(PostFilter filter) {
         requireRole(Role.ADMIN);
-        return publicList(filter);
+        var page = publicList(filter);
+        Map<Long, PublicPostQuery.AppointmentSummary> appointments = publicQuery == null || page.items().isEmpty()
+            ? Map.of() : publicQuery.appointmentSummaries(page.items().stream().map(PostView::id).toList());
+        var items = page.items().stream().map(post -> {
+            var appointment = appointments.get(post.id());
+            return appointment == null ? new AdminPostView(post, null, null, null, null)
+                : new AdminPostView(post, appointment.publishAt(), appointment.deadline(),
+                    appointment.capacity(), appointment.remainingCount());
+        }).toList();
+        return new PageView<>(items, page.page(), page.pageSize(), page.total());
     }
 
     private PageView<PostView> list(PostFilter filter) {

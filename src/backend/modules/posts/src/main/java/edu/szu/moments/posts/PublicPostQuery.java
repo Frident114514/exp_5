@@ -1,6 +1,8 @@
 package edu.szu.moments.posts;
 
 import java.util.List;
+import java.util.Map;
+import java.time.Instant;
 
 public interface PublicPostQuery {
     enum Order {
@@ -23,7 +25,9 @@ public interface PublicPostQuery {
 
     record Item(long id, long authorId, PostEntity.Kind kind) {}
     record Result(List<Item> items, long total) {}
+    record AppointmentSummary(Instant publishAt, Instant deadline, int capacity, int remainingCount) {}
 
     Result find(PostFilter filter, Options options);
+    Map<Long, AppointmentSummary> appointmentSummaries(List<Long> postIds);
     PostEntity.Kind visibleKind(long id);
 }
