@@ -33,3 +33,23 @@
 | M04-I02 | 待指定 | M01 主工程 + M07 小程序；两个真实账号 | 用户乙从小程序详情页评论，刷新并分页查看；用户甲验证本人不能评论。 | 未执行；不能记为通过。 | — | 待 M07 页面接入三个接口后复验。 |
 | M04-I03 | 待指定 | M01 禁用流程 + 同一数据库事务 | 禁用有评分和评论的用户，验证动态隐藏、评论隐藏、评分删除和 JWT 失效整体提交或回滚。 | 未执行；当前仅有 M04 内部清理入口测试。 | — | 待 M01 接入同步 `UserDisabled` 监听器后复验。 |
 | M04-P01 | 待指定 | 独立压测端 + 主工程部署环境 | 运行评分写入、评论读取和混合业务的并发/容量测试，记录 QPS、P95、错误率和数据库资源。 | 未执行；当前并发测试只验证数据一致性。 | — | 待全组确定容量指标和部署环境。 |
+
+## 第三周复验与交接
+
+执行人梁国浩，记录日期 2026-12-10。主工程用真实 JWT 与隔离 Docker MySQL 8.4，模块测试用测试适配器。命令和 Maven/Flyway 摘要见 [第三周证据](week3/README.md)。
+
+| 用例 | 执行结果 | 验收依据 |
+| --- | --- | --- |
+| W3-M04-01 自然周热帖 | 点赞/撤赞幂等、北京时间边界、评论上限、封存并发、先过滤后取十及隐藏项保留历史名次通过 | `InteractionHttpIntegrationTest` 与 [模块摘要](week3/mysql84-module-final.log) |
+| W3-M04-02 条目审核 | 重复条目冲突、仅被拒条目可由原提交者修订、未批准条目不可见。真实 JWT 校验未登录 401、普通用户审核 403、批准后公开 | `campusSubmissionsStayPrivateUntilAdminApprovalAndOnlyRejectedItemsCanBeRevised`、`campusEndpointsEnforceJwtAndAdminRole` |
+| W3-M04-03 对象互动与红黑榜 | 评分人数门槛、权重、顺序、撤赞及关联回收、实时名次变化和月度封存通过。关联回收以测试适配器验证 | `campusRankingRequiresFiveRatersUsesContributionWeightsAndKeepsMonthlySnapshot` |
+| W3-M04-04 迁移与禁用 | 旧库继续评分评论；启用候选库后验证点赞清理、评论软删和故障原子回滚。真实 JWT 在禁用后失效 | `disablingUserHidesPostsAndRemovesTheirInteractionsInOneTransaction`、`synchronousDisableFailureRollsBackUserAndAudit`；[旧库](week3/mysql84-backend-final.log)、[候选库](week3/mysql84-backend-candidate.log) |
+| W3-M04-05 全组容量 | 第三周未复测，沿用 [M01 容量未通过记录](../M01/spike-2026-11-25/README.md) | 部署环境和全组混合负载待协调 |
+
+第一周台账保留执行当时的结果。M04-I03 涉及的真实禁用成功路径和故障回滚已在 W3-M04-04 复验。M04-I01 的动态详情摘要和 M04-I02 的小程序双账号完整流程仍按其验收步骤记录。
+
+跨成员待办由 M01 登记 Flyway、M02 提供生产公开/关联端口、M03 联验菜品媒体、M05/M08 接入页面并由对接成员复核。跨周修改、分母、并列和重叠规则待侯坚楷确认，[三条真实教师数据](../../../specs/contracts/m04-campus-teacher-seeds.json)已在隔离库完成从提审到公开的验证，正式环境录入及菜品实际图片待办。
+
+### 接入分支复验补记
+
+代码 `eefc565` 完成 V10、生产公开可见性、确认关联以及 M03 目录。W3-M04-01 至 04 的后端结果已在真实 HTTP 或 MySQL 8.4 复验。W3-M04-05 已完成榜单专项 10,000 次混合请求，最终轮 32 工作线程、0 错误，P95 158.90 ms。全组容量、实际页面验收和真实菜品取证保留待验收。复验步骤和范围见 [主工程接入复验](week3/README.md#主工程接入复验)。

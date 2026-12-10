@@ -1,0 +1,4 @@
+MySQL 8.4 | 2026-12-10 | Public faculty catalog seed verification
+[Flyway] Applied 8 migrations to a fresh disposable schema, including the M04 candidate.
+MySQL 8.4, disposable schema and real JWT
+3 seed payloads submitted as PENDING, hidden from guests, approved via admin API, and public with zero ratings.
