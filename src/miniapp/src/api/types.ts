@@ -76,6 +76,13 @@ export const TOKEN_EXPIRE_HOURS = 12
 /** 本地登录态缓存键；改版时递增版本号使旧缓存失效。 */
 export const AUTH_STORAGE_KEY = 'moments.auth.v1'
 
+/**
+ * M06 的 `api/session.ts` 使用的兼容键。
+ * 登录态只有一个来源（stores/auth），写入时同步两份、清理时一起删，
+ * 避免作者页和账号页各读一套令牌。
+ */
+export const AUTH_SESSION_COMPAT_KEY = 'moments.auth.session'
+
 /* ------------------------------------------------------------------ 动态与媒体 */
 
 /** 作者摘要（M07 命名）。 */

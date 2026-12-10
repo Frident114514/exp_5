@@ -19,6 +19,8 @@
 | [m01-interests-recommendations.md](m01-interests-recommendations.md) | M01 兴趣目录、两个开关与每周好友推荐 |
 | [interaction-module.md](interaction-module.md) | M04 评分评论与摘要 |
 | [m03-search-hot.md](m03-search-hot.md) | M03 第三周自然语言搜索、热搜规则（交侯坚楷确认）、菜品/老师建议及视频封面摘要契约 |
+| [miniapp-module.md](miniapp-module.md) | M05 小程序工程边界、请求层与接口模块、路由登记、登录态与待确认项 |
+| [miniapp-ui.md](miniapp-ui.md) | **第 2 周定稿**：小程序颜色、字号、间距、导航、公共组件、页面状态与登录权限规范，M06/M07 共用 |
 
 当前三周范围及各端负责人见 [任务补充](../three-week-plan.md)。各模块约定的确认和验收状态见 [总任务表](../tasks.md)，文档存在不代表已联调。
 

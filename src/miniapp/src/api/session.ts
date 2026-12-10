@@ -1,3 +1,7 @@
+// 这里用无后缀导入：session.ts 只被 M06 的 node:test（CommonJS 编译）与 vitest 使用，
+// 不参与 M07 的 `node tests/index.ts` 纯 ESM 链路（那条链路上的文件才需要 .ts 后缀）。
+import { AUTH_SESSION_COMPAT_KEY, AUTH_STORAGE_KEY } from './types'
+
 export interface AuthUser {
   id: number
   account?: string
@@ -17,10 +21,14 @@ export interface KeyValueStorage {
   remove(key: string): void
 }
 
-/** M05 正式登录状态使用的唯一键；保存结构即 AuthSession。 */
-export const AUTH_SESSION_STORAGE_KEY = 'moments.auth.session'
+/**
+ * 与 M05 登录态共用同一个键，保证作者页与账号页只有一套登录态。
+ * stores/auth.ts 写入时会同时写 AUTH_STORAGE_KEY 与本键，读取时优先 AUTH_STORAGE_KEY。
+ */
+export const AUTH_SESSION_STORAGE_KEY = AUTH_SESSION_COMPAT_KEY
 
 const SESSION_KEYS = [
+  AUTH_STORAGE_KEY,
   AUTH_SESSION_STORAGE_KEY,
   'moments.auth',
   'auth.session',
@@ -116,7 +124,13 @@ export function saveAuthSession(session: AuthSession, storage: KeyValueStorage =
 }
 
 export function clearAuthSession(storage: KeyValueStorage = uniStorage): void {
-  storage.remove(AUTH_SESSION_STORAGE_KEY)
+  // 兼容键与正式键一起清，避免退出一半仍有残留令牌。
+  for (const key of SESSION_KEYS) {
+    storage.remove(key)
+  }
+  for (const key of TOKEN_KEYS) {
+    storage.remove(key)
+  }
 }
 
 export function isSessionExpired(session: AuthSession, now: number = Date.now()): boolean {

@@ -12,7 +12,13 @@
  */
 
 import { reactive } from 'vue'
-import { AUTH_STORAGE_KEY, TOKEN_EXPIRE_HOURS, isAdmin, type AuthUser } from '../api/types.ts'
+import {
+  AUTH_SESSION_COMPAT_KEY,
+  AUTH_STORAGE_KEY,
+  TOKEN_EXPIRE_HOURS,
+  isAdmin,
+  type AuthUser,
+} from '../api/types.ts'
 
 export { AUTH_STORAGE_KEY, TOKEN_EXPIRE_HOURS }
 
@@ -83,8 +89,11 @@ function persist(): void {
   try {
     if (session) {
       uni.setStorageSync(AUTH_STORAGE_KEY, session)
+      // 同步写 M06 的兼容键，保证作者页与账号页读到同一份登录态。
+      uni.setStorageSync(AUTH_SESSION_COMPAT_KEY, session)
     } else {
       uni.removeStorageSync(AUTH_STORAGE_KEY)
+      uni.removeStorageSync(AUTH_SESSION_COMPAT_KEY)
     }
   } catch (error) {
     // 存储失败不影响本次会话，只是重启后需要重新登录。
@@ -133,6 +142,10 @@ export const authStore = {
     let raw: unknown = ''
     try {
       raw = uni.getStorageSync(AUTH_STORAGE_KEY)
+      if (raw === '' || raw === undefined || raw === null) {
+        // 兼容 M06 作者页早期写入的会话键；统一后由本 store 双写。
+        raw = uni.getStorageSync(AUTH_SESSION_COMPAT_KEY)
+      }
     } catch (error) {
       console.warn('[auth] 读取本地登录态失败', error)
       return

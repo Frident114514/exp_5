@@ -106,6 +106,32 @@ export const ROUTES = {
     requiredParams: [],
     optionalParams: [],
   },
+  friends: {
+    path: '/pages/friends/index',
+    title: '好友',
+    owner: 'M05',
+    // 第二周新增：好友列表与解除好友，需要登录。
+    requiresAuth: true,
+    requiredParams: [],
+    optionalParams: [],
+  },
+  friendRequests: {
+    path: '/pages/friend-requests/index',
+    title: '好友申请',
+    owner: 'M05',
+    // 收到的待处理申请；切换标签可看发出的申请由页面内状态处理，不走路由参数。
+    requiresAuth: true,
+    requiredParams: [],
+    optionalParams: [],
+  },
+  userSearch: {
+    path: '/pages/user-search/index',
+    title: '搜索用户',
+    owner: 'M05',
+    requiresAuth: true,
+    requiredParams: [],
+    optionalParams: [],
+  },
 } as const satisfies Record<string, RouteDefinition>
 
 export type RouteName = keyof typeof ROUTES

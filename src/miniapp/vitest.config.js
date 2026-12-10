@@ -23,6 +23,8 @@ export default defineConfig({
     include: ['tests/**/*.spec.ts', 'tests/mockPostApi.test.ts', 'tests/postRules.test.ts'],
     env: {
       VITE_API_BASE_URL: 'http://127.0.0.1:8080/api/v1',
+      // 固定走真实接口分支：本机 .env.local 打开模拟接口时，runtime 测试不应被带偏。
+      VITE_MINIAPP_USE_MOCK: 'false',
     },
   },
 })

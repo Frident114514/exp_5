@@ -65,6 +65,24 @@
       "style": {
         "navigationBarTitleText": "修改密码"
       }
+    },
+    {
+      "path": "pages/friends/index",
+      "style": {
+        "navigationBarTitleText": "好友"
+      }
+    },
+    {
+      "path": "pages/friend-requests/index",
+      "style": {
+        "navigationBarTitleText": "好友申请"
+      }
+    },
+    {
+      "path": "pages/user-search/index",
+      "style": {
+        "navigationBarTitleText": "搜索用户"
+      }
     }
   ],
   "globalStyle": {
