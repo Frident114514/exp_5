@@ -42,6 +42,11 @@ function setup(result?: LoginResult) {
     editSensitiveWord: vi.fn(),
     setSensitiveWordEnabled: vi.fn(),
     deleteSensitiveWord: vi.fn(),
+    getHotSearches: vi.fn(),
+    listBlockedHotTerms: vi.fn(),
+    setHotTermBlocked: vi.fn(),
+    listCampusEntities: vi.fn(),
+    reviewCampusEntity: vi.fn(),
   }
   return { api, storage, loginResult }
 }

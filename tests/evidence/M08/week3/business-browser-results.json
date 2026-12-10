@@ -1,0 +1,77 @@
+[
+  {
+    "name": "导航包含条目审核",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "动态列表显示类型标签",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "动态列表显示预约信息",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "满员的预约带已满标记",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "按缺人筛选后为 4 条",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "筛选结果的类型都是缺人",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "求助状态在非求助类型下不可用",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "默认显示待审核条目",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "待审核条目提供通过和拒绝",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "通过后离开待审核列表",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "拒绝必须填写理由",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "两个条目审核后待审核列表为空",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "已拒绝列表显示拒绝理由",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "总览记录条目审核操作",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "页面没有脚本错误",
+    "ok": true,
+    "detail": ""
+  }
+]

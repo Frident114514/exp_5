@@ -1,5 +1,5 @@
 import { ApiError } from '../data/http'
-import type { PostQuery, UserQuery } from '../data/models'
+import type { AidStatus, PostKind, PostQuery, UserQuery } from '../data/models'
 
 export interface PostFilters {
   keyword: string
@@ -7,6 +7,8 @@ export interface PostFilters {
   from: string
   to: string
   tag: string
+  kind?: '' | PostKind
+  aidStatus?: '' | AidStatus
 }
 
 /*
@@ -71,6 +73,9 @@ export function buildPostQuery(filters: PostFilters, page = 1, pageSize = 10): P
     authorId,
     from: filters.from || undefined,
     to: filters.to || undefined,
+    kind: filters.kind || undefined,
+    // 服务端只对求助动态使用该条件，其他类型不发送。
+    aidStatus: filters.kind === 'HELP' ? filters.aidStatus || undefined : undefined,
     page,
     pageSize,
   }

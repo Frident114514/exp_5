@@ -9,6 +9,8 @@ defineProps<{
   description: string
   confirmLabel: string
   submitting: boolean
+  /** 破坏性操作使用 danger，恢复等操作使用 primary。 */
+  confirmType?: 'danger' | 'primary'
 }>()
 
 defineEmits<{ cancel: []; confirm: [] }>()
@@ -34,7 +36,7 @@ defineEmits<{ cancel: []; confirm: [] }>()
     <template #footer>
       <el-button :disabled="submitting" @click="$emit('cancel')">取消</el-button>
       <el-button
-        type="danger"
+        :type="confirmType || 'danger'"
         :disabled="submitting"
         :loading="submitting"
         @click="$emit('confirm')"

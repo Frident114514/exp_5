@@ -6,6 +6,8 @@ import {
   Grid,
   Lock,
   SwitchButton,
+  Stamp,
+  TrendCharts,
   User,
   Warning,
 } from '@element-plus/icons-vue'
@@ -63,11 +65,17 @@ async function logout(): Promise<void> {
         <RouterLink to="/posts" :class="{ active: route.path === '/posts' }">
           <el-icon><Document /></el-icon><span>动态管理</span>
         </RouterLink>
+        <RouterLink to="/campus-entities" :class="{ active: route.path === '/campus-entities' }">
+          <el-icon><Stamp /></el-icon><span>条目审核</span>
+        </RouterLink>
         <RouterLink to="/sensitive-words" :class="{ active: route.path === '/sensitive-words' }">
           <el-icon><Warning /></el-icon><span>敏感词管理</span>
         </RouterLink>
         <RouterLink to="/statistics" :class="{ active: route.path === '/statistics' }">
           <el-icon><DataAnalysis /></el-icon><span>统计概览</span>
+        </RouterLink>
+        <RouterLink to="/hot-searches" :class="{ active: route.path === '/hot-searches' }">
+          <el-icon><TrendCharts /></el-icon><span>热搜管理</span>
         </RouterLink>
       </nav>
       <div class="sidebar-note">

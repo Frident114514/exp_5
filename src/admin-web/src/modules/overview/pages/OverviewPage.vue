@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { DataAnalysis, Document, Refresh, User, Warning } from '@element-plus/icons-vue'
+import {
+  DataAnalysis,
+  Document,
+  Refresh,
+  Stamp,
+  TrendCharts,
+  User,
+  Warning,
+} from '@element-plus/icons-vue'
 import { ElRadioButton, ElRadioGroup } from 'element-plus'
 import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -28,7 +36,14 @@ const todayActive = computed(() => data.value?.daily.at(-1)?.activeUsers ?? null
 const quickEntries = [
   { path: '/users', title: '用户管理', detail: '按账号或昵称查找并处理用户', icon: User },
   { path: '/posts', title: '动态管理', detail: '查看正文、媒体与标签并处理动态', icon: Document },
+  { path: '/campus-entities', title: '条目审核', detail: '审核用户提交的菜品和老师', icon: Stamp },
   { path: '/sensitive-words', title: '敏感词管理', detail: '维护词条及其启用状态', icon: Warning },
+  {
+    path: '/hot-searches',
+    title: '热搜管理',
+    detail: '查看热搜榜并屏蔽或恢复词条',
+    icon: TrendCharts,
+  },
   {
     path: '/statistics',
     title: '统计概览',

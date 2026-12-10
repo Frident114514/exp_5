@@ -26,6 +26,10 @@ const OPERATION_LABELS: Record<string, string> = {
   BATCH_ENABLE_WORDS: '批量启用敏感词',
   BATCH_DISABLE_WORDS: '批量停用敏感词',
   DELETE_WORD: '删除敏感词',
+  BLOCK_HOT_TERM: '屏蔽热搜词',
+  RESTORE_HOT_TERM: '恢复热搜词',
+  APPROVE_ENTITY: '通过条目',
+  REJECT_ENTITY: '拒绝条目',
 }
 
 /*

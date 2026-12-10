@@ -654,6 +654,12 @@ p {
 .post-cell-body {
   min-width: 0;
 }
+.appointment-line {
+  margin: 4px 0 0;
+  color: #7a6a4f;
+  font-size: 11px;
+  line-height: 1.6;
+}
 .post-thumb {
   position: relative;
   display: grid;
@@ -726,8 +732,14 @@ p {
 }
 .post-filter-form {
   display: grid;
-  grid-template-columns: 1.6fr 0.9fr 1fr 1.1fr 1.1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
+}
+.post-filter-form .el-form-item:first-child {
+  grid-column: span 2;
+}
+.post-filter-form .el-select {
+  width: 100%;
 }
 .post-filter-form .el-date-editor.el-input {
   width: 100%;

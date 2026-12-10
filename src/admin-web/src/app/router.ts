@@ -11,7 +11,9 @@ import { auth } from './services'
 */
 export function getReturnPath(input: unknown): string {
   if (typeof input !== 'string') return '/overview'
-  return /^\/(overview|users|posts|statistics|sensitive-words)(?:\?[^#]*)?$/.test(input)
+  return /^\/(overview|users|posts|campus-entities|statistics|sensitive-words|hot-searches)(?:\?[^#]*)?$/.test(
+    input,
+  )
     ? input
     : '/overview'
 }
@@ -53,6 +55,18 @@ export const router = createRouter({
           name: 'statistics',
           component: () => import('../modules/statistics/pages/StatisticsPage.vue'),
           meta: { title: '统计概览' },
+        },
+        {
+          path: 'hot-searches',
+          name: 'hotSearches',
+          component: () => import('../modules/hot-searches/pages/HotSearchesPage.vue'),
+          meta: { title: '热搜管理' },
+        },
+        {
+          path: 'campus-entities',
+          name: 'campusEntities',
+          component: () => import('../modules/campus-entities/pages/CampusEntitiesPage.vue'),
+          meta: { title: '条目审核' },
         },
         {
           path: 'sensitive-words',

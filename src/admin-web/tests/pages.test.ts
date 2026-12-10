@@ -91,7 +91,7 @@ describe('后台页面与路由集成', () => {
     expect(cards).toHaveLength(4)
     expect(cards[0]!.text()).toContain('25')
     expect(cards[3]!.text()).toContain('1')
-    expect(wrapper!.findAll('.quick-entry')).toHaveLength(4)
+    expect(wrapper!.findAll('.quick-entry')).toHaveLength(6)
     expect(wrapper!.text()).toContain('本次登录后还没有管理操作')
     await wrapper!
       .findAll('.el-radio-button')
@@ -318,5 +318,170 @@ describe('后台页面与路由集成', () => {
       timeout: 2500,
     })
     expect(wrapper!.text()).toContain('1 个已是停用状态')
+  })
+
+  it('动态列表可按业务类型筛选，并显示预约时间、名额和剩余库存', async () => {
+    await openApp()
+    await loginAdmin()
+    await appRouter.push('/posts')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('24 条记录'), { timeout: 2000 })
+    expect(wrapper!.findAll('.appointment-line').length).toBeGreaterThan(0)
+    wrapper!
+      .findAllComponents({ name: 'ElSelect' })[0]!
+      .vm.$emit('update:modelValue', 'HELP_WANTED')
+    await wrapper!.find('form').trigger('submit')
+    await vi.waitFor(() => expect(wrapper!.findAll('.appointment-line')).toHaveLength(4), {
+      timeout: 2000,
+    })
+    expect(wrapper!.text()).toContain('4 条记录')
+    const rows = wrapper!.findAll('.el-table__body tbody tr')
+    for (const row of rows) {
+      expect(row.text()).toContain('缺人')
+      expect(row.text()).toMatch(/名额 4 · 剩余 \d/)
+    }
+    expect(rows.filter((row) => row.text().includes('已满'))).toHaveLength(2)
+  })
+
+  it('条目默认显示待审核，通过和拒绝后进入对应状态，拒绝必须填写理由', async () => {
+    await openApp()
+    await loginAdmin()
+    await appRouter.push('/campus-entities')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('2 条记录'), { timeout: 2000 })
+    const rows = () => wrapper!.findAll('.el-table__body tbody tr')
+    const dialog = (title: string) =>
+      wrapper!.findAll('[role="dialog"]').find((candidate) => candidate.text().includes(title))!
+    const selectStatus = async (value: string) => {
+      wrapper!.findAllComponents({ name: 'ElSelect' })[1]!.vm.$emit('update:modelValue', value)
+      await wrapper!.find('form').trigger('submit')
+    }
+
+    await rows()
+      .find((row) => row.text().includes('黄焖鸡米饭'))!
+      .findAll('button')
+      .find((button) => button.text() === '通过')!
+      .trigger('click')
+    await dialog('通过条目')
+      .findAll('button')
+      .find((button) => button.text() === '确认通过')!
+      .trigger('click')
+    await vi.waitFor(
+      () => {
+        expect(wrapper!.text()).toContain('条目已通过')
+        expect(wrapper!.text()).toContain('1 条记录')
+      },
+      { timeout: 2500 },
+    )
+
+    await rows()
+      .find((row) => row.text().includes('陈明'))!
+      .findAll('button')
+      .find((button) => button.text() === '拒绝')!
+      .trigger('click')
+    await dialog('拒绝条目')
+      .findAll('button')
+      .find((button) => button.text() === '确认拒绝')!
+      .trigger('click')
+    await vi.waitFor(() => expect(dialog('拒绝条目').text()).toContain('拒绝理由须为'), {
+      timeout: 1000,
+    })
+    await dialog('拒绝条目').find('textarea').setValue('院系信息无法核实')
+    await dialog('拒绝条目')
+      .findAll('button')
+      .find((button) => button.text() === '确认拒绝')!
+      .trigger('click')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('条目已拒绝'), { timeout: 2500 })
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('没有符合条件的条目'), {
+      timeout: 2500,
+    })
+
+    await selectStatus('APPROVED')
+    await vi.waitFor(
+      () => {
+        expect(wrapper!.text()).toContain('麻辣香锅')
+        expect(wrapper!.text()).toContain('黄焖鸡米饭')
+      },
+      { timeout: 2000 },
+    )
+    await selectStatus('REJECTED')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('同名教师'), { timeout: 2000 })
+    expect(wrapper!.text()).toContain('理由：院系信息无法核实')
+
+    await appRouter.push('/overview')
+    await flushPromises()
+    const operations = wrapper!.find('.operation-list').text()
+    expect(operations).toContain('通过条目')
+    expect(operations).toContain('拒绝条目')
+  })
+
+  it('热搜词必须填写原因才能屏蔽，屏蔽后从榜单移到已屏蔽列表，恢复后回到榜单', async () => {
+    await openApp()
+    await loginAdmin()
+    await appRouter.push('/hot-searches')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('晚霞'), { timeout: 2000 })
+    const hotList = () => wrapper!.find('.hot-list')
+    const blockedList = () => wrapper!.find('.blocked-list')
+    expect(hotList().text()).toContain('食堂')
+    expect(blockedList().text()).toContain('广告引流')
+
+    await hotList()
+      .findAll('li')
+      .find((item) => item.text().includes('食堂'))!
+      .findAll('button')
+      .find((button) => button.text() === '屏蔽')!
+      .trigger('click')
+    const dialog = () =>
+      wrapper!
+        .findAll('[role="dialog"]')
+        .find((candidate) => candidate.text().includes('屏蔽热搜词'))
+    await dialog()!
+      .findAll('button')
+      .find((button) => button.text() === '确认屏蔽')!
+      .trigger('click')
+    await vi.waitFor(() => expect(dialog()!.text()).toContain('屏蔽原因须为'), {
+      timeout: 1000,
+    })
+    expect(hotList().text()).toContain('食堂')
+
+    await dialog()!.find('input').setValue('广告')
+    await dialog()!
+      .findAll('button')
+      .find((button) => button.text() === '确认屏蔽')!
+      .trigger('click')
+    await vi.waitFor(
+      () => {
+        expect(wrapper!.text()).toContain('热搜词已屏蔽')
+        expect(hotList().text()).not.toContain('食堂')
+        expect(blockedList().text()).toContain('食堂')
+        expect(blockedList().text()).toContain('原因：广告')
+      },
+      { timeout: 2500 },
+    )
+
+    await blockedList()
+      .findAll('li')
+      .find((item) => item.text().includes('食堂'))!
+      .findAll('button')
+      .find((button) => button.text() === '恢复')!
+      .trigger('click')
+    await wrapper!
+      .findAll('[role="dialog"]')
+      .find((candidate) => candidate.text().includes('恢复热搜词'))!
+      .findAll('button')
+      .find((button) => button.text() === '确认恢复')!
+      .trigger('click')
+    await vi.waitFor(
+      () => {
+        expect(wrapper!.text()).toContain('热搜词已恢复')
+        expect(hotList().text()).toContain('食堂')
+        expect(blockedList().text()).not.toContain('食堂')
+      },
+      { timeout: 2500 },
+    )
+
+    await appRouter.push('/overview')
+    await flushPromises()
+    const operations = wrapper!.find('.operation-list').text()
+    expect(operations).toContain('屏蔽热搜词')
+    expect(operations).toContain('恢复热搜词')
   })
 })
