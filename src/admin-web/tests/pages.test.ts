@@ -19,10 +19,28 @@ async function loginAdmin(): Promise<void> {
   await wrapper!.find('input[name="account"]').setValue('demo_admin')
   await wrapper!.find('input[name="password"]').setValue('demo1234')
   await wrapper!.find('form').trigger('submit')
-  await vi.waitFor(() => expect(appRouter.currentRoute.value.path).toBe('/users'), {
+  await vi.waitFor(() => expect(appRouter.currentRoute.value.path).toBe('/overview'), {
     timeout: 2000,
   })
+  await appRouter.push('/users')
   await vi.waitFor(() => expect(wrapper!.findAll('.el-table__body tbody tr')).toHaveLength(10), {
+    timeout: 2000,
+  })
+}
+
+/*
+行为：只登录并停留在总览页。
+实现：等待统计和敏感词数量返回，便于检查关键指标。
+*/
+async function loginToOverview(): Promise<void> {
+  await openApp()
+  await wrapper!.find('input[name="account"]').setValue('demo_admin')
+  await wrapper!.find('input[name="password"]').setValue('demo1234')
+  await wrapper!.find('form').trigger('submit')
+  await vi.waitFor(() => expect(appRouter.currentRoute.value.path).toBe('/overview'), {
+    timeout: 2000,
+  })
+  await vi.waitFor(() => expect(wrapper!.text()).toContain('参与新提交内容的检查'), {
     timeout: 2000,
   })
 }
@@ -67,6 +85,21 @@ function findUserRow(account: string) {
 }
 
 describe('后台页面与路由集成', () => {
+  it('登录后先进入总览，指标来自真实统计响应，并可切换趋势天数', async () => {
+    await loginToOverview()
+    const cards = wrapper!.findAll('.kpi-card')
+    expect(cards).toHaveLength(4)
+    expect(cards[0]!.text()).toContain('25')
+    expect(cards[3]!.text()).toContain('1')
+    expect(wrapper!.findAll('.quick-entry')).toHaveLength(4)
+    expect(wrapper!.text()).toContain('本次登录后还没有管理操作')
+    await wrapper!
+      .findAll('.el-radio-button')
+      .find((item) => item.text() === '近 30 天')!
+      .trigger('click')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('最近 30 天'), { timeout: 2000 })
+  })
+
   it('未登录直接输入管理 URL 时显示登录页', async () => {
     await openApp('/posts')
     expect(appRouter.currentRoute.value.path).toBe('/login')
@@ -136,9 +169,14 @@ describe('后台页面与路由集成', () => {
       .findAll('button')
       .find((button) => button.text() === '禁用')!
       .trigger('click')
-    const dialog = wrapper!.find('[role="dialog"]')
-    expect(dialog.text()).toContain('student_005')
-    await dialog
+    const confirmDialog = () =>
+      wrapper!
+        .findAll('[role="dialog"]')
+        .find((candidate) => candidate.text().includes('禁用后该用户无法登录'))
+    await vi.waitFor(() => expect(confirmDialog()?.text()).toContain('student_005'), {
+      timeout: 1000,
+    })
+    await confirmDialog()!
       .findAll('button')
       .find((button) => button.text() === '确认禁用')!
       .trigger('click')
@@ -146,10 +184,59 @@ describe('后台页面与路由集成', () => {
       () => {
         expect(wrapper!.text()).toContain('用户已禁用')
         expect(findUserRow(account).text()).toContain('已禁用')
-        expect(findUserRow(account).findAll('button')).toHaveLength(0)
+        expect(
+          findUserRow(account)
+            .findAll('button')
+            .map((button) => button.text()),
+        ).toEqual(['查看'])
       },
       { timeout: 2500 },
     )
+    await findUserRow(account)
+      .findAll('button')
+      .find((button) => button.text() === '查看')!
+      .trigger('click')
+    const detail = () =>
+      wrapper!.findAll('[role="dialog"]').find((candidate) => candidate.text().includes('用户详情'))
+    await vi.waitFor(() => expect(detail()?.text()).toContain('student_005'), {
+      timeout: 1000,
+    })
+    await appRouter.push('/overview')
+    await flushPromises()
+    const operations = wrapper!.find('.operation-list')
+    expect(operations.text()).toContain('禁用用户')
+    expect(operations.text()).toContain('student_005')
+  })
+
+  it('状态页签只在当前页内筛选用户', async () => {
+    await openApp()
+    await loginAdmin()
+    const tabCount = (name: string) =>
+      Number(
+        wrapper!
+          .findAll('.el-radio-button')
+          .find((item) => item.text().startsWith(name))!
+          .text()
+          .replace(/\D/g, ''),
+      )
+    const disabledCount = tabCount('已禁用')
+    const activeCount = tabCount('正常')
+    await wrapper!
+      .findAll('.el-radio-button')
+      .find((item) => item.text().startsWith('已禁用'))!
+      .trigger('click')
+    await flushPromises()
+    const rows = wrapper!.findAll('.el-table__body tbody tr')
+    expect(rows).toHaveLength(disabledCount)
+    expect(disabledCount).toBeGreaterThan(0)
+    for (const row of rows) expect(row.text()).toContain('已禁用')
+    await wrapper!
+      .findAll('.el-radio-button')
+      .find((item) => item.text().startsWith('正常'))!
+      .trigger('click')
+    await flushPromises()
+    expect(wrapper!.findAll('.el-table__body tbody tr')).toHaveLength(activeCount)
+    expect(activeCount + disabledCount).toBe(10)
   })
 
   it('演示模式可预览样例正文，改密入口提示使用真实后台', async () => {
@@ -160,6 +247,8 @@ describe('后台页面与路由集成', () => {
     const row = wrapper!
       .findAll('.el-table__body tbody tr')
       .find((item) => item.text().includes('1 个媒体'))!
+    expect(row.find('.post-thumb.type-image').exists()).toBe(true)
+    expect(row.find('img').exists()).toBe(false)
     const excerpt = row.find('.post-excerpt').text()
     await row
       .findAll('button')
@@ -181,5 +270,53 @@ describe('后台页面与路由集成', () => {
       .trigger('click')
     expect(wrapper!.text()).toContain('样例账号使用固定密码')
     expect(wrapper!.find('input[name="oldPassword"]').exists()).toBe(false)
+  })
+
+  it('敏感词在侧边表单新增和编辑，批量停用逐条提交', async () => {
+    await openApp()
+    await loginAdmin()
+    await appRouter.push('/sensitive-words')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('2 条记录'), { timeout: 2000 })
+    const form = wrapper!.find('.word-form form')
+    await form.find('input').setValue('联调测试词')
+    await form.trigger('submit')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('敏感词已新增'), {
+      timeout: 2000,
+    })
+    expect(wrapper!.findAll('.el-table__body tbody tr')).toHaveLength(3)
+    expect(form.find('input').element.value).toBe('')
+
+    const created = wrapper!
+      .findAll('.el-table__body tbody tr')
+      .find((item) => item.text().includes('联调测试词'))!
+    await created
+      .findAll('button')
+      .find((button) => button.text() === '编辑')!
+      .trigger('click')
+    expect(wrapper!.find('.word-form').text()).toContain('编辑敏感词')
+    await form.find('input').setValue('联调修改词')
+    await form.trigger('submit')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('敏感词已更新'), {
+      timeout: 2000,
+    })
+    expect(wrapper!.text()).toContain('联调修改词')
+
+    const boxes = wrapper!.findAll('.el-table__body .el-checkbox__original')
+    await boxes[0]!.setValue(true)
+    await boxes[1]!.setValue(true)
+    await flushPromises()
+    const batchButton = wrapper!.findAll('button').find((button) => button.text() === '批量停用')!
+    expect(batchButton.attributes('disabled')).toBeUndefined()
+    await batchButton.trigger('click')
+    const dialog = wrapper!.find('[role="dialog"]')
+    expect(dialog.text()).toContain('已勾选 2 个词条')
+    await dialog
+      .findAll('button')
+      .find((button) => button.text() === '确认停用')!
+      .trigger('click')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('已停用 1 个词条'), {
+      timeout: 2500,
+    })
+    expect(wrapper!.text()).toContain('1 个已是停用状态')
   })
 })

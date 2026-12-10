@@ -1,0 +1,87 @@
+[
+  {
+    "name": "登录后进入总览",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "总览显示四项指标",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "总览显示趋势图",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "总览显示四个快捷入口",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "未操作时显示空记录",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "趋势可切换为近 30 天",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "用户页签显示当前页数量",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "行内禁用后状态更新",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "行内查看打开用户详情",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "已禁用页签只显示禁用用户",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "动态列表显示内容类型",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "动态列表显示缩略图占位",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "动态行内删除后列表刷新",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "侧边表单新增词条后列表刷新",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "侧边表单编辑词条",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "批量停用逐条提交并提示结果",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "总览记录本次登录的管理操作",
+    "ok": true,
+    "detail": ""
+  }
+]

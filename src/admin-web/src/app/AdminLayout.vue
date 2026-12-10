@@ -3,6 +3,7 @@ import {
   ChatDotSquare,
   DataAnalysis,
   Document,
+  Grid,
   Lock,
   SwitchButton,
   User,
@@ -53,6 +54,9 @@ async function logout(): Promise<void> {
       </RouterLink>
       <p class="nav-label">工作空间</p>
       <nav aria-label="后台导航" class="side-nav">
+        <RouterLink to="/overview" :class="{ active: route.path === '/overview' }">
+          <el-icon><Grid /></el-icon><span>总览</span>
+        </RouterLink>
         <RouterLink to="/users" :class="{ active: route.path === '/users' }">
           <el-icon><User /></el-icon><span>用户管理</span>
         </RouterLink>

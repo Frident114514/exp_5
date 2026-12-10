@@ -20,7 +20,7 @@ const description = computed(() =>
       :sub-title="description"
     >
       <template #extra
-        ><RouterLink :to="auth.hasSession.value ? '/users' : '/login'"
+        ><RouterLink :to="auth.hasSession.value ? '/overview' : '/login'"
           ><el-button type="primary">{{
             auth.hasSession.value ? '返回工作空间' : '返回登录'
           }}</el-button></RouterLink

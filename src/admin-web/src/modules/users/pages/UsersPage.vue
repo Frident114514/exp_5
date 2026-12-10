@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { Refresh, Search, User } from '@element-plus/icons-vue'
-import { onMounted, ref } from 'vue'
+import {
+  ElDescriptions,
+  ElDescriptionsItem,
+  ElDialog,
+  ElRadioButton,
+  ElRadioGroup,
+} from 'element-plus'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 
-import { api, auth } from '../../../app/services'
+import { api, auth, operationLog } from '../../../app/services'
 import ListActionDialog from '../../../common/components/ListActionDialog.vue'
 import ListPanel from '../../../common/components/ListPanel.vue'
 import type { UserQuery, UserRow } from '../../../common/data/models'
@@ -11,8 +18,18 @@ import { useListAction } from '../../../common/logic/useListAction'
 import { usePagedQuery } from '../../../common/logic/usePagedQuery'
 
 const keyword = ref('')
+const statusTab = ref<'ALL' | UserRow['status']>('ALL')
+const detail = shallowRef<UserRow | null>(null)
 const list = usePagedQuery<UserRow, UserQuery>(buildUserQuery(''), api.listUsers, auth.version)
 const { query, result, isLoading, error, errorStatus } = list
+const pageRows = computed(() => result.value?.items ?? [])
+const visibleRows = computed(() =>
+  pageRows.value.filter((row) => statusTab.value === 'ALL' || row.status === statusTab.value),
+)
+const disabledOnPage = computed(
+  () => pageRows.value.filter((row) => row.status === 'DISABLED').length,
+)
+const activeOnPage = computed(() => pageRows.value.length - disabledOnPage.value)
 const action = useListAction({
   successMessage: '用户已禁用',
   write: api.disableUser,
@@ -20,10 +37,12 @@ const action = useListAction({
   loading: isLoading,
   listError: error,
   sessionVersion: auth.version,
+  onSaved: (target) => operationLog.record({ action: 'DISABLE_USER', target: target.label }),
 })
 const { target, submitting, feedback, queryLocked, canAct } = action
 
 onMounted(() => void list.runQuery())
+watch(auth.version, () => (detail.value = null), { flush: 'sync' })
 
 /*
 行为：应用关键词草稿并从第一页查询用户。
@@ -52,6 +71,14 @@ function requestDisable(row: UserRow): void {
   if (row.role !== 'USER' || row.status !== 'ACTIVE') return
   action.open({ id: row.id, label: `${row.nickname}（${row.account}）` })
 }
+
+/*
+行为：在行内打开用户资料。
+实现：展示列表已返回的字段，不发起额外请求。
+*/
+function showDetail(row: UserRow): void {
+  detail.value = row
+}
 </script>
 
 <template>
@@ -67,28 +94,39 @@ function requestDisable(row: UserRow): void {
   </div>
   <section class="filter-panel" aria-label="用户查询条件">
     <el-form
-      label-position="top"
+      label-position="left"
       class="user-filter-form"
       :disabled="queryLocked"
       @submit.prevent="searchUsers"
     >
-      <el-form-item label="关键词"
-        ><el-input v-model="keyword" placeholder="输入账号或昵称" clearable :prefix-icon="Search"
-      /></el-form-item>
+      <el-form-item label="关键词">
+        <el-input v-model="keyword" placeholder="输入账号或昵称" clearable :prefix-icon="Search" />
+      </el-form-item>
       <div class="filter-actions">
         <el-button type="primary" native-type="submit" :icon="Search">查询</el-button
         ><el-button :icon="Refresh" @click="resetUsers">重置</el-button>
       </div>
     </el-form>
   </section>
+  <div class="list-toolbar">
+    <el-radio-group v-model="statusTab" size="small" aria-label="用户状态">
+      <el-radio-button value="ALL">全部</el-radio-button>
+      <el-radio-button value="ACTIVE">正常 {{ activeOnPage }}</el-radio-button>
+      <el-radio-button value="DISABLED">已禁用 {{ disabledOnPage }}</el-radio-button>
+    </el-radio-group>
+    <span class="toolbar-note">正常与已禁用的数量及筛选仅针对当前页。</span>
+  </div>
   <ListPanel
     title="用户列表"
     subtitle="账号资料与访问角色"
+    :empty-text="
+      statusTab === 'ALL' ? '' : `当前页没有${statusTab === 'ACTIVE' ? '正常' : '已禁用'}的用户`
+    "
     :loading="isLoading"
     :error="error"
     :error-status="errorStatus"
     :has-result="result !== null"
-    :row-count="result?.items.length || 0"
+    :row-count="visibleRows.length"
     :total="result?.total || 0"
     :page="result?.page || query.page"
     :page-size="result?.pageSize || query.pageSize"
@@ -99,14 +137,13 @@ function requestDisable(row: UserRow): void {
     @change-page="!queryLocked && $event !== query.page && list.changePage($event)"
     @change-page-size="!queryLocked && $event !== query.pageSize && list.changePageSize($event)"
   >
-    <el-table :data="result?.items" row-key="id" class="management-table">
-      <el-table-column prop="id" label="ID" width="78" />
+    <el-table :data="visibleRows" row-key="id" class="management-table">
       <el-table-column label="用户" min-width="180"
         ><template #default="{ row }"
           ><div class="person-cell">
             <span class="table-avatar">{{ row.nickname.slice(0, 1) }}</span>
             <div>
-              <strong>{{ row.nickname }}</strong><span>{{ row.account }}</span>
+              <strong>{{ row.nickname }}</strong><span>{{ row.account }} · ID {{ row.id }}</span>
             </div>
           </div></template
         ></el-table-column
@@ -128,8 +165,9 @@ function requestDisable(row: UserRow): void {
       <el-table-column label="注册时间 · 北京时间" min-width="180"
         ><template #default="{ row }">{{ formatTime(row.createdAt) }}</template></el-table-column
       >
-      <el-table-column label="操作" width="104">
+      <el-table-column label="操作" width="132">
         <template #default="{ row }">
+          <el-button type="primary" link @click="showDetail(row)">查看</el-button>
           <el-button
             v-if="row.role === 'USER' && row.status === 'ACTIVE'"
             type="danger"
@@ -138,11 +176,34 @@ function requestDisable(row: UserRow): void {
             @click="requestDisable(row)"
             >禁用</el-button
           >
-          <span v-else class="muted">—</span>
         </template>
       </el-table-column>
     </el-table>
   </ListPanel>
+  <el-dialog
+    :model-value="detail !== null"
+    title="用户详情"
+    width="min(520px, calc(100vw - 36px))"
+    @update:model-value="!$event && (detail = null)"
+  >
+    <ElDescriptions v-if="detail" :column="1" border>
+      <ElDescriptionsItem label="ID">{{ detail.id }}</ElDescriptionsItem>
+      <ElDescriptionsItem label="账号">{{ detail.account }}</ElDescriptionsItem>
+      <ElDescriptionsItem label="昵称">{{ detail.nickname }}</ElDescriptionsItem>
+      <ElDescriptionsItem label="角色">{{
+        detail.role === 'ADMIN' ? '管理员' : '普通用户'
+      }}</ElDescriptionsItem>
+      <ElDescriptionsItem label="状态">{{
+        detail.status === 'ACTIVE' ? '正常' : '已禁用'
+      }}</ElDescriptionsItem>
+      <ElDescriptionsItem label="注册时间"
+        >{{ formatTime(detail.createdAt) }}（北京时间）</ElDescriptionsItem
+      >
+    </ElDescriptions>
+    <template #footer>
+      <el-button @click="detail = null">关闭</el-button>
+    </template>
+  </el-dialog>
   <ListActionDialog
     :target="target"
     :submitting="submitting"

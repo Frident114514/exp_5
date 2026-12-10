@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Document, Refresh, Search } from '@element-plus/icons-vue'
+import { Document, Picture, Refresh, Search, VideoCamera } from '@element-plus/icons-vue'
 import { onMounted, reactive, ref, shallowRef, watch } from 'vue'
 
-import { api, auth, isDemo } from '../../../app/services'
+import { api, auth, isDemo, operationLog } from '../../../app/services'
 import ListActionDialog from '../../../common/components/ListActionDialog.vue'
 import ListPanel from '../../../common/components/ListPanel.vue'
 import { getErrorMessage } from '../../../common/data/http'
@@ -12,6 +12,7 @@ import type { PostFilters } from '../../../common/logic/query'
 import { useListAction } from '../../../common/logic/useListAction'
 import { usePagedQuery } from '../../../common/logic/usePagedQuery'
 import PostPreviewDialog from '../components/PostPreviewDialog.vue'
+import { CONTENT_TYPE_LABELS, postContentType, postMediaUrl } from '../logic/postDisplay'
 
 const emptyFilters: PostFilters = { keyword: '', authorId: '', from: '', to: '', tag: '' }
 const filters = reactive<PostFilters>({ ...emptyFilters })
@@ -29,12 +30,30 @@ const action = useListAction({
   loading: isLoading,
   listError: error,
   sessionVersion: auth.version,
+  onSaved: (target) => operationLog.record({ action: 'DELETE_POST', target: target.label }),
 })
 const { target, submitting, feedback, queryLocked, canAct } = action
 const preview = shallowRef<PostRow | null>(null)
+const failedThumbs = reactive(new Set<number>())
+const thumbIcons = { text: Document, image: Picture, video: VideoCamera } as const
 
 onMounted(() => void list.runQuery())
 watch(auth.version, () => (preview.value = null), { flush: 'sync' })
+
+/*
+行为：判断列表行是否直接显示图片缩略图。
+实现：只对首图为同源图片的动态发起请求；样例模式、视频和加载失败的行使用类型图标。
+*/
+function showThumb(row: PostRow): boolean {
+  const first = row.media[0]
+  return (
+    !isDemo &&
+    !failedThumbs.has(row.id) &&
+    postContentType(row) === 'image' &&
+    first !== undefined &&
+    postMediaUrl(first) !== undefined
+  )
+}
 
 /*
 行为：校验并提交动态组合筛选。
@@ -142,7 +161,7 @@ function requestDelete(row: PostRow): void {
   </section>
   <ListPanel
     title="动态列表"
-    subtitle="已发布且当前可见的动态"
+    subtitle="已发布且当前可见的动态；缩略图取自动态的首张图片"
     :loading="isLoading"
     :error="error"
     :error-status="errorStatus"
@@ -159,20 +178,38 @@ function requestDelete(row: PostRow): void {
     @change-page-size="!queryLocked && $event !== query.pageSize && list.changePageSize($event)"
   >
     <el-table :data="result?.items" row-key="id" class="management-table">
-      <el-table-column prop="id" label="ID" width="78" />
+      <el-table-column label="动态内容" min-width="330"
+        ><template #default="{ row }"
+          ><div class="post-cell">
+            <span class="post-thumb" :class="`type-${postContentType(row)}`">
+              <img
+                v-if="showThumb(row)"
+                :src="postMediaUrl(row.media[0])"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                @error="failedThumbs.add(row.id)"
+              />
+              <el-icon v-else><component :is="thumbIcons[postContentType(row)]" /></el-icon>
+              <span v-if="postContentType(row) === 'video'" class="thumb-badge">视频</span>
+            </span>
+            <div class="post-cell-body">
+              <p class="post-excerpt">{{ row.text || '仅含媒体的动态' }}</p>
+              <span class="media-summary"
+                >#{{ row.id }} · {{ CONTENT_TYPE_LABELS[postContentType(row)]
+                }}<template v-if="row.media.length">
+                  · {{ row.media.length }} 个媒体</template
+                ></span
+              >
+            </div>
+          </div></template
+        ></el-table-column
+      >
       <el-table-column label="作者" min-width="130"
         ><template #default="{ row }"
           ><div class="author-cell">
             <strong>{{ row.author.nickname }}</strong><span>ID {{ row.author.id }}</span>
           </div></template
-        ></el-table-column
-      >
-      <el-table-column label="动态内容" min-width="260"
-        ><template #default="{ row }"
-          ><p class="post-excerpt">{{ row.text || '仅含媒体的动态' }}</p>
-          <span class="media-summary">{{
-            row.media.length ? `${row.media.length} 个媒体` : '纯文字'
-          }}</span></template
         ></el-table-column
       >
       <el-table-column label="标签" min-width="155"
