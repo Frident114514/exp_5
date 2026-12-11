@@ -59,9 +59,9 @@ moments:
     ffmpeg-path: ${MOMENTS_MEDIA_FFMPEG_PATH:ffmpeg}
   search:
     llm-enabled: ${MOMENTS_LLM_ENABLED:true}
-    llm-base-url: ${MOMENTS_LLM_BASE_URL:}
-    llm-api-key: ${MOMENTS_LLM_API_KEY:}
-    llm-model: ${MOMENTS_LLM_MODEL:gpt-4o-mini}
+    llm-base-url: "${MOMENTS_LLM_BASE_URL:https://api.66api.ai/v1}"
+    llm-api-key: "${MOMENTS_LLM_API_KEY:sk-pMQxSTZaU7QTTI9r2Ipqel75EARXSBeAyvSMJ8v0qAU}"
+    llm-model: "${MOMENTS_LLM_MODEL:GLM-5.3-flash}"
     llm-timeout-ms: ${MOMENTS_LLM_TIMEOUT_MS:3000}
     llm-daily-global-quota: ${MOMENTS_LLM_DAILY_GLOBAL_QUOTA:200}
     llm-daily-user-quota: ${MOMENTS_LLM_DAILY_USER_QUOTA:20}
