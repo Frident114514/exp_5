@@ -156,7 +156,8 @@ function goToPage(targetPage: number): void {
 }
 
 function openPublish(): void {
-  uni.navigateTo({ url: '/pages/publish/index' })
+  // 发布已是底部 tab 页，必须用 switchTab。
+  uni.switchTab({ url: '/pages/publish/index' })
 }
 
 function openEdit(post: PostView): void {
@@ -200,7 +201,7 @@ function confirmDelete(post: PostView): void {
   padding: 28rpx 28rpx 54rpx;
   background:
     radial-gradient(circle at 100% 0%, rgba(70, 107, 255, 0.09), transparent 28%),
-    #f5f7fb;
+    #fff7fa;
 }
 
 .page-content {
@@ -370,7 +371,7 @@ function confirmDelete(post: PostView): void {
   margin-bottom: 22rpx;
   color: #3159f4;
   border-radius: 24rpx;
-  background: #edf1ff;
+  background: #fff0f5;
   font-size: 36rpx;
   font-weight: 800;
 }
@@ -394,7 +395,7 @@ function confirmDelete(post: PostView): void {
   padding: 18rpx 30rpx;
   color: #2748ad;
   border-radius: 15rpx;
-  background: #edf1ff;
+  background: #fff0f5;
   font-size: 24rpx;
   font-weight: 700;
 }
@@ -446,7 +447,7 @@ function confirmDelete(post: PostView): void {
   margin-top: 8rpx;
   padding: 24rpx 26rpx;
   border-radius: 20rpx;
-  background: #edf1ff;
+  background: #fff0f5;
 }
 
 .contract-footer__title,

@@ -1,94 +1,174 @@
 {
-  "pages": [
-    {
-      "path": "pages/home/index",
-      "style": {
-        "navigationBarTitleText": "多媒体朋友圈"
-      }
-    },
-    {
-      "path": "pages/square/index",
-      "style": {
-        "navigationBarTitleText": "动态广场",
-        "enablePullDownRefresh": true,
-        "backgroundTextStyle": "dark",
-        "onReachBottomDistance": 100
-      }
-    },
-    {
-      "path": "pages/detail/index",
-      "style": {
-        "navigationBarTitleText": "动态详情"
-      }
-    },
-    {
-      "path": "pages/publish/index",
-      "style": {
-        "navigationBarTitleText": "发布动态",
-        "navigationBarBackgroundColor": "#f5f7fb"
-      }
-    },
-    {
-      "path": "pages/my-posts/index",
-      "style": {
-        "navigationBarTitleText": "我的动态",
-        "navigationBarBackgroundColor": "#f5f7fb"
-      }
-    },
-    {
-      "path": "pages/edit/index",
-      "style": {
-        "navigationBarTitleText": "编辑动态",
-        "navigationBarBackgroundColor": "#f5f7fb"
-      }
-    },
-    {
-      "path": "pages/login/index",
-      "style": {
-        "navigationBarTitleText": "登录"
-      }
-    },
-    {
-      "path": "pages/register/index",
-      "style": {
-        "navigationBarTitleText": "注册"
-      }
-    },
-    {
-      "path": "pages/profile/index",
-      "style": {
-        "navigationBarTitleText": "个人资料"
-      }
-    },
-    {
-      "path": "pages/password/index",
-      "style": {
-        "navigationBarTitleText": "修改密码"
-      }
-    },
-    {
-      "path": "pages/friends/index",
-      "style": {
-        "navigationBarTitleText": "好友"
-      }
-    },
-    {
-      "path": "pages/friend-requests/index",
-      "style": {
-        "navigationBarTitleText": "好友申请"
-      }
-    },
-    {
-      "path": "pages/user-search/index",
-      "style": {
-        "navigationBarTitleText": "搜索用户"
-      }
-    }
-  ],
-  "globalStyle": {
-    "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "多媒体朋友圈",
-    "navigationBarBackgroundColor": "#ffffff",
-    "backgroundColor": "#f5f6f8"
-  }
+    "pages":  [
+                  {
+                      "path":  "pages/square/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "首页",
+                                    "enablePullDownRefresh":  true,
+                                    "backgroundTextStyle":  "dark",
+                                    "onReachBottomDistance":  100
+                                }
+                  },
+                  {
+                      "path":  "pages/friend-hub/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "好友"
+                                }
+                  },
+                  {
+                      "path":  "pages/search/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "搜索"
+                                }
+                  },
+                  {
+                      "path":  "pages/publish/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "发布动态",
+                                    "navigationBarBackgroundColor":  "#fff7fa"
+                                }
+                  },
+                  {
+                      "path":  "pages/profile/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "我的"
+                                }
+                  },
+                  {
+                      "path":  "pages/home/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "多媒体朋友圈"
+                                }
+                  },
+                  {
+                      "path":  "pages/detail/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "动态详情"
+                                }
+                  },
+                  {
+                      "path":  "pages/my-posts/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "我的动态",
+                                    "navigationBarBackgroundColor":  "#fff7fa"
+                                }
+                  },
+                  {
+                      "path":  "pages/edit/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "编辑动态",
+                                    "navigationBarBackgroundColor":  "#fff7fa"
+                                }
+                  },
+                  {
+                      "path":  "pages/login/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "登录"
+                                }
+                  },
+                  {
+                      "path":  "pages/register/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "注册"
+                                }
+                  },
+                  {
+                      "path":  "pages/password/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "修改密码"
+                                }
+                  },
+                  {
+                      "path":  "pages/friends/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "好友"
+                                }
+                  },
+                  {
+                      "path":  "pages/friend-requests/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "好友申请"
+                                }
+                  },
+                  {
+                      "path":  "pages/user-search/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "搜索用户"
+                                }
+                  },
+                  {
+                      "path":  "pages/interests/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "兴趣与推荐"
+                                }
+                  },
+                  {
+                      "path":  "pages/my-registrations/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "我的报名"
+                                }
+                  },
+                  {
+                      "path":  "pages/rankings/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "校园榜单"
+                                }
+                  },
+                  {
+                      "path":  "pages/entity/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "条目详情"
+                                }
+                  },
+                  {
+                      "path":  "pages/entity-submit/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "提交条目"
+                                }
+                  }
+              ],
+    "tabBar":  {
+                   "color":  "#9b8b93",
+                   "selectedColor":  "#ff5c93",
+                   "backgroundColor":  "#ffffff",
+                   "borderStyle":  "white",
+                   "list":  [
+                                {
+                                    "pagePath":  "pages/square/index",
+                                    "text":  "首页",
+                                    "iconPath":  "static/tabbar/home.png",
+                                    "selectedIconPath":  "static/tabbar/home-active.png"
+                                },
+                                {
+                                    "pagePath":  "pages/friend-hub/index",
+                                    "text":  "好友",
+                                    "iconPath":  "static/tabbar/friend.png",
+                                    "selectedIconPath":  "static/tabbar/friend-active.png"
+                                },
+                                {
+                                    "pagePath":  "pages/publish/index",
+                                    "text":  "发布",
+                                    "iconPath":  "static/tabbar/publish.png",
+                                    "selectedIconPath":  "static/tabbar/publish-active.png"
+                                },
+                                {
+                                    "pagePath":  "pages/search/index",
+                                    "text":  "搜索",
+                                    "iconPath":  "static/tabbar/search.png",
+                                    "selectedIconPath":  "static/tabbar/search-active.png"
+                                },
+                                {
+                                    "pagePath":  "pages/profile/index",
+                                    "text":  "我的",
+                                    "iconPath":  "static/tabbar/profile.png",
+                                    "selectedIconPath":  "static/tabbar/profile-active.png"
+                                }
+                            ]
+               },
+    "globalStyle":  {
+                        "navigationBarTextStyle":  "black",
+                        "navigationBarTitleText":  "多媒体朋友圈",
+                        "navigationBarBackgroundColor":  "#ffffff",
+                        "backgroundColor":  "#fff7fa"
+                    }
 }

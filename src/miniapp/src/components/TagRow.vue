@@ -31,7 +31,7 @@ const list = computed(() => normalizeTags(props.tags, props.limit))
   padding: 4rpx 16rpx;
   border-radius: 999rpx;
   background-color: #eef3ff;
-  color: #3a6ff2;
+  color: #e75480;
   font-size: 22rpx;
 }
 </style>

@@ -188,7 +188,7 @@ function goBack(): void {
   padding: 28rpx 28rpx 54rpx;
   background:
     radial-gradient(circle at 0% 100%, rgba(89, 122, 255, 0.07), transparent 34%),
-    #f5f7fb;
+    #fff7fa;
 }
 
 .page-content {
@@ -218,7 +218,7 @@ function goBack(): void {
   width: 30rpx;
   height: 30rpx;
   border: 4rpx solid #dce4ff;
-  border-top-color: #335cff;
+  border-top-color: #ff6b9d;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -246,7 +246,7 @@ function goBack(): void {
   padding: 7rpx 13rpx;
   color: #2748ad;
   border-radius: 10rpx;
-  background: #edf1ff;
+  background: #fff0f5;
   font-size: 22rpx;
   font-weight: 800;
 }
@@ -328,7 +328,7 @@ function goBack(): void {
   margin-top: 24rpx;
   padding: 20rpx;
   border-radius: 16rpx;
-  background: #f5f7fb;
+  background: #fff7fa;
 }
 
 .patch-preview__label,

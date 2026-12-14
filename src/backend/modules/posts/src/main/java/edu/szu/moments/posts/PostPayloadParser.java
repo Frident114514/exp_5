@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class PostPayloadParser {
-    private static final Set<String> FIELDS = Set.of("text", "mediaIds", "tags");
+    private static final Set<String> FIELDS = Set.of("text", "mediaIds", "tags", "kind");
 
     public PostChange parse(JsonNode body, boolean patch) {
         if (body == null || !body.isObject() || (patch && body.isEmpty())) {
@@ -24,7 +24,21 @@ public class PostPayloadParser {
         String text = body.has("text") ? text(body.get("text")) : patch ? null : "";
         List<Long> mediaIds = body.has("mediaIds") ? ids(body.get("mediaIds")) : patch ? null : List.of();
         List<String> tags = body.has("tags") ? tags(body.get("tags")) : patch ? null : List.of();
-        return new PostChange(text, mediaIds, tags);
+        PostEntity.Kind kind = body.has("kind") ? kind(body.get("kind")) : patch ? null : PostEntity.Kind.NORMAL;
+        return new PostChange(text, mediaIds, tags, kind);
+    }
+
+    /** kind 只在创建时生效；PATCH 时若出现，校验后忽略（分类不可改，避免与业务记录不一致）。 */
+    private PostEntity.Kind kind(JsonNode value) {
+        if (!value.isTextual()) {
+            throw PostFailure.invalid("kind 必须为字符串");
+        }
+        String raw = value.textValue().strip().toUpperCase(java.util.Locale.ROOT);
+        try {
+            return PostEntity.Kind.valueOf(raw);
+        } catch (IllegalArgumentException failure) {
+            throw PostFailure.invalid("kind 须为 NORMAL、HELP、HELP_WANTED 或 LOST_FOUND");
+        }
     }
 
     private String text(JsonNode value) {

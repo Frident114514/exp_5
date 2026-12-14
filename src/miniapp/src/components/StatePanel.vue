@@ -109,7 +109,7 @@ const iconText = computed(() => ICON[props.variant] || '•')
   line-height: 76rpx;
   font-size: 28rpx;
   color: #ffffff;
-  background-color: #3a6ff2;
+  background-color: #e75480;
   border-radius: 38rpx;
 }
 

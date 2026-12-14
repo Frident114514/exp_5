@@ -2,13 +2,75 @@
   <view class="page">
     <view class="hero">
       <text class="hero__title">动态广场</text>
-      <text class="hero__subtitle">公开浏览 · 按发布时间倒序</text>
-      <text v-if="status === 'ready' && items.length" class="hero__count">
-        共 {{ total }} 条动态
-      </text>
+      <text class="hero__subtitle">推荐、最新、最热；按业务类型与参与状态筛选</text>
+      <text v-if="status === 'ready' && items.length" class="hero__count">共 {{ total }} 条动态</text>
     </view>
 
-    <!-- 首次加载：骨架屏，避免白屏 -->
+    <!-- 独立搜索页入口（第三周 M03） -->
+    <view class="search-entry" hover-class="search-entry--active" @tap="openSearch">
+      <text class="search-entry__icon">🔍</text>
+      <text class="search-entry__text">搜索动态、菜品或老师</text>
+      <text class="search-entry__arrow">›</text>
+    </view>
+
+    <view class="rank-entry" hover-class="search-entry--active" @tap="openRankings">
+      <text class="rank-entry__icon">🏆</text>
+      <text class="rank-entry__text">校园榜单 · 十大热帖 / 菜品 / 老师</text>
+      <text class="search-entry__arrow">›</text>
+    </view>
+
+    <!-- 排序：推荐 / 最新 / 最热（M02 week3 sort 参数） -->
+    <view class="filters">
+      <view class="filters__row">
+        <text class="filters__label">排序</text>
+        <view
+          v-for="option in SORT_OPTIONS"
+          :key="option.value"
+          class="chip"
+          :class="{ 'chip--active': sort === option.value }"
+          @tap="selectSort(option.value)"
+        >
+          {{ option.label }}
+        </view>
+      </view>
+
+      <!-- 业务类型：只列后端 kind 已定义的四类，二手/志愿/表白墙等待 M02 定类型 -->
+      <view class="filters__row">
+        <text class="filters__label">类型</text>
+        <view
+          v-for="option in KIND_OPTIONS"
+          :key="option.value"
+          class="chip"
+          :class="{ 'chip--active': kind === option.value }"
+          @tap="selectKind(option.value)"
+        >
+          {{ option.label }}
+        </view>
+      </view>
+
+      <!-- 条件：待参与只对预约类有意义，未解决只对求助有意义 -->
+      <view v-if="showConditionRow" class="filters__row">
+        <text class="filters__label">条件</text>
+        <view
+          v-if="pendingAvailable"
+          class="chip"
+          :class="{ 'chip--active': pendingParticipation }"
+          @tap="togglePending"
+        >
+          待参与
+        </view>
+        <view
+          v-if="unresolvedAvailable"
+          class="chip"
+          :class="{ 'chip--active': unresolved }"
+          @tap="toggleUnresolved"
+        >
+          未解决
+        </view>
+      </view>
+    </view>
+
+    <!-- 首次加载：骨架屏 -->
     <view v-if="isFirstLoading" class="skeletons">
       <view v-for="n in 3" :key="n" class="skeleton">
         <view class="skeleton__head">
@@ -25,7 +87,6 @@
       <text class="skeletons__hint">正在加载动态…</text>
     </view>
 
-    <!-- 接口失败 -->
     <StatePanel
       v-else-if="status === 'error'"
       variant="error"
@@ -34,22 +95,17 @@
       @action="onRetry"
     />
 
-    <!-- 空结果 -->
     <StatePanel
       v-else-if="isEmpty"
       variant="empty"
-      action-text="刷新试试"
-      @action="onRetry"
+      :title="hasActiveFilter ? '没有符合条件的动态' : '还没有动态'"
+      :description="hasActiveFilter ? '放宽筛选条件或换个类型试试' : '成为第一个发布动态的人吧'"
+      :action-text="hasActiveFilter ? '清除筛选' : '刷新试试'"
+      @action="hasActiveFilter ? resetFilters : onRetry"
     />
 
-    <!-- 列表 -->
     <view v-else class="list">
-      <FeedPostCard
-        v-for="post in items"
-        :key="post.id"
-        :post="post"
-        @select="openDetail"
-      />
+      <FeedPostCard v-for="post in items" :key="post.id" :post="post" @select="openDetail" />
 
       <view class="list__footer">
         <text v-if="loadingMore" class="list__footer-text">正在加载更多…</text>
@@ -64,10 +120,39 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * 动态广场 · 维护人：M05
+ *
+ * 筛选口径来自 M02 第三周契约（origin/feature/m02-week3 的 specs/contracts/m02-week3-feed.md）：
+ *   sort=RECOMMENDED|LATEST|HOT、kind=NORMAL|HELP|HELP_WANTED|LOST_FOUND、
+ *   pendingParticipation、unresolved、friendsOnly。
+ * 组合限制：未解决只作用于求助；待参与只对预约类（缺人/失物）有意义；
+ * 两者同时开启时服务端返回空，页面在切换类型时自动清理不适用的条件。
+ *
+ * 该分支未合入 main 前，服务端会忽略未知参数或返回 400，属“待联调”。
+ */
+import { computed, ref } from 'vue'
 import { onLoad, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
 import FeedPostCard from '@/components/FeedPostCard.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import { usePostList } from '@/composables/usePostList.ts'
+import { openRoute } from '@/utils/navigate.ts'
+import type { PostListQuery } from '@/api/posts.ts'
+import type { FeedSort, PostKind } from '@/api/types.ts'
+
+const SORT_OPTIONS: Array<{ label: string; value: FeedSort }> = [
+  { label: '推荐', value: 'RECOMMENDED' },
+  { label: '最新', value: 'LATEST' },
+  { label: '最热', value: 'HOT' },
+]
+
+const KIND_OPTIONS: Array<{ label: string; value: PostKind | 'ALL' }> = [
+  { label: '全部', value: 'ALL' },
+  { label: '日常', value: 'NORMAL' },
+  { label: '求助', value: 'HELP' },
+  { label: '缺人', value: 'HELP_WANTED' },
+  { label: '失物', value: 'LOST_FOUND' },
+]
 
 const {
   status,
@@ -83,12 +168,73 @@ const {
   loadNextPage,
 } = usePostList()
 
+const sort = ref<FeedSort>('LATEST')
+const kind = ref<PostKind | 'ALL'>('ALL')
+const pendingParticipation = ref(false)
+const unresolved = ref(false)
+
+/** 待参与：只对预约类（缺人/失物）开放；全部类型下也允许，服务端只匹配有开放预约的动态。 */
+const pendingAvailable = computed(() => kind.value === 'HELP_WANTED' || kind.value === 'LOST_FOUND' || kind.value === 'ALL')
+/** 未解决：只对求助开放；全部类型下等价于只看未解决求助。 */
+const unresolvedAvailable = computed(() => kind.value === 'HELP' || kind.value === 'ALL')
+const showConditionRow = computed(() => pendingAvailable.value || unresolvedAvailable.value)
+
+const hasActiveFilter = computed(
+  () => sort.value !== 'LATEST' || kind.value !== 'ALL' || pendingParticipation.value || unresolved.value,
+)
+
+function buildQuery(): PostListQuery {
+  return {
+    sort: sort.value,
+    kind: kind.value === 'ALL' ? undefined : kind.value,
+    pendingParticipation: pendingAvailable.value && pendingParticipation.value ? true : undefined,
+    unresolved: unresolvedAvailable.value && unresolved.value ? true : undefined,
+  }
+}
+
+function reload(): void {
+  void loadFirstPage(buildQuery())
+}
+
+function selectSort(value: FeedSort): void {
+  if (sort.value === value) return
+  sort.value = value
+  reload()
+}
+
+function selectKind(value: PostKind | 'ALL'): void {
+  if (kind.value === value) return
+  kind.value = value
+  // 切到不适用的类型时清理对应条件，避免把无效参数发给服务端
+  if (!pendingAvailable.value) pendingParticipation.value = false
+  if (!unresolvedAvailable.value) unresolved.value = false
+  reload()
+}
+
+function togglePending(): void {
+  pendingParticipation.value = !pendingParticipation.value
+  reload()
+}
+
+function toggleUnresolved(): void {
+  unresolved.value = !unresolved.value
+  reload()
+}
+
+function resetFilters(): void {
+  sort.value = 'LATEST'
+  kind.value = 'ALL'
+  pendingParticipation.value = false
+  unresolved.value = false
+  reload()
+}
+
 onLoad(() => {
-  void loadFirstPage()
+  void loadFirstPage(buildQuery())
 })
 
 onPullDownRefresh(async () => {
-  await loadFirstPage()
+  await loadFirstPage(buildQuery())
   uni.stopPullDownRefresh()
 })
 
@@ -97,7 +243,7 @@ onReachBottom(() => {
 })
 
 function onRetry(): void {
-  void loadFirstPage()
+  reload()
 }
 
 function onLoadMore(): void {
@@ -105,17 +251,32 @@ function onLoadMore(): void {
 }
 
 function openDetail(id: number): void {
-  uni.navigateTo({
-    url: '/pages/detail/index?id=' + id,
-  })
+  uni.navigateTo({ url: '/pages/detail/index?id=' + id })
+}
+
+function openRankings(): void {
+  openRoute('rankings')
+}
+
+function openSearch(): void {
+  // 搜索已是底部 tab 页，必须用 switchTab（由 openRoute 统一判断）。
+  openRoute('search')
 }
 </script>
 
 <style scoped>
+.page {
+  min-height: 100vh;
+  padding: 24rpx 28rpx 48rpx;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(255, 143, 184, 0.18), transparent 40%),
+    #fff7fa;
+}
+
 .hero {
   display: flex;
   flex-direction: column;
-  padding: 8rpx 8rpx 24rpx;
+  padding: 8rpx 8rpx 20rpx;
 }
 
 .hero__title {
@@ -133,13 +294,88 @@ function openDetail(id: number): void {
 .hero__count {
   margin-top: 10rpx;
   font-size: 22rpx;
-  color: #3a6ff2;
+  color: #e75480;
+}
+
+.search-entry {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 20rpx 26rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  border: 1rpx solid #e4e9f3;
+  box-shadow: 0 6rpx 22rpx rgba(30, 48, 82, 0.05);
+}
+
+.search-entry--active {
+  background: #f8faff;
+}
+
+.search-entry__icon {
+  font-size: 26rpx;
+}
+
+.search-entry__text {
+  flex: 1;
+  font-size: 26rpx;
+  color: #9aa2b1;
+}
+
+.search-entry__arrow {
+  font-size: 34rpx;
+  color: #c2c8d4;
+  line-height: 1;
+}
+
+.rank-entry{display:flex;align-items:center;gap:14rpx;margin-top:16rpx;padding:20rpx 26rpx;border-radius:22rpx;background:#fff;box-shadow:0 4rpx 16rpx rgba(214,51,108,.05)}
+.rank-entry__icon{font-size:28rpx}
+.rank-entry__text{flex:1;font-size:25rpx;color:#5a4a52}
+.filters {
+  margin-top: 20rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  padding: 20rpx 22rpx;
+  border-radius: 22rpx;
+  background: #ffffff;
+  box-shadow: 0 4rpx 18rpx rgba(28, 44, 76, 0.04);
+}
+
+.filters__row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex-wrap: wrap;
+}
+
+.filters__label {
+  flex: 0 0 auto;
+  width: 52rpx;
+  font-size: 22rpx;
+  color: #8a93a5;
+}
+
+.chip {
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  background: #fdf1f5;
+  font-size: 24rpx;
+  color: #5a6477;
+  line-height: 1.4;
+}
+
+.chip--active {
+  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .list {
   display: flex;
   flex-direction: column;
   gap: 20rpx;
+  margin-top: 22rpx;
 }
 
 .list__footer {
@@ -162,6 +398,7 @@ function openDetail(id: number): void {
   display: flex;
   flex-direction: column;
   gap: 20rpx;
+  margin-top: 22rpx;
 }
 
 .skeletons__hint {
