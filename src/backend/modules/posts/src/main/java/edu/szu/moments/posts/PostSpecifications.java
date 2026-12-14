@@ -19,6 +19,13 @@ final class PostSpecifications {
             if (filter.authorId() != null) {
                 predicates.add(cb.equal(root.get("authorId"), filter.authorId()));
             }
+            if (filter.kind() != null) {
+                predicates.add(cb.equal(root.get("kind"), filter.kind()));
+            }
+            // 求助状态只在明确筛选求助时生效；缺人、失物与普通动态不受“未解决”条件影响。
+            if (filter.kind() == PostEntity.Kind.HELP && filter.aidStatus() != null) {
+                predicates.add(cb.equal(root.get("aidStatus"), filter.aidStatus()));
+            }
             if (filter.from() != null) {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), filter.from()));
             }
@@ -38,4 +45,3 @@ final class PostSpecifications {
         };
     }
 }
-

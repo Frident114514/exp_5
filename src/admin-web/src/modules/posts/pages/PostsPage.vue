@@ -1,19 +1,39 @@
 <script setup lang="ts">
-import { Document, Refresh, Search } from '@element-plus/icons-vue'
+import { Document, Picture, Refresh, Search, VideoCamera } from '@element-plus/icons-vue'
+import { ElOption, ElSelect } from 'element-plus'
 import { onMounted, reactive, ref, shallowRef, watch } from 'vue'
 
-import { api, auth, isDemo } from '../../../app/services'
+import { api, auth, isDemo, operationLog } from '../../../app/services'
 import ListActionDialog from '../../../common/components/ListActionDialog.vue'
 import ListPanel from '../../../common/components/ListPanel.vue'
 import { getErrorMessage } from '../../../common/data/http'
-import type { PostQuery, PostRow } from '../../../common/data/models'
+import type { AidStatus, PostKind, PostQuery, PostRow } from '../../../common/data/models'
 import { buildPostQuery, formatTime } from '../../../common/logic/query'
 import type { PostFilters } from '../../../common/logic/query'
 import { useListAction } from '../../../common/logic/useListAction'
 import { usePagedQuery } from '../../../common/logic/usePagedQuery'
 import PostPreviewDialog from '../components/PostPreviewDialog.vue'
+import {
+  AID_STATUS_LABELS,
+  AID_STATUS_OPTIONS,
+  CONTENT_TYPE_LABELS,
+  POST_KIND_TAG_TYPES,
+  POST_KIND_LABELS,
+  POST_KIND_OPTIONS,
+  appointmentSummary,
+  postContentType,
+  postCoverUrl,
+} from '../logic/postDisplay'
 
-const emptyFilters: PostFilters = { keyword: '', authorId: '', from: '', to: '', tag: '' }
+const emptyFilters: PostFilters = {
+  keyword: '',
+  authorId: '',
+  from: '',
+  to: '',
+  tag: '',
+  kind: '',
+  aidStatus: '',
+}
 const filters = reactive<PostFilters>({ ...emptyFilters })
 const filterError = ref('')
 const list = usePagedQuery<PostRow, PostQuery>(
@@ -29,12 +49,26 @@ const action = useListAction({
   loading: isLoading,
   listError: error,
   sessionVersion: auth.version,
+  onSaved: (target) => operationLog.record({ action: 'DELETE_POST', target: target.label }),
 })
 const { target, submitting, feedback, queryLocked, canAct } = action
 const preview = shallowRef<PostRow | null>(null)
+const failedThumbs = reactive(new Set<number>())
+const thumbIcons = { text: Document, image: Picture, video: VideoCamera } as const
 
 onMounted(() => void list.runQuery())
 watch(auth.version, () => (preview.value = null), { flush: 'sync' })
+
+/*
+行为：判断列表行是否直接显示媒体缩略图。
+实现：只对首个媒体来自同源约定地址的动态请求封面；样例模式和加载失败的行使用类型图标。
+*/
+function showThumb(row: PostRow): boolean {
+  const first = row.media[0]
+  return (
+    !isDemo && !failedThumbs.has(row.id) && first !== undefined && postCoverUrl(first) !== undefined
+  )
+}
 
 /*
 行为：校验并提交动态组合筛选。
@@ -59,6 +93,14 @@ async function resetPosts(): Promise<void> {
   if (queryLocked.value) return
   Object.assign(filters, emptyFilters)
   await searchPosts()
+}
+
+/*
+行为：切换类型时清理不再适用的求助状态。
+实现：服务端只对求助动态使用状态条件，其他类型下清空已选状态。
+*/
+function changeKind(): void {
+  if (filters.kind !== 'HELP') filters.aidStatus = ''
 }
 
 /*
@@ -107,6 +149,30 @@ function requestDelete(row: PostRow): void {
       <el-form-item label="标签"
         ><el-input v-model="filters.tag" placeholder="输入一个标签" clearable
       /></el-form-item>
+      <el-form-item label="类型">
+        <el-select v-model="filters.kind" placeholder="全部类型" @change="changeKind">
+          <el-option
+            v-for="option in POST_KIND_OPTIONS"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="求助状态">
+        <el-select
+          v-model="filters.aidStatus"
+          placeholder="全部状态"
+          :disabled="filters.kind !== 'HELP'"
+        >
+          <el-option
+            v-for="option in AID_STATUS_OPTIONS"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
+      </el-form-item>
       <el-form-item label="开始日期"
         ><el-date-picker
           :model-value="filters.from"
@@ -142,7 +208,7 @@ function requestDelete(row: PostRow): void {
   </section>
   <ListPanel
     title="动态列表"
-    subtitle="已发布且当前可见的动态"
+    subtitle="已发布且当前可见的动态；求助状态只适用于求助类型"
     :loading="isLoading"
     :error="error"
     :error-status="errorStatus"
@@ -159,20 +225,60 @@ function requestDelete(row: PostRow): void {
     @change-page-size="!queryLocked && $event !== query.pageSize && list.changePageSize($event)"
   >
     <el-table :data="result?.items" row-key="id" class="management-table">
-      <el-table-column prop="id" label="ID" width="78" />
+      <el-table-column label="动态内容" min-width="330"
+        ><template #default="{ row }"
+          ><div class="post-cell">
+            <span class="post-thumb" :class="`type-${postContentType(row)}`">
+              <img
+                v-if="showThumb(row)"
+                :src="postCoverUrl(row.media[0])"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                @error="failedThumbs.add(row.id)"
+              />
+              <el-icon v-else><component :is="thumbIcons[postContentType(row)]" /></el-icon>
+              <span v-if="postContentType(row) === 'video'" class="thumb-badge">视频</span>
+            </span>
+            <div class="post-cell-body">
+              <p class="post-excerpt">{{ row.text || '仅含媒体的动态' }}</p>
+              <span class="media-summary"
+                >#{{ row.id }} · {{ CONTENT_TYPE_LABELS[postContentType(row)]
+                }}<template v-if="row.media.length">
+                  · {{ row.media.length }} 个媒体</template
+                ></span
+              >
+              <p v-if="row.appointment" class="appointment-line">
+                {{ appointmentSummary(row.appointment) }}
+              </p>
+            </div>
+          </div></template
+        ></el-table-column
+      >
+      <el-table-column label="类型" min-width="150">
+        <template #default="{ row }">
+          <div class="tag-list">
+            <el-tag :type="POST_KIND_TAG_TYPES[row.kind as PostKind]" effect="plain" size="small">{{
+              POST_KIND_LABELS[row.kind as PostKind]
+            }}</el-tag>
+            <el-tag v-if="row.aidStatus" type="warning" effect="plain" size="small">{{
+              AID_STATUS_LABELS[row.aidStatus as AidStatus]
+            }}</el-tag>
+            <el-tag
+              v-if="row.appointment?.remainingCount === 0"
+              type="danger"
+              effect="plain"
+              size="small"
+              >已满</el-tag
+            >
+          </div>
+        </template>
+      </el-table-column>
       <el-table-column label="作者" min-width="130"
         ><template #default="{ row }"
           ><div class="author-cell">
             <strong>{{ row.author.nickname }}</strong><span>ID {{ row.author.id }}</span>
           </div></template
-        ></el-table-column
-      >
-      <el-table-column label="动态内容" min-width="260"
-        ><template #default="{ row }"
-          ><p class="post-excerpt">{{ row.text || '仅含媒体的动态' }}</p>
-          <span class="media-summary">{{
-            row.media.length ? `${row.media.length} 个媒体` : '纯文字'
-          }}</span></template
         ></el-table-column
       >
       <el-table-column label="标签" min-width="155"

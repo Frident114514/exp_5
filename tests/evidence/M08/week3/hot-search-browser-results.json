@@ -1,0 +1,82 @@
+[
+  {
+    "name": "导航包含热搜管理",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "总览快捷入口包含热搜管理",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "热搜榜显示名次、次数和统计范围",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "样例热搜榜有 5 个词条",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "榜单中包含晚霞和食堂",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "已屏蔽列表显示原因",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "前三名使用强调样式",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "未填写原因时不能屏蔽",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "填写原因后校验提示消失",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "屏蔽后词条从热搜榜移除",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "屏蔽后词条出现在已屏蔽列表",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "已屏蔽列表显示刚填写的原因",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "屏蔽后热搜榜为 4 个词条",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "恢复后词条回到热搜榜",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "恢复后词条离开已屏蔽列表",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "页面没有脚本错误",
+    "ok": true,
+    "detail": ""
+  }
+]

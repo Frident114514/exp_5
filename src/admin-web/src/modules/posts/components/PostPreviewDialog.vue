@@ -4,20 +4,12 @@ import { onBeforeUnmount, ref, useTemplateRef } from 'vue'
 
 import type { PostRow } from '../../../common/data/models'
 import { formatTime } from '../../../common/logic/query'
+import { postMediaUrl } from '../logic/postDisplay'
 
 defineProps<{ post: PostRow; demo: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const failedIds = ref<number[]>([])
 const mediaContainer = useTemplateRef('mediaContainer')
-
-/*
-行为：限制预览请求只读取当前媒体的同源内容。
-实现：校验列表 URL 与媒体 ID 一致，拒绝外部地址、额外参数和路径变体。
-*/
-function mediaUrl(item: PostRow['media'][number]): string | undefined {
-  const path = `/api/v1/media/${item.id}/content`
-  return item.url === path ? path : undefined
-}
 
 /*
 行为：关闭预览时中断视频播放与下载。
@@ -64,7 +56,7 @@ onBeforeUnmount(releaseVideo)
       >
         <template v-for="(item, index) in post.media" :key="item.id">
           <div
-            v-if="!mediaUrl(item) || failedIds.includes(item.id)"
+            v-if="!postMediaUrl(item) || failedIds.includes(item.id)"
             class="media-fallback"
             role="status"
           >
@@ -72,14 +64,14 @@ onBeforeUnmount(releaseVideo)
           </div>
           <img
             v-else-if="item.type === 'IMAGE'"
-            :src="mediaUrl(item)"
+            :src="postMediaUrl(item)"
             :alt="`动态图片 ${index + 1}`"
             decoding="async"
             @error="failedIds.push(item.id)"
           />
           <video
             v-else
-            :src="mediaUrl(item)"
+            :src="postMediaUrl(item)"
             controls
             playsinline
             preload="metadata"

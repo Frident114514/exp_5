@@ -23,6 +23,18 @@ export interface LoginResult {
   user: UserInfo
 }
 
+export type PostKind = 'NORMAL' | 'HELP' | 'HELP_WANTED' | 'LOST_FOUND'
+export type AidStatus = 'UNRESOLVED' | 'RESOLVED'
+
+/** 带预约的动态才返回；时间由服务端给出，剩余库存为 0 表示已满。 */
+export interface PostAppointment {
+  /** 预约开放时间，之前不对非作者公开。 */
+  publishAt: string
+  deadline: string
+  capacity: number
+  remainingCount: number
+}
+
 export interface PostRow {
   id: number
   author: { id: number; nickname: string }
@@ -32,6 +44,10 @@ export interface PostRow {
   createdAt: string
   updatedAt: string
   rating: { average: number | null; count: number }
+  kind: PostKind
+  /** 仅求助动态使用，其他类型为 null。 */
+  aidStatus: AidStatus | null
+  appointment: PostAppointment | null
 }
 
 export interface PageResult<T> {
@@ -57,6 +73,43 @@ export interface PostQuery extends UserQuery {
   from?: string
   to?: string
   tag?: string
+  kind?: PostKind
+  /** 服务端只在 kind 为 HELP 时使用该条件。 */
+  aidStatus?: AidStatus
+}
+
+export type CampusEntityType = 'DISH' | 'TEACHER'
+export type CampusEntityStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+export type CampusEntityDecision = 'APPROVE' | 'REJECT'
+
+export interface CampusEntity {
+  id: number
+  type: CampusEntityType
+  name: string
+  /** 以下区分字段仅菜品使用。 */
+  campus: string | null
+  cafeteria: string | null
+  floor: string | null
+  /** 仅老师使用。 */
+  department: string | null
+  imageUrl: string | null
+  locationDescription: string | null
+  status: CampusEntityStatus
+  rating: { average: number | null; count: number }
+}
+
+export interface CampusEntityRow extends CampusEntity {
+  submittedBy: number
+  createdAt: string
+  updatedAt: string
+  reviewedBy: number | null
+  reviewedAt: string | null
+  reviewReason: string | null
+}
+
+export interface CampusEntityQuery extends PageQuery {
+  type?: CampusEntityType
+  status?: CampusEntityStatus
 }
 
 export interface StatisticsQuery {
@@ -87,4 +140,36 @@ export interface SensitiveWordRow extends SensitiveWordInput {
   id: number
   createdAt: string
   updatedAt: string
+}
+
+export interface HotSearchItem {
+  /** 从 1 开始的名次。 */
+  rank: number
+  term: string
+  heatCount: number
+  lastSearchedAt: string
+}
+
+export interface HotSearchResult {
+  windowDays: number
+  /** 北京时间自然日，格式为 YYYY-MM-DD，包含起止日。 */
+  windowStartDate: string
+  windowEndDate: string
+  generatedAt: string
+  items: HotSearchItem[]
+}
+
+export interface BlockedHotTerm {
+  term: string
+  /** 后端规范化后的词条，恢复时以此为准。 */
+  normalizedTerm: string
+  reason: string
+  blockedBy: number
+  createdAt: string
+}
+
+export interface HotTermBlockResult {
+  normalizedTerm: string
+  blocked: boolean
+  reason: string
 }

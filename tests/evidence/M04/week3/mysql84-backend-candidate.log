@@ -1,0 +1,13 @@
+MySQL 8.4 | 2026-12-10 | Main application / M04 candidate migration enabled
+Selected Maven and Flyway output
+[Flyway] Validated 8 migrations. Current schema version: 10.
+
+[INFO] Building moments-backend 0.1.0-SNAPSHOT
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.587 s -- in edu.szu.moments.auth.SocialStatisticsIntegrationTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.813 s -- in edu.szu.moments.auth.InterestRecommendationIntegrationTest
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.848 s -- in edu.szu.moments.auth.AuthIntegrationTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.134 s -- in edu.szu.moments.auth.AuthAdmissionTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in edu.szu.moments.api.M01DiagnosticsTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.728 s -- in edu.szu.moments.media.MediaMainAppIntegrationTest
+[INFO] Tests run: 48, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

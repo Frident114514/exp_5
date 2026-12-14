@@ -15,7 +15,9 @@ import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import type { StatisticsDay } from '../../../common/data/models'
 
 use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
-const props = defineProps<{ daily: StatisticsDay[] }>()
+const props = withDefaults(defineProps<{ daily: StatisticsDay[]; height?: number }>(), {
+  height: 330,
+})
 const host = useTemplateRef('trend')
 let chart: EChartsType | undefined
 let observer: InstanceType<typeof globalThis.ResizeObserver> | undefined
@@ -63,6 +65,8 @@ function renderTrend(): void {
 
 onMounted(() => {
   if (!host.value) return
+  // 没有 Canvas 上下文的环境（如不绘制图形的测试环境）只保留说明文字。
+  if (!globalThis.document.createElement('canvas').getContext('2d')) return
   chart = init(host.value)
   renderTrend()
   observer = new globalThis.ResizeObserver(() => chart?.resize())
@@ -79,6 +83,7 @@ onBeforeUnmount(() => {
   <div
     ref="trend"
     class="statistics-trend"
+    :style="{ height: `${height}px` }"
     role="img"
     aria-label="按日新增用户、发布动态与每日活跃用户趋势"
   />

@@ -25,6 +25,10 @@ interface ListActionOptions {
   listError: Readonly<Ref<string>>
   sessionVersion: Readonly<Ref<number>>
   keepOpenOnError?: (failure: ApiError) => boolean
+  /** 写入已被服务端确认后调用，用于登记本次登录的管理操作。 */
+  onSaved?: (target: ListActionTarget) => void
+  /** 写入成功但部分目标未按预期处理时，把提示显示为警告。 */
+  savedType?: () => ListActionFeedback['type']
 }
 
 /*
@@ -91,6 +95,7 @@ export function useListAction(options: ListActionOptions) {
     request: AbortController,
     version: number,
     recovery: Recovery,
+    type: ListActionFeedback['type'] = 'success',
   ): Promise<void> {
     await options.refresh()
     if (!isCurrent(request, version)) return
@@ -103,7 +108,7 @@ export function useListAction(options: ListActionOptions) {
     feedback.value =
       recovery === 'saved'
         ? {
-            type: 'success',
+            type,
             message:
               typeof options.successMessage === 'string'
                 ? options.successMessage
@@ -159,8 +164,9 @@ export function useListAction(options: ListActionOptions) {
         return
       }
       if (!isCurrent(request, version)) return
+      options.onSaved?.(selected)
       target.value = null
-      await refreshList(request, version, 'saved')
+      await refreshList(request, version, 'saved', options.savedType?.() ?? 'success')
     } finally {
       if (isCurrent(request, version)) {
         submitting.value = false

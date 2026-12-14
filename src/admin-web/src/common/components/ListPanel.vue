@@ -14,6 +14,7 @@ defineProps<{
   pageSize: number
   locked?: boolean
   actionFeedback?: ListActionFeedback | null
+  emptyText?: string
 }>()
 
 defineEmits<{
@@ -33,6 +34,7 @@ defineEmits<{
       </div>
       <span v-if="hasResult" class="record-count">{{ total }} 条记录</span>
     </div>
+    <div v-if="$slots.toolbar" class="panel-toolbar"><slot name="toolbar" /></div>
     <div v-if="actionFeedback" class="query-feedback">
       <el-alert
         :title="actionFeedback.message"
@@ -66,7 +68,7 @@ defineEmits<{
       <slot v-if="hasResult && rowCount > 0" />
       <el-empty
         v-else-if="!loading && hasResult"
-        description="没有找到符合条件的记录"
+        :description="emptyText || '没有找到符合条件的记录'"
         :image-size="100"
       />
       <div v-else class="table-placeholder">

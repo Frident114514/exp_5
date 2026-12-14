@@ -2,6 +2,14 @@ import { beijingDay, calendarDay } from './calendar'
 import { ApiError, isRecord } from './http'
 import type { HttpClient } from './http'
 import type {
+  CampusEntityDecision,
+  CampusEntityQuery,
+  CampusEntityRow,
+  CampusEntityStatus,
+  BlockedHotTerm,
+  HotSearchItem,
+  HotSearchResult,
+  HotTermBlockResult,
   LoginResult,
   PageQuery,
   PageResult,
@@ -85,6 +93,8 @@ function readUserRow(input: unknown): UserRow {
 实现：检查作者、媒体、标签、时间和评分形状，保留接口原始业务字段。
 */
 function readPostRow(input: unknown): PostRow {
+  const kind = isRecord(input) ? input.kind : undefined
+  const aidStatus = isRecord(input) ? input.aidStatus : undefined
   if (
     !isRecord(input) ||
     !isInteger(input.id) ||
@@ -99,6 +109,12 @@ function readPostRow(input: unknown): PostRow {
     !isTimestamp(input.updatedAt) ||
     !isRecord(input.rating) ||
     !isInteger(input.rating.count, 0) ||
+    !isRecord(input) ||
+    (kind !== 'NORMAL' && kind !== 'HELP' && kind !== 'HELP_WANTED' && kind !== 'LOST_FOUND') ||
+    (aidStatus !== null &&
+      aidStatus !== undefined &&
+      aidStatus !== 'UNRESOLVED' &&
+      aidStatus !== 'RESOLVED') ||
     (input.rating.average !== null &&
       (typeof input.rating.average !== 'number' ||
         !Number.isFinite(input.rating.average) ||
@@ -127,6 +143,98 @@ function readPostRow(input: unknown): PostRow {
     createdAt: input.createdAt,
     updatedAt: input.updatedAt,
     rating: { average: input.rating.average, count: input.rating.count },
+    kind,
+    aidStatus: aidStatus ?? null,
+    appointment: readAppointment(input.appointment),
+  }
+}
+
+/*
+行为：解析管理端动态附带的预约信息。
+实现：没有预约时返回 null；有时间、名额和剩余库存时逐项校验，剩余量不能超过名额。
+*/
+function readAppointment(input: unknown): PostRow['appointment'] {
+  if (input === null || input === undefined) return null
+  if (
+    !isRecord(input) ||
+    !isTimestamp(input.publishAt) ||
+    !isTimestamp(input.deadline) ||
+    !isInteger(input.capacity) ||
+    !isInteger(input.remainingCount, 0) ||
+    input.remainingCount > input.capacity
+  ) {
+    return invalidResponse()
+  }
+  return {
+    publishAt: input.publishAt,
+    deadline: input.deadline,
+    capacity: input.capacity,
+    remainingCount: input.remainingCount,
+  }
+}
+
+/*
+行为：解析菜品或老师条目及其审核信息。
+实现：核对类型、状态、区分字段和评分摘要，审核人和审核时间必须同时存在或同时为空。
+*/
+function readCampusEntityRow(input: unknown): CampusEntityRow {
+  const optionalText = (value: unknown) =>
+    value === null || value === undefined ? null : typeof value === 'string' ? value : undefined
+  if (
+    !isRecord(input) ||
+    !isRecord(input.entity) ||
+    !isInteger(input.entity.id) ||
+    (input.entity.type !== 'DISH' && input.entity.type !== 'TEACHER') ||
+    typeof input.entity.name !== 'string' ||
+    !input.entity.name.trim() ||
+    !['PENDING', 'APPROVED', 'REJECTED'].includes(String(input.entity.status)) ||
+    !isRecord(input.entity.rating) ||
+    !isInteger(input.entity.rating.count, 0) ||
+    (input.entity.rating.average !== null &&
+      (typeof input.entity.rating.average !== 'number' ||
+        !Number.isFinite(input.entity.rating.average) ||
+        input.entity.rating.average < 1 ||
+        input.entity.rating.average > 5)) ||
+    !isInteger(input.submittedBy) ||
+    !isTimestamp(input.createdAt) ||
+    !isTimestamp(input.updatedAt) ||
+    (input.reviewedBy !== null && input.reviewedBy !== undefined && !isInteger(input.reviewedBy)) ||
+    (input.reviewedAt !== null &&
+      input.reviewedAt !== undefined &&
+      !isTimestamp(input.reviewedAt)) ||
+    (input.reviewedBy != null) !== (input.reviewedAt != null) ||
+    (input.reviewReason !== null && typeof input.reviewReason !== 'string')
+  ) {
+    return invalidResponse()
+  }
+  const text = [
+    input.entity.campus,
+    input.entity.cafeteria,
+    input.entity.floor,
+    input.entity.department,
+    input.entity.imageUrl,
+    input.entity.locationDescription,
+    input.reviewReason,
+  ].map(optionalText)
+  if (text.includes(undefined)) return invalidResponse()
+  return {
+    id: input.entity.id,
+    type: input.entity.type,
+    name: input.entity.name,
+    campus: text[0] ?? null,
+    cafeteria: text[1] ?? null,
+    floor: text[2] ?? null,
+    department: text[3] ?? null,
+    imageUrl: text[4] ?? null,
+    locationDescription: text[5] ?? null,
+    status: input.entity.status as CampusEntityStatus,
+    rating: { average: input.entity.rating.average, count: input.entity.rating.count },
+    submittedBy: input.submittedBy,
+    createdAt: input.createdAt,
+    updatedAt: input.updatedAt,
+    reviewedBy: input.reviewedBy ?? null,
+    reviewedAt: input.reviewedAt ?? null,
+    reviewReason: text[6] ?? null,
   }
 }
 
@@ -249,6 +357,24 @@ function readStatistics(input: unknown, query: StatisticsQuery): StatisticsResul
 */
 export function createAdminApi(http: HttpClient) {
   /*
+  行为：解析热搜词条的公共字段。
+  实现：名次、次数和时间为正数或有效时间，词条不能为空白。
+  */
+  function readHotTerm(
+    input: unknown,
+  ): Pick<HotSearchItem, 'term' | 'heatCount' | 'lastSearchedAt'> {
+    if (
+      !isRecord(input) ||
+      typeof input.term !== 'string' ||
+      !input.term.trim() ||
+      !isInteger(input.heatCount, 0) ||
+      !isTimestamp(input.lastSearchedAt)
+    )
+      return invalidResponse()
+    return { term: input.term, heatCount: input.heatCount, lastSearchedAt: input.lastSearchedAt }
+  }
+
+  /*
   行为：提交账号密码并读取登录结果。
   实现：使用公开 POST 请求，校验令牌、有效期与用户资料。
   */
@@ -327,6 +453,42 @@ export function createAdminApi(http: HttpClient) {
   */
   function deletePost(id: number, signal?: AbortSignal): Promise<void> {
     return deleteResource(`/admin/posts/${id}`, signal)
+  }
+
+  /*
+  行为：分页读取待审核、已通过或已拒绝的菜品和老师条目。
+  实现：沿用统一分页协议，逐项校验条目和审核信息。
+  */
+  async function listCampusEntities(
+    query: CampusEntityQuery,
+    signal?: AbortSignal,
+  ): Promise<PageResult<CampusEntityRow>> {
+    const result = await http.request('/admin/campus-entities', { query: { ...query }, signal })
+    return readPage(result, query, readCampusEntityRow)
+  }
+
+  /*
+  行为：通过或拒绝一个待审核条目。
+  实现：通过时不发送 reason；拒绝时携带理由，并核对返回的编号和状态。
+  */
+  async function reviewCampusEntity(
+    id: number,
+    decision: CampusEntityDecision,
+    reason: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const data = await http.request(`/admin/campus-entities/${id}/review`, {
+      method: 'POST',
+      body: decision === 'REJECT' ? { decision, reason } : { decision },
+      signal,
+    })
+    if (
+      !isRecord(data) ||
+      data.id !== id ||
+      data.status !== (decision === 'APPROVE' ? 'APPROVED' : 'REJECTED')
+    ) {
+      invalidResponse()
+    }
   }
 
   /*
@@ -438,6 +600,89 @@ export function createAdminApi(http: HttpClient) {
     return deleteResource(`/admin/sensitive-words/${id}`, signal)
   }
 
+  /*
+  行为：读取公开的十大热搜。
+  实现：核对统计范围与名次连续性，返回后端给出的排名和次数。
+  */
+  async function getHotSearches(signal?: AbortSignal): Promise<HotSearchResult> {
+    const input = await http.request('/search/hot', { signal })
+    if (
+      !isRecord(input) ||
+      !isInteger(input.windowDays) ||
+      typeof input.windowStartDate !== 'string' ||
+      typeof input.windowEndDate !== 'string' ||
+      !isTimestamp(input.generatedAt) ||
+      !Array.isArray(input.items) ||
+      input.items.length > 50
+    )
+      return invalidResponse()
+    const items = input.items.map((item: unknown, index: number): HotSearchItem => {
+      if (!isRecord(item) || item.rank !== index + 1) return invalidResponse()
+      return { rank: item.rank, ...readHotTerm(item) }
+    })
+    return {
+      windowDays: input.windowDays,
+      windowStartDate: input.windowStartDate,
+      windowEndDate: input.windowEndDate,
+      generatedAt: input.generatedAt,
+      items,
+    }
+  }
+
+  /*
+  行为：读取管理员已屏蔽的热搜词。
+  实现：仅管理员可用，逐项校验原因、操作者和屏蔽时间。
+  */
+  async function listBlockedHotTerms(signal?: AbortSignal): Promise<BlockedHotTerm[]> {
+    const input = await http.request('/admin/search/hot/blocked', { signal })
+    if (!isRecord(input) || !Array.isArray(input.items)) return invalidResponse()
+    return input.items.map((item: unknown): BlockedHotTerm => {
+      if (
+        !isRecord(item) ||
+        typeof item.term !== 'string' ||
+        typeof item.normalizedTerm !== 'string' ||
+        !item.normalizedTerm.trim() ||
+        typeof item.reason !== 'string' ||
+        !isInteger(item.blockedBy) ||
+        !isTimestamp(item.createdAt)
+      )
+        return invalidResponse()
+      return {
+        term: item.term,
+        normalizedTerm: item.normalizedTerm,
+        reason: item.reason,
+        blockedBy: item.blockedBy,
+        createdAt: item.createdAt,
+      }
+    })
+  }
+
+  /*
+  行为：屏蔽或恢复一个热搜词。
+  实现：始终明确提交 blocked，并核对返回状态与请求一致，避免漏传字段被当作恢复。
+  */
+  async function setHotTermBlocked(
+    term: string,
+    blocked: boolean,
+    reason: string,
+    signal?: AbortSignal,
+  ): Promise<HotTermBlockResult> {
+    const input = await http.request('/admin/search/hot/block', {
+      method: 'POST',
+      body: { term, blocked, reason },
+      signal,
+    })
+    if (
+      !isRecord(input) ||
+      typeof input.normalizedTerm !== 'string' ||
+      !input.normalizedTerm.trim() ||
+      input.blocked !== blocked ||
+      typeof input.reason !== 'string'
+    )
+      return invalidResponse()
+    return { normalizedTerm: input.normalizedTerm, blocked, reason: input.reason }
+  }
+
   return {
     login,
     getMe,
@@ -452,6 +697,11 @@ export function createAdminApi(http: HttpClient) {
     editSensitiveWord,
     setSensitiveWordEnabled,
     deleteSensitiveWord,
+    getHotSearches,
+    listBlockedHotTerms,
+    setHotTermBlocked,
+    listCampusEntities,
+    reviewCampusEntity,
   }
 }
 

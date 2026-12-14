@@ -70,17 +70,23 @@ mediaIds 和 tags 保留原值，createdAt 不变。成功返回完整动态对�
 ### 列表（评分/媒体字段由实际服务提供）
 
 ```http
-GET /api/v1/posts?from=2026-11-18&to=2026-11-18&tag=校园&page=1&pageSize=10
+GET /api/v1/posts?from=2026-11-18&to=2026-11-18&tag=校园&kind=HELP&aidStatus=UNRESOLVED&page=1&pageSize=10
 ```
 
 ```json
 {"code":"OK","data":{"items":[{"id":101,"author":{"id":7,"nickname":"测试用户甲"},"text":"校园日记","media":[],"tags":["校园"],"createdAt":"2026-11-18T02:00:00Z","updatedAt":"2026-11-18T02:00:00Z","rating":{"average":null,"count":0}}],"page":1,"pageSize":10,"total":1},"message":""}
 ```
 
+第三周新增两个只读参数（与 M07 互助模块共同约定，详见 [mutual-aid-module.md](mutual-aid-module.md)）：
+
+- `kind`：`NORMAL`、`HELP`、`HELP_WANTED`、`LOST_FOUND`；创建时可由 POST body 指定，之后不可修改，其余取值返回 400。
+- `aidStatus`：`UNRESOLVED`、`RESOLVED`；**只在 `kind=HELP` 时生效**，其它情况忽略，保证“未解决”筛选不会误伤缺人、失物和普通动态。
+- 列表与详情响应末尾新增 `kind`、`aidStatus` 两个只读字段；不带新参数时行为与原来完全一致，分页 `total` 与过滤条件一致。
+
 ### 后台筛选与删除
 
 ```http
-GET /api/v1/admin/posts?keyword=校园&authorId=7&from=2026-11-18&page=1
+GET /api/v1/admin/posts?keyword=校园&authorId=7&from=2026-11-18&kind=HELP&page=1
 DELETE /api/v1/admin/posts/101
 ```
 

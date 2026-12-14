@@ -10,8 +10,12 @@ import { auth } from './services'
 实现：只接受已登记的管理页面路径，其他输入回到默认用户页。
 */
 export function getReturnPath(input: unknown): string {
-  if (typeof input !== 'string') return '/users'
-  return /^\/(users|posts|statistics|sensitive-words)(?:\?[^#]*)?$/.test(input) ? input : '/users'
+  if (typeof input !== 'string') return '/overview'
+  return /^\/(overview|users|posts|campus-entities|statistics|sensitive-words|hot-searches)(?:\?[^#]*)?$/.test(
+    input,
+  )
+    ? input
+    : '/overview'
 }
 
 export const router = createRouter({
@@ -27,7 +31,13 @@ export const router = createRouter({
       component: AdminLayout,
       meta: { requiresAdmin: true },
       children: [
-        { path: '', redirect: '/users' },
+        { path: '', redirect: '/overview' },
+        {
+          path: 'overview',
+          name: 'overview',
+          component: () => import('../modules/overview/pages/OverviewPage.vue'),
+          meta: { title: '总览' },
+        },
         {
           path: 'users',
           name: 'users',
@@ -45,6 +55,18 @@ export const router = createRouter({
           name: 'statistics',
           component: () => import('../modules/statistics/pages/StatisticsPage.vue'),
           meta: { title: '统计概览' },
+        },
+        {
+          path: 'hot-searches',
+          name: 'hotSearches',
+          component: () => import('../modules/hot-searches/pages/HotSearchesPage.vue'),
+          meta: { title: '热搜管理' },
+        },
+        {
+          path: 'campus-entities',
+          name: 'campusEntities',
+          component: () => import('../modules/campus-entities/pages/CampusEntitiesPage.vue'),
+          meta: { title: '条目审核' },
         },
         {
           path: 'sensitive-words',

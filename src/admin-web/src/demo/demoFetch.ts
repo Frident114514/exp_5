@@ -11,7 +11,16 @@ const users: UserRow[] = Array.from({ length: 26 }, (_, index) => ({
   createdAt: `2026-11-${String(1 + (index % 20)).padStart(2, '0')}T02:00:00Z`,
 }))
 
+const demoNow = Date.now()
 const posts: PostRow[] = Array.from({ length: 24 }, (_, index): PostRow => ({
+  kind:
+    index % 6 === 1
+      ? 'HELP'
+      : index % 6 === 3
+        ? 'HELP_WANTED'
+        : index % 6 === 5
+          ? 'LOST_FOUND'
+          : 'NORMAL',
   id: 101 + index,
   author: {
     id: 2 + (index % 4),
@@ -31,7 +40,115 @@ const posts: PostRow[] = Array.from({ length: 24 }, (_, index): PostRow => ({
   createdAt: `2026-11-${String(20 + (index % 6)).padStart(2, '0')}T04:30:00Z`,
   updatedAt: `2026-11-${String(20 + (index % 6)).padStart(2, '0')}T04:30:00Z`,
   rating: { average: index % 4 === 0 ? null : 4.5, count: index % 4 === 0 ? 0 : 2 },
+  aidStatus: index % 6 === 1 ? (index % 12 === 1 ? 'RESOLVED' : 'UNRESOLVED') : null,
+  appointment:
+    index % 6 === 3 || index % 6 === 5
+      ? {
+          publishAt: new Date(demoNow - 3_600_000).toISOString(),
+          deadline: new Date(demoNow + 172_800_000).toISOString(),
+          capacity: 4,
+          remainingCount: index % 12 === 3 ? 0 : 2,
+        }
+      : null,
 })).sort((left, right) => right.createdAt.localeCompare(left.createdAt) || right.id - left.id)
+
+interface DemoCampusEntityRow {
+  id: number
+  type: 'DISH' | 'TEACHER'
+  name: string
+  campus: string | null
+  cafeteria: string | null
+  floor: string | null
+  department: string | null
+  imageUrl: string | null
+  locationDescription: string | null
+  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  rating: { average: number | null; count: number }
+  submittedBy: number
+  createdAt: string
+  updatedAt: string
+  reviewedBy: number | null
+  reviewedAt: string | null
+  reviewReason: string | null
+}
+const campusEntities: DemoCampusEntityRow[] = [
+  {
+    id: 14,
+    type: 'DISH',
+    name: '黄焖鸡米饭',
+    campus: '粤海校区',
+    cafeteria: '南区食堂',
+    floor: '二楼',
+    department: null,
+    imageUrl: '/api/v1/media/601/content',
+    locationDescription: '3 号窗口',
+    status: 'PENDING',
+    rating: { average: null, count: 0 },
+    submittedBy: 4,
+    createdAt: '2026-12-10T02:10:00Z',
+    updatedAt: '2026-12-10T02:10:00Z',
+    reviewedBy: null,
+    reviewedAt: null,
+    reviewReason: null,
+  },
+  {
+    id: 13,
+    type: 'TEACHER',
+    name: '陈明',
+    campus: null,
+    cafeteria: null,
+    floor: null,
+    department: '计算机学院',
+    imageUrl: null,
+    locationDescription: null,
+    status: 'PENDING',
+    rating: { average: null, count: 0 },
+    submittedBy: 6,
+    createdAt: '2026-12-10T01:40:00Z',
+    updatedAt: '2026-12-10T01:40:00Z',
+    reviewedBy: null,
+    reviewedAt: null,
+    reviewReason: null,
+  },
+  {
+    id: 12,
+    type: 'DISH',
+    name: '麻辣香锅',
+    campus: '粤海校区',
+    cafeteria: '北区食堂',
+    floor: '一楼',
+    department: null,
+    imageUrl: '/api/v1/media/602/content',
+    locationDescription: '靠窗排队处',
+    status: 'APPROVED',
+    rating: { average: 4.5, count: 12 },
+    submittedBy: 3,
+    createdAt: '2026-12-08T06:00:00Z',
+    updatedAt: '2026-12-08T08:00:00Z',
+    reviewedBy: 1,
+    reviewedAt: '2026-12-08T08:00:00Z',
+    reviewReason: null,
+  },
+  {
+    id: 11,
+    type: 'TEACHER',
+    name: '同名教师',
+    campus: null,
+    cafeteria: null,
+    floor: null,
+    department: '示例学院',
+    imageUrl: null,
+    locationDescription: null,
+    status: 'REJECTED',
+    rating: { average: null, count: 0 },
+    submittedBy: 5,
+    createdAt: '2026-12-07T06:00:00Z',
+    updatedAt: '2026-12-07T09:00:00Z',
+    reviewedBy: 1,
+    reviewedAt: '2026-12-07T09:00:00Z',
+    reviewReason: '信息有误',
+  },
+]
 
 const wordRows: SensitiveWordRow[] = [
   {
@@ -50,6 +167,30 @@ const wordRows: SensitiveWordRow[] = [
   },
 ]
 let nextWordId = 3
+
+interface DemoBlockedTerm {
+  term: string
+  normalizedTerm: string
+  reason: string
+  blockedBy: number
+  createdAt: string
+}
+const hotTermCounts = [
+  { term: '晚霞', heatCount: 18 },
+  { term: '食堂', heatCount: 12 },
+  { term: '图书馆', heatCount: 9 },
+  { term: '期中考试', heatCount: 7 },
+  { term: '校运会', heatCount: 5 },
+]
+const blockedHotTerms: DemoBlockedTerm[] = [
+  {
+    term: '广告引流',
+    normalizedTerm: '广告引流',
+    reason: '广告',
+    blockedBy: 1,
+    createdAt: '2026-12-08T06:20:00Z',
+  },
+]
 
 /*
 行为：生成遵守项目响应信封的演示响应。
@@ -133,8 +274,15 @@ export const demoFetch: typeof globalThis.fetch = async (input, init) => {
   if (!isAdmin) return reply(null, 403, 'FORBIDDEN', '当前账号无后台访问权限')
 
   if (method === 'GET' && url.pathname.endsWith('/admin/statistics')) return statisticsDemo(url)
+  if (method === 'GET' && url.pathname.endsWith('/search/hot')) return hotSearchDemo()
+  if (/\/admin\/search\/hot\/(?:block|blocked)$/.test(url.pathname)) {
+    return hotSearchAdminDemo(url, method, init?.body)
+  }
   if (/\/admin\/sensitive-words(?:\/[1-9]\d*(?:\/status)?)?$/.test(url.pathname)) {
     return sensitiveWordsDemo(url, method, init?.body)
+  }
+  if (/\/admin\/campus-entities(?:\/[1-9]\d*\/review)?$/.test(url.pathname)) {
+    return campusEntitiesDemo(url, method, init?.body)
   }
   if (method === 'DELETE') return updateDemoData(url.pathname)
   if (method !== 'GET') return reply(null, 404, 'NOT_FOUND', '接口不存在')
@@ -151,6 +299,8 @@ export const demoFetch: typeof globalThis.fetch = async (input, init) => {
     const from = url.searchParams.get('from')
     const to = url.searchParams.get('to')
     const tag = url.searchParams.get('tag')
+    const kind = url.searchParams.get('kind')
+    const aidStatus = url.searchParams.get('aidStatus')
     const enabledAuthors = new Set(
       users.filter((user) => user.status === 'ACTIVE').map((user) => user.id),
     )
@@ -164,7 +314,9 @@ export const demoFetch: typeof globalThis.fetch = async (input, init) => {
         (!authorId || post.author.id === Number(authorId)) &&
         (!from || day >= from) &&
         (!to || day <= to) &&
-        (!tag || post.tags.includes(tag))
+        (!tag || post.tags.includes(tag)) &&
+        (!kind || post.kind === kind) &&
+        (!aidStatus || post.aidStatus === aidStatus)
       )
     })
   } else {
@@ -202,6 +354,70 @@ function updateDemoData(path: string): Response {
     posts.splice(index, 1)
   }
   return reply(null)
+}
+
+/*
+行为：在样例会话中模拟条目审核的查询、通过和拒绝。
+实现：按真实规则校验只有待审核条目可以审核，拒绝必须填写理由。
+*/
+function campusEntitiesDemo(url: URL, method: string, rawBody?: BodyInit | null): Response {
+  if (method === 'GET') {
+    const status = url.searchParams.get('status')
+    const type = url.searchParams.get('type')
+    const page = Number(url.searchParams.get('page') || 1)
+    const pageSize = Number(url.searchParams.get('pageSize') || 10)
+    const rows = campusEntities.filter(
+      (item) => (!status || item.status === status) && (!type || item.type === type),
+    )
+    return reply({
+      items: rows.slice((page - 1) * pageSize, page * pageSize).map((item) => ({
+        entity: {
+          id: item.id,
+          type: item.type,
+          name: item.name,
+          campus: item.campus,
+          cafeteria: item.cafeteria,
+          floor: item.floor,
+          department: item.department,
+          imageUrl: item.imageUrl,
+          locationDescription: item.locationDescription,
+          status: item.status,
+          rating: item.rating,
+        },
+        submittedBy: item.submittedBy,
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+        reviewedBy: item.reviewedBy,
+        reviewedAt: item.reviewedAt,
+        reviewReason: item.reviewReason,
+      })),
+      page,
+      pageSize,
+      total: rows.length,
+    })
+  }
+  const match = /\/admin\/campus-entities\/([1-9]\d*)\/review$/.exec(url.pathname)
+  const item = campusEntities.find((row) => row.id === Number(match?.[1]))
+  if (method !== 'POST' || !match) return reply(null, 404, 'NOT_FOUND', '接口不存在')
+  if (!item) return reply(null, 404, 'NOT_FOUND', '条目不存在')
+  if (item.status !== 'PENDING') return reply(null, 409, 'CONFLICT', '只有待审核条目可以审核')
+  const body = JSON.parse(String(rawBody)) as { decision?: unknown; reason?: unknown }
+  const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+  if (body.decision === 'REJECT' && (!reason || Array.from(reason).length > 500)) {
+    return reply(null, 400, 'VALIDATION_ERROR', 'reason 长度须为 1–500 字符')
+  }
+  if (body.decision !== 'APPROVE' && body.decision !== 'REJECT') {
+    return reply(null, 400, 'VALIDATION_ERROR', 'decision 不合法')
+  }
+  const now = new Date().toISOString()
+  Object.assign(item, {
+    status: body.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED',
+    reviewedBy: 1,
+    reviewedAt: now,
+    updatedAt: now,
+    reviewReason: body.decision === 'APPROVE' ? null : reason,
+  })
+  return reply({ id: item.id, status: item.status })
 }
 
 /*
@@ -295,4 +511,62 @@ function sensitiveWordsDemo(url: URL, method: string, rawBody?: BodyInit | null)
     return reply(created, 201)
   }
   return reply(null, 404, 'NOT_FOUND', '接口不存在')
+}
+
+/*
+行为：为热搜管理页生成样例热搜榜。
+实现：排除已屏蔽的样例词条，按次数排名并补齐最近 7 天的统计范围。
+*/
+function hotSearchDemo(): Response {
+  const to = beijingDay()
+  const start = calendarDay(to)
+  const blocked = new Set(blockedHotTerms.map((item) => item.normalizedTerm))
+  const searchedAt = new Date(Date.now() - 37 * 60 * 1000).toISOString()
+  const items = hotTermCounts
+    .filter((item) => !blocked.has(item.term))
+    .sort((left, right) => right.heatCount - left.heatCount)
+    .map((item, index) => ({ rank: index + 1, ...item, lastSearchedAt: searchedAt }))
+  return reply({
+    windowDays: 7,
+    windowStartDate:
+      start === null ? to : new Date((start - 6) * 86_400_000).toISOString().slice(0, 10),
+    windowEndDate: to,
+    generatedAt: new Date().toISOString(),
+    items,
+  })
+}
+
+/*
+行为：在样例会话中模拟已屏蔽词的查询、屏蔽和恢复。
+实现：与后端一致地校验 2 至 20 个字符的词条，刷新浏览器后恢复初始样例。
+*/
+function hotSearchAdminDemo(url: URL, method: string, rawBody?: BodyInit | null): Response {
+  const isList = url.pathname.endsWith('/admin/search/hot/blocked')
+  if (isList && method === 'GET') return reply({ items: blockedHotTerms })
+  if (isList || method !== 'POST') return reply(null, 404, 'NOT_FOUND', '接口不存在')
+  const body = JSON.parse(String(rawBody)) as {
+    term?: unknown
+    blocked?: unknown
+    reason?: unknown
+  }
+  if (typeof body.term !== 'string') return reply(null, 400, 'VALIDATION_ERROR', '热搜词不能为空')
+  const normalized = body.term.trim().toLowerCase()
+  const length = Array.from(normalized).length
+  if (length < 2 || length > 20) {
+    return reply(null, 400, 'VALIDATION_ERROR', '热搜屏蔽词长度须在 2–20 个有效字符之间')
+  }
+  const blocked = body.blocked === true
+  const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+  const index = blockedHotTerms.findIndex((item) => item.normalizedTerm === normalized)
+  if (index >= 0) blockedHotTerms.splice(index, 1)
+  if (blocked) {
+    blockedHotTerms.unshift({
+      term: body.term,
+      normalizedTerm: normalized,
+      reason,
+      blockedBy: 1,
+      createdAt: new Date().toISOString(),
+    })
+  }
+  return reply({ normalizedTerm: normalized, blocked, reason })
 }

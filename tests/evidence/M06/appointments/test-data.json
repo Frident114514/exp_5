@@ -1,0 +1,63 @@
+{
+  "note": "虚构联调数据，不含真实账号密码或真实用户资料。先通过 M01 注册接口创建用户，再通过 M02 创建动态，最后创建预约。",
+  "users": [
+    {"key": "owner", "id": 60001, "account": "m06_owner", "nickname": "缺人发布者", "role": "USER", "status": "ACTIVE"},
+    {"key": "applicantA", "id": 60002, "account": "m06_applicant_a", "nickname": "报名同学甲", "role": "USER", "status": "ACTIVE"},
+    {"key": "applicantB", "id": 60003, "account": "m06_applicant_b", "nickname": "报名同学乙", "role": "USER", "status": "ACTIVE"}
+  ],
+  "posts": [
+    {"id": 61001, "authorId": 60001, "text": "周五下午招募两名搬器材志愿者", "status": "ACTIVE"},
+    {"id": 61002, "authorId": 60001, "text": "失物招领：图书馆捡到校园卡", "status": "ACTIVE"}
+  ],
+  "appointments": [
+    {
+      "id": 62001,
+      "postId": 61001,
+      "authorId": 60001,
+      "kind": "HELP_WANTED",
+      "publishAt": "2026-12-08T02:00:00Z",
+      "deadline": "2026-12-08T10:00:00Z",
+      "capacity": 2,
+      "approvedCount": 0,
+      "pendingCount": 0,
+      "remainingCount": 2,
+      "visibilityStatus": "SCHEDULED",
+      "businessStatus": "OPEN",
+      "allowedAccounts": ["m06_applicant_a", "m06_applicant_b"],
+      "allowedUserIds": [],
+      "conditionNote": "限指定测试账号，演示白名单条件"
+    },
+    {
+      "id": 62002,
+      "postId": 61002,
+      "authorId": 60001,
+      "kind": "LOST_FOUND",
+      "publishAt": "2026-12-07T00:00:00Z",
+      "deadline": "2026-12-09T12:00:00Z",
+      "capacity": 1,
+      "approvedCount": 1,
+      "pendingCount": 0,
+      "remainingCount": 0,
+      "visibilityStatus": "PUBLIC",
+      "businessStatus": "FULL",
+      "allowedAccounts": [],
+      "allowedUserIds": [],
+      "conditionNote": null
+    }
+  ],
+  "registrations": [
+    {
+      "id": 63001,
+      "appointmentId": 62002,
+      "applicantId": 60002,
+      "status": "APPROVED",
+      "cancelSource": null
+    }
+  ],
+  "expectedChecks": [
+    "匿名用户看不到 62001，到 publishAt 后可看到",
+    "62002 公开且满员时新报名返回 409",
+    "取消 63001 后 62002 的 remainingCount 恢复为 1，并新增 CANCEL_APPROVED 流水",
+    "并发通过 62001 的两条待审核报名时最多通过 2 人，示例容量为 2"
+  ]
+}

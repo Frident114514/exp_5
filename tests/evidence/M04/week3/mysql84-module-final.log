@@ -1,0 +1,19 @@
+MySQL 8.4 | 2026-12-10 | M02 and M04 module suites
+Selected Maven and Flyway output
+
+[INFO] Building M02 posts module 0.1.0-SNAPSHOT
+[Flyway] Successfully applied 2 migrations to schema `m02_regression`, now at version v2
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.072 s -- in edu.szu.moments.poststest.PostIntegrationTest
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.040 s -- in edu.szu.moments.poststest.PostInputTest
+[INFO] Tests run: 48, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Building M02 posts module 0.1.0-SNAPSHOT
+[INFO] BUILD SUCCESS
+[INFO] Building M04 interaction module 0.1.0-SNAPSHOT
+[Flyway] Successfully applied 4 migrations to schema `m04_schema_test`, now at version v4
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.917 s -- in edu.szu.moments.interaction.InteractionSchemaTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.680 s -- in edu.szu.moments.interaction.InteractionHttpIntegrationTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in edu.szu.moments.interaction.InteractionPayloadParserTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in edu.szu.moments.interaction.InteractionErrorHandlerTest
+[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

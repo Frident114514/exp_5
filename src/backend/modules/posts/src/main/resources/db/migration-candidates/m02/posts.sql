@@ -4,11 +4,16 @@ CREATE TABLE posts (
     author_id BIGINT NOT NULL,
     text TEXT NOT NULL,
     status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',
+    -- M07 第三周互助分类；正式迁移见 V9__mutual_aid.sql
+    kind VARCHAR(16) NOT NULL DEFAULT 'NORMAL',
+    aid_status VARCHAR(16) NULL,
     created_at DATETIME(6) NOT NULL,
     updated_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT fk_posts_author FOREIGN KEY (author_id) REFERENCES users(id),
     CONSTRAINT ck_posts_status CHECK (status IN ('ACTIVE', 'DELETED')),
+    CONSTRAINT chk_posts_kind CHECK (kind IN ('NORMAL', 'HELP', 'HELP_WANTED', 'LOST_FOUND')),
+    CONSTRAINT chk_posts_aid_status CHECK (aid_status IS NULL OR aid_status IN ('UNRESOLVED', 'RESOLVED')),
     INDEX idx_posts_created (created_at DESC, id DESC),
     INDEX idx_posts_author_created (author_id, created_at DESC, id DESC),
     INDEX idx_posts_status_created (status, created_at DESC, id DESC)

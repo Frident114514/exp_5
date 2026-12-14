@@ -1,0 +1,86 @@
+{
+  "date": "2026-12-09",
+  "command": ".\\mvnw.cmd -o -B -ntp \"-DargLine=-javaagent:<mockito-core.jar>\" \"-Dtest=Appointment*Test,MutualAid*Test,HelpRequestServiceTest,PostFilterKindTest\" test",
+  "environment": {
+    "os": "Windows",
+    "java": "25.0.1 (project target: 21)",
+    "mavenWrapper": "3.9.9",
+    "integrationDatabase": "H2 2.3.232",
+    "note": "DSH 沙箱下 Mockito 无法自附加代理，需显式 -javaagent 挂载 mockito-core"
+  },
+  "summary": {
+    "tests": 37,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "name": "AppointmentServiceTest",
+      "tests": 7,
+      "result": "passed",
+      "scope": "M06 baseline"
+    },
+    {
+      "name": "AppointmentWorkflowTest",
+      "tests": 6,
+      "result": "passed",
+      "scope": "M06 baseline"
+    },
+    {
+      "name": "AppointmentPersistenceIntegrationTest",
+      "tests": 3,
+      "result": "passed",
+      "scope": "M06 baseline"
+    },
+    {
+      "name": "AppointmentMutualAidTest",
+      "tests": 6,
+      "result": "passed",
+      "scope": "new"
+    },
+    {
+      "name": "HelpRequestServiceTest",
+      "tests": 5,
+      "result": "passed",
+      "scope": "new"
+    },
+    {
+      "name": "MutualAidPersistenceTest",
+      "tests": 4,
+      "result": "passed",
+      "scope": "new"
+    },
+    {
+      "name": "PostFilterKindTest",
+      "tests": 5,
+      "result": "passed",
+      "scope": "new"
+    },
+    {
+      "name": "MutualAidContextTest",
+      "tests": 1,
+      "result": "passed",
+      "scope": "new"
+    }
+  ],
+  "covered": [
+    "help UNRESOLVED -> RESOLVED and 409 on repeated resolve",
+    "no reopen action (400) and non-author 403",
+    "posts.aid_status mirror written in the same transaction",
+    "operation log appended for help resolve",
+    "registration gap and arrival gap from capacity/approved/attendance",
+    "attendance only for APPROVED registrations, idempotent marking",
+    "lost-found status never becomes FULL or DEADLINE_PASSED",
+    "terminal CLOSED/RESOLVED cannot be reopened",
+    "aidStatus filter ignored unless kind=HELP",
+    "invalid kind/aidStatus rejected, legacy parse unchanged",
+    "H2 persistence for help_requests / appointment_attendance unique key / operation logs",
+    "full application context wiring on H2 with Flyway disabled"
+  ],
+  "notExecuted": [
+    "MySQL 8.4 Flyway V1->V9 migration and CHECK constraint validation (no MySQL on this machine)",
+    "real HTTP end-to-end against a running server with M01 auth and M02 data",
+    "M02 review of the new posts columns and pagination total on real data"
+  ]
+}
