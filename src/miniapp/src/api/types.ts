@@ -126,6 +126,10 @@ export interface PostSummary {
   createdAt: string
   updatedAt: string
   rating: RatingSummary
+  /** M02 week3 起返回；旧服务端可能缺省，页面按 NORMAL 处理。 */
+  kind?: PostKind
+  /** 仅 kind=HELP 时有值。 */
+  aidStatus?: AidStatus | null
 }
 
 /** 详情（`GET /posts/{postId}`），当前与列表项同形状。 */
@@ -272,4 +276,246 @@ export class PostApiError extends Error {
 
 export function isAdmin(user: AuthUser | null | undefined): boolean {
   return user?.role === 'ADMIN'
+}
+
+/* ==================================================================
+ * 第三周新增业务类型（M02 广场/M06 预约/M07 互助/M03 搜索/M01 兴趣）
+ *
+ * 契约来源（按成员个人分支的最新提交）：
+ *   - M02 origin/feature/m02-week3  specs/contracts/m02-week3-feed.md
+ *   - M06 origin/m06-week3          specs/contracts/appointments-module.md
+ *   - M07 origin/feature/wy-week3-mutual-aid specs/contracts/mutual-aid-module.md
+ *   - M03 main                      specs/contracts/m03-search-hot.md
+ *   - M01 main                      specs/contracts/m01-interests-recommendations.md
+ * ================================================================== */
+
+/** 动态业务类型（M02 week3）；创建后不可修改。 */
+export type PostKind = 'NORMAL' | 'HELP' | 'HELP_WANTED' | 'LOST_FOUND'
+
+/** 求助状态，仅 `kind=HELP` 时有值；已解决为终态。 */
+export type AidStatus = 'UNRESOLVED' | 'RESOLVED'
+
+/** 广场排序口径（M02 week3）：推荐 / 最新 / 最热。 */
+export type FeedSort = 'LATEST' | 'HOT' | 'RECOMMENDED'
+
+/* ------------------------------------------------------------------ 预约与报名（M06） */
+
+export type AppointmentKind = 'HELP_WANTED' | 'LOST_FOUND'
+export type AppointmentVisibility = 'SCHEDULED' | 'PUBLIC' | 'HIDDEN'
+export type AppointmentBusinessStatus =
+  | 'OPEN'
+  | 'FULL'
+  | 'DEADLINE_PASSED'
+  | 'CLOSED'
+  | 'RESOLVED'
+export type RegistrationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+export type RegistrationCancelSource = 'APPLICANT' | 'AUTHOR'
+export type MutualAidGapStatus = 'OPEN' | 'FILLED' | 'COMPLETE' | 'CLOSED' | 'RESOLVED'
+
+/** 可核实的报名条件：账号白名单与用户 ID 白名单为 OR，空集合表示不限。 */
+export interface AppointmentConditions {
+  allowedAccounts: string[]
+  allowedUserIds: number[]
+  conditionNote: string | null
+}
+
+/** `GET /appointments/{id}` 等接口的预约视图。 */
+export interface AppointmentView {
+  id: number
+  postId: number
+  authorId: number
+  kind: AppointmentKind
+  /** ISO 8601；非作者在 publishAt 之前不可见。 */
+  publishAt: string
+  deadline: string
+  capacity: number
+  approvedCount: number
+  pendingCount: number
+  remainingCount: number
+  visibilityStatus: AppointmentVisibility
+  businessStatus: AppointmentBusinessStatus
+  conditions: AppointmentConditions
+  createdAt: string
+  updatedAt: string
+  /** M07 在视图末尾追加，未合入 M06 分支时应视为缺省。 */
+  arrivedCount?: number
+  registrationGap?: number
+  arrivalGap?: number
+  gapStatus?: MutualAidGapStatus
+}
+
+/** 报名记录。 */
+export interface RegistrationView {
+  id: number
+  appointmentId: number
+  applicantId: number
+  status: RegistrationStatus
+  cancelSource: RegistrationCancelSource | null
+  createdAt: string
+  reviewedAt: string | null
+  cancelledAt: string | null
+  updatedAt: string
+}
+
+/** `POST /appointments` 请求体。 */
+export interface CreateAppointmentRequest {
+  postId: number
+  kind: AppointmentKind
+  publishAt: string
+  deadline: string
+  capacity: number
+  allowedAccounts?: string[]
+  allowedUserIds?: number[]
+  conditionNote?: string
+}
+
+/** `PATCH /appointments/{id}`：省略字段保持不变。 */
+export interface UpdateAppointmentRequest {
+  publishAt?: string
+  deadline?: string
+  capacity?: number
+  allowedAccounts?: string[]
+  allowedUserIds?: number[]
+  conditionNote?: string
+  hidden?: boolean
+}
+
+/* ------------------------------------------------------------------ 校园互助（M07） */
+
+/** `GET /mutual-aid/posts/{postId}` 聚合状态。 */
+export interface MutualAidStatusView {
+  postId: number
+  authorId: number
+  kind: PostKind
+  helpStatus: AidStatus | null
+  aidStatus: AidStatus | null
+  appointmentId: number | null
+  businessStatus: AppointmentBusinessStatus | null
+  capacity: number | null
+  approvedCount: number | null
+  arrivedCount: number | null
+  registrationGap: number | null
+  arrivalGap: number | null
+  gapStatus: MutualAidGapStatus | null
+  /** 仅作者可见的可执行动作，公开访客为空数组。 */
+  actions: string[]
+}
+
+/* ------------------------------------------------------------------ 搜索与热搜（M03） */
+
+export type SearchTargetType = 'POST' | 'DISH' | 'TEACHER'
+export type SearchEngineMode = 'LLM' | 'FALLBACK_KEYWORD'
+export type SearchContentType = 'ALL' | 'TEXT' | 'IMAGE' | 'VIDEO'
+
+/** 自然语言检索解析出的结构化条件；模型不生成 SQL。 */
+export interface ParsedSearchIntent {
+  keyword: string | null
+  tag: string | null
+  dateFrom: string | null
+  dateTo: string | null
+  contentType: SearchContentType | null
+  targetTypes: SearchTargetType[]
+  hotTerm: string | null
+  intentSummary: string | null
+}
+
+/** 搜索结果项：`openPath` 为服务端建议跳转路径，前端仍以同一路由表校验。 */
+export interface SearchItem {
+  targetType: SearchTargetType
+  targetId: number
+  title: string
+  excerpt: string | null
+  coverUrl: string | null
+  durationSeconds: number | null
+  tags: string[]
+  matchReason: string | null
+  openPath: string
+  author: Author | null
+  createdAt: string
+}
+
+/** `GET/POST /search/natural` 响应。 */
+export interface SearchResult {
+  query: string
+  engineMode: SearchEngineMode
+  fallbackReason: string | null
+  parsedIntent: ParsedSearchIntent | null
+  items: SearchItem[]
+  page: number
+  pageSize: number
+  total: number
+  empty: boolean
+  emptyMessage: string | null
+}
+
+export interface HotSearchTerm {
+  rank: number
+  term: string
+  heatCount: number
+  lastSearchedAt: string | null
+}
+
+/** `GET /search/hot`：滚动 7 天、游客不计数、Top 10。 */
+export interface HotSearchResult {
+  windowDays: number
+  windowStartDate: string
+  windowEndDate: string
+  generatedAt: string
+  items: HotSearchTerm[]
+}
+
+/** 菜品/老师关联候选；只读，用户确认后才随发帖提交。 */
+export interface EntitySuggestion {
+  targetType: Extract<SearchTargetType, 'DISH' | 'TEACHER'>
+  entityId: number
+  name: string
+  subTitle: string | null
+  reason: string | null
+  confidence: number
+}
+
+export interface EntitySuggestionResult {
+  engineMode: SearchEngineMode
+  fallbackReason: string | null
+  autoSaved: boolean
+  suggestions: EntitySuggestion[]
+}
+
+/* ------------------------------------------------------------------ 兴趣与推荐（M01） */
+
+export interface InterestItem {
+  id: number
+  name: string
+  category: string
+}
+
+/** `GET /interests`：固定目录，最多选 12 项。 */
+export interface InterestCatalog {
+  items: InterestItem[]
+  maxSelected: number
+}
+
+/** `GET/PUT /users/me/interests`。 */
+export interface InterestSelection {
+  tagIds: number[]
+}
+
+/** 两个独立开关，默认均为 true。 */
+export interface RecommendationSettings {
+  receiveRecommendations: boolean
+  allowBeingRecommended: boolean
+}
+
+/** 每周好友推荐；不暴露共同好友名单。 */
+export interface FriendRecommendation {
+  user: AuthUser
+  mutualFriendCount: number
+  tagSimilarity: number
+  reasons: string[]
+}
+
+export interface FriendRecommendationResult {
+  weekStart: string
+  generatedAt: string | null
+  items: FriendRecommendation[]
 }

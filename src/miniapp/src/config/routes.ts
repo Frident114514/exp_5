@@ -33,7 +33,8 @@ export const ROUTES = {
   },
   square: {
     path: '/pages/square/index',
-    title: '动态广场',
+    // 第三周改为底部第一个 tab「首页」，页面内容仍是动态广场。
+    title: '首页',
     owner: 'M07',
     requiresAuth: false,
     requiredParams: [],
@@ -92,7 +93,8 @@ export const ROUTES = {
   },
   profile: {
     path: '/pages/profile/index',
-    title: '个人资料',
+    // 第三周改为底部第四个 tab「我的」。
+    title: '我的',
     owner: 'M05',
     requiresAuth: true,
     requiredParams: [],
@@ -132,11 +134,85 @@ export const ROUTES = {
     requiredParams: [],
     optionalParams: [],
   },
+  search: {
+    path: '/pages/search/index',
+    title: '搜索',
+    owner: 'M05',
+    // 第三周（M03）：站内自然语言搜索与热搜，公开页；`q` 用于从热搜词或外部直接带词打开。
+    requiresAuth: false,
+    requiredParams: [],
+    optionalParams: ['q'],
+  },
+  friendHub: {
+    path: '/pages/friend-hub/index',
+    title: '好友',
+    owner: 'M05',
+    // 第三周新增底部 tab：好友列表、待处理申请与本周推荐集中在此页。
+    requiresAuth: true,
+    requiredParams: [],
+    optionalParams: [],
+  },
+  interests: {
+    path: '/pages/interests/index',
+    title: '兴趣与推荐',
+    owner: 'M05',
+    // 第三周（M01）：兴趣多选、两个推荐开关与本周好友推荐。
+    requiresAuth: true,
+    requiredParams: [],
+    optionalParams: [],
+  },
+  myRegistrations: {
+    path: '/pages/my-registrations/index',
+    title: '我的报名',
+    owner: 'M05',
+    // 第三周（M06）：本人预约与报名记录（待 M06 分支合入 main 后联调）。
+    requiresAuth: true,
+    requiredParams: [],
+    optionalParams: [],
+  },
+  entitySubmit: {
+    path: '/pages/entity-submit/index',
+    title: '提交条目',
+    owner: 'M05',
+    requiresAuth: true,
+    requiredParams: [],
+    optionalParams: [],
+  },
+  entity: {
+    path: '/pages/entity/index',
+    title: '条目详情',
+    owner: 'M05',
+    requiresAuth: false,
+    requiredParams: ['id'],
+    optionalParams: [],
+  },
+  rankings: {
+    path: '/pages/rankings/index',
+    title: '校园榜单',
+    owner: 'M05',
+    // 第三周（M04）：十大热帖、菜品/老师红黑榜，公开只读。
+    requiresAuth: false,
+    requiredParams: [],
+    optionalParams: [],
+  },
 } as const satisfies Record<string, RouteDefinition>
 
 export type RouteName = keyof typeof ROUTES
 export type RouteParamValue = string | number | undefined
 export type RouteParams = Record<string, RouteParamValue>
+
+/**
+ * 底部 tabBar 的四个页面（与 pages.json 的 tabBar.list 一致）。
+ * 微信要求打开 tab 页必须用 `uni.switchTab`，用 `navigateTo` 会静默失败，
+ * 因此跳转统一走 `openRoute`/`isTabRoute`，页面里不手写 navigateTo。
+ */
+export const TAB_ROUTE_NAMES = ['square', 'friendHub', 'publish', 'search', 'profile'] as const
+
+export type TabRouteName = (typeof TAB_ROUTE_NAMES)[number]
+
+export function isTabRoute(name: RouteName): name is TabRouteName {
+  return (TAB_ROUTE_NAMES as readonly string[]).includes(name)
+}
 
 export function isRouteName(value: string): value is RouteName {
   return Object.prototype.hasOwnProperty.call(ROUTES, value)

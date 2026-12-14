@@ -54,15 +54,15 @@ describe('路由表与 pages.json 一致性', () => {
     expect(owners.has('M07')).toBe(true)
   })
 
-  it('合并后共 13 个页面（第 2 周新增好友、好友申请、搜索用户）', () => {
-    expect(routeEntries).toHaveLength(13)
-    expect(pagesConfig.pages).toHaveLength(13)
+  it('合并后共 20 个页面（第 3 周新增搜索、好友主页、兴趣与推荐、我的报名）', () => {
+    expect(routeEntries).toHaveLength(20)
+    expect(pagesConfig.pages).toHaveLength(20)
   })
 })
 
 describe('登录要求', () => {
   it('公开浏览页面不要求登录', () => {
-    for (const name of ['home', 'square', 'detail', 'login', 'register'] as RouteName[]) {
+    for (const name of ['home', 'square', 'detail', 'login', 'register', 'search'] as RouteName[]) {
       expect(getRoute(name).requiresAuth, `${name} 应允许未登录访问`).toBe(false)
     }
   })

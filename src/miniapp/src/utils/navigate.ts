@@ -10,7 +10,7 @@
  */
 
 import { authStore } from '../stores/auth.ts'
-import { buildRouteUrl, getRoute, ROUTES, type RouteName, type RouteParams } from '../config/routes.ts'
+import { buildRouteUrl, getRoute, isTabRoute, ROUTES, type RouteName, type RouteParams } from '../config/routes.ts'
 
 export interface OpenRouteOptions {
   /** true 时使用 redirectTo（替换当前页），否则 navigateTo（保留返回栈）。 */
@@ -18,6 +18,11 @@ export interface OpenRouteOptions {
 }
 
 export function openRoute(name: RouteName, params: RouteParams = {}, options: OpenRouteOptions = {}): void {
+  // tabBar 页面只能用 switchTab 打开，且不能携带查询参数。
+  if (isTabRoute(name)) {
+    uni.switchTab({ url: getRoute(name).path })
+    return
+  }
   const url = buildRouteUrl(name, params)
   if (options.replace) {
     uni.redirectTo({ url })

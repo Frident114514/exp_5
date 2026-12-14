@@ -77,7 +77,7 @@ const emit = defineEmits<{
   padding: 6rpx 12rpx;
   color: #2748ad;
   border-radius: 10rpx;
-  background: #edf1ff;
+  background: #fff0f5;
   font-size: 22rpx;
   font-weight: 800;
 }
@@ -154,7 +154,7 @@ const emit = defineEmits<{
 
 .post-card__button--ghost {
   color: #2748ad;
-  background: #edf1ff;
+  background: #fff0f5;
 }
 
 .post-card__button--danger {

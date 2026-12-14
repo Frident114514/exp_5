@@ -27,7 +27,20 @@ export class ApiError extends Error {
 }
 
 export function isApiError(error: unknown): error is ApiError {
-  return error instanceof ApiError
+  if (error instanceof ApiError) {
+    return true
+  }
+  // api/http.ts 的错误是普通对象（{status, code, message}），不经过本文件的类；
+  // 这里做鸭子类型判定，保证两套请求层共用同一套错误文案与 404 判定。
+  if (!error || typeof error !== 'object') {
+    return false
+  }
+  const record = error as { status?: unknown; code?: unknown; message?: unknown }
+  return (
+    typeof record.status === 'number' &&
+    typeof record.code === 'string' &&
+    typeof record.message === 'string'
+  )
 }
 
 /** 动态不存在或已删除（逻辑删除后详情返回 404）。 */

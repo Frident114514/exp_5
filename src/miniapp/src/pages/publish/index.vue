@@ -55,7 +55,7 @@
           </view>
           <switch
             :checked="simulateFailure"
-            color="#335cff"
+            color="#ff6b9d"
             :disabled="status === 'submitting'"
             @change="handleFailureToggle"
           />
@@ -99,11 +99,21 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import AppHeader from '@/components/AppHeader.vue'
 import StatusPanel from '@/components/StatusPanel.vue'
 import { getPostApi, isUsingMock, mockPostApi } from '@/api/runtime'
+import { authStore } from '@/stores/auth'
+import { redirectToLogin } from '@/utils/navigate'
 import { countCodePoints, POST_TEXT_MAX_LENGTH, validateTextOnlyPost } from '@/utils/postRules'
 import { getErrorMessage } from '@/utils/errors'
+
+// 发布是底部 tab 页：未登录先引导登录，登录后回到本页。
+onShow(() => {
+  if (!authStore.isLoggedIn) {
+    redirectToLogin()
+  }
+})
 
 type RequestStatus = 'idle' | 'submitting' | 'success' | 'error'
 
@@ -191,8 +201,8 @@ function openMyPosts(): void {
   min-height: 100vh;
   padding: 28rpx 28rpx 54rpx;
   background:
-    radial-gradient(circle at 0% 0%, rgba(89, 122, 255, 0.08), transparent 30%),
-    #f5f7fb;
+    radial-gradient(circle at 0% 0%, rgba(255, 143, 184, 0.12), transparent 30%),
+    #fff7fa;
 }
 
 .page-content {
@@ -268,7 +278,7 @@ function openMyPosts(): void {
   height: 12rpx;
   margin-top: 11rpx;
   border-radius: 50%;
-  background: #335cff;
+  background: #ff6b9d;
 }
 
 .form-field {
@@ -310,7 +320,7 @@ function openMyPosts(): void {
   gap: 20rpx;
   padding: 18rpx 20rpx;
   border-radius: 15rpx;
-  background: #f5f7fb;
+  background: #fff7fa;
   font-size: 22rpx;
 }
 
@@ -379,7 +389,7 @@ function openMyPosts(): void {
 
 .secondary-button {
   color: #2748ad;
-  background: #edf1ff;
+  background: #fff0f5;
 }
 
 .success-actions {

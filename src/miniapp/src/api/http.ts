@@ -15,19 +15,17 @@
 
 import { buildApiUrl, REQUEST_TIMEOUT } from '../config/env.ts'
 import { ROUTES } from '../config/routes.ts'
+import { authStore } from '../stores/auth.ts'
+import { redirectToLogin } from '../utils/navigate.ts'
 
 /**
- * 登录态与跳转按需加载。
- * 原因：M07 的 `node tests/index.ts` 直接运行 src/api，若这里静态依赖 stores/auth（内部用 vue 的
- * reactive），纯 Node 环境会报 `does not provide an export named 'reactive'`。
- * 这样 api 层保持无 UI 依赖，只有真正发请求时才加载登录态。
+ * 登录态直接静态引入。
+ * 原先用 `await import()` 按需加载，但 uni-app 编译到小程序时会把动态 import
+ * 编译成 `await "../stores/auth.js"` 字符串，解构出的 authStore 为 undefined，
+ * 导致 401 处理里 `authStore.clear()` 抛 TypeError，且带不上令牌。
  */
-async function readToken(withAuth: boolean): Promise<string> {
-  if (!withAuth) {
-    return ''
-  }
-  const { authStore } = await import('../stores/auth.ts')
-  return authStore.token
+function readToken(withAuth: boolean): string {
+  return withAuth ? authStore.token : ''
 }
 import {
   API_ERROR_CODES,
@@ -179,7 +177,6 @@ function shouldRedirect(path: string): boolean {
 }
 
 async function handleUnauthorized(path: string, tokenBeforeRequest: string): Promise<void> {
-  const { authStore } = await import('../stores/auth.ts')
   // 只有"本来带着令牌"的请求失败才说明令牌过期；未登录时的 401 交给页面自行提示。
   if (tokenBeforeRequest.length === 0) {
     authStore.clear()
@@ -190,7 +187,6 @@ async function handleUnauthorized(path: string, tokenBeforeRequest: string): Pro
     return
   }
   redirectingUntil = Date.now() + 2000
-  const { redirectToLogin } = await import('../utils/navigate.ts')
   redirectToLogin()
 }
 

@@ -1,0 +1,476 @@
+<template>
+  <view class="hub">
+    <view class="hub__head">
+      <text class="hub__title">好友</text>
+      <text class="hub__hint">找到同学、处理申请、查看本周推荐</text>
+    </view>
+
+    <view class="tabs">
+      <view
+        v-for="item in TABS"
+        :key="item.key"
+        class="tabs__item"
+        :class="{ 'tabs__item--active': tab === item.key }"
+        @tap="switchTab(item.key)"
+      >
+        <text>{{ item.label }}</text>
+        <text v-if="item.key === 'requests' && requests.length" class="tabs__badge">{{ requests.length }}</text>
+      </view>
+    </view>
+
+    <StatePanel v-if="loading" variant="loading" description="正在加载好友信息…" />
+    <StatePanel
+      v-else-if="errorMessage"
+      variant="error"
+      :description="errorMessage"
+      action-text="重新加载"
+      @action="reload"
+    />
+
+    <!-- 好友列表 -->
+    <template v-else-if="tab === 'friends'">
+      <view class="search-entry" hover-class="search-entry--active" @tap="openUserSearch">
+        <text class="search-entry__icon">🔍</text>
+        <text class="search-entry__text">按账号或昵称搜索同学</text>
+        <text class="search-entry__arrow">›</text>
+      </view>
+
+      <StatePanel
+        v-if="friends.length === 0"
+        variant="empty"
+        title="还没有好友"
+        description="搜索同学并发送好友申请，对方通过后会出现在这里"
+      />
+      <view v-else class="list">
+        <view v-for="friend in friends" :key="friend.id" class="row">
+          <view class="row__avatar">{{ friend.nickname.slice(0, 1) || '?' }}</view>
+          <view class="row__body">
+            <text class="row__name">{{ friend.nickname }}</text>
+            <text class="row__sub">@{{ friend.account }}</text>
+          </view>
+          <view class="row__action row__action--muted" @tap="remove(friend)">解除</view>
+        </view>
+      </view>
+    </template>
+
+    <!-- 待处理申请 -->
+    <template v-else-if="tab === 'requests'">
+      <StatePanel
+        v-if="requests.length === 0"
+        variant="empty"
+        title="没有待处理申请"
+        description="有人申请加你为好友时会显示在这里"
+      />
+      <view v-else class="list">
+        <view v-for="request in requests" :key="request.id" class="row">
+          <view class="row__avatar">{{ request.requester.nickname.slice(0, 1) || '?' }}</view>
+          <view class="row__body">
+            <text class="row__name">{{ request.requester.nickname }}</text>
+            <text class="row__sub">@{{ request.requester.account }} 想加你为好友</text>
+          </view>
+          <view v-if="request.status === 'PENDING'" class="row__actions">
+            <view class="pill pill--ok" @tap="handle(request, 'ACCEPT')">接受</view>
+            <view class="pill pill--no" @tap="handle(request, 'REJECT')">拒绝</view>
+          </view>
+        </view>
+      </view>
+    </template>
+
+    <!-- 本周推荐 -->
+    <template v-else>
+      <view class="tips">
+        <text class="tips__text">每周最多推荐 5 人，按共同好友数与近期动态标签相似度排序</text>
+        <text class="tips__link" @tap="openInterests">推荐设置 ›</text>
+      </view>
+
+      <StatePanel
+        v-if="recommendations.length === 0"
+        variant="empty"
+        title="本周暂无推荐"
+        description="多发布动态、完善兴趣，会更容易匹配到方向相近的同学"
+      />
+      <view v-else class="list">
+        <view v-for="rec in recommendations" :key="rec.user.id" class="row">
+          <view class="row__avatar">{{ rec.user.nickname.slice(0, 1) || '?' }}</view>
+          <view class="row__body">
+            <text class="row__name">{{ rec.user.nickname }}</text>
+            <text class="row__sub">{{ rec.reasons.join('；') || '兴趣相近' }}</text>
+          </view>
+          <view class="pill pill--add" @tap="add(rec.user.id)">加好友</view>
+        </view>
+      </view>
+    </template>
+  </view>
+</template>
+
+<script setup lang="ts">
+/**
+ * 好友主页 · 维护人：M05（第三周新增底部 tab）
+ *
+ * 把好友相关能力集中到一个页面，数据全部来自 M01（已合入 main）：
+ *   GET /friends                    好友列表
+ *   GET /friend-requests            收到的待处理申请
+ *   PUT /friend-requests/{id}       接受 / 拒绝
+ *   POST /friend-requests {userId}  发送申请
+ *   DELETE /friends/{userId}        解除好友
+ *   GET /friends/recommendations    每周推荐（最多 5 人）
+ * 搜索用户仍复用 pages/user-search，兴趣与推荐设置复用 pages/interests。
+ */
+import { ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
+import StatePanel from '@/components/StatePanel.vue'
+import {
+  handleFriendRequest,
+  listFriendRequests,
+  listFriends,
+  removeFriend,
+  sendFriendRequest,
+} from '@/api/friends.ts'
+import type { FriendRequestView, FriendUser } from '@/api/friends.ts'
+import { getFriendRecommendations } from '@/api/interests.ts'
+import type { FriendRecommendation } from '@/api/types.ts'
+import { describeError } from '@/api/errors.ts'
+import { confirmAction, toastError, toastSuccess } from '@/utils/feedback.ts'
+import { openRoute, redirectToLogin, requireLogin } from '@/utils/navigate.ts'
+import { authStore } from '@/stores/auth.ts'
+
+type FriendTab = 'friends' | 'requests' | 'recommendations'
+
+const TABS: Array<{ key: FriendTab; label: string }> = [
+  { key: 'friends', label: '好友' },
+  { key: 'requests', label: '申请' },
+  { key: 'recommendations', label: '推荐' },
+]
+
+const tab = ref<FriendTab>('friends')
+const friends = ref<FriendUser[]>([])
+const requests = ref<FriendRequestView[]>([])
+const recommendations = ref<FriendRecommendation[]>([])
+const loading = ref(false)
+const errorMessage = ref('')
+const acting = ref(false)
+
+async function loadFriends(): Promise<void> {
+  const result = await listFriends({ page: 1, pageSize: 50 })
+  friends.value = result.items
+}
+
+async function loadRequests(): Promise<void> {
+  const result = await listFriendRequests('incoming', { page: 1, pageSize: 50 })
+  requests.value = result.items
+}
+
+async function loadRecommendations(): Promise<void> {
+  const result = await getFriendRecommendations()
+  recommendations.value = result.items
+}
+
+async function loadCurrent(): Promise<void> {
+  loading.value = true
+  errorMessage.value = ''
+  try {
+    if (tab.value === 'friends') {
+      await loadFriends()
+    } else if (tab.value === 'requests') {
+      await loadRequests()
+    } else {
+      await loadRecommendations()
+    }
+  } catch (error) {
+    errorMessage.value = describeError(error)
+  } finally {
+    loading.value = false
+  }
+}
+
+function reload(): void {
+  void loadCurrent()
+}
+
+function switchTab(next: FriendTab): void {
+  if (tab.value === next) return
+  tab.value = next
+  void loadCurrent()
+}
+
+async function loadBadges(): Promise<void> {
+  // 进入页面时顺带取一次待处理申请，用于 tab 上的数字徽标；失败不打断主流程。
+  try {
+    await loadRequests()
+  } catch {
+    // 忽略：主列表会给出错误提示
+  }
+}
+
+async function handle(request: FriendRequestView, action: 'ACCEPT' | 'REJECT'): Promise<void> {
+  if (acting.value) return
+  acting.value = true
+  try {
+    await handleFriendRequest(request.id, action)
+    toastSuccess(action === 'ACCEPT' ? '已添加好友' : '已拒绝申请')
+    requests.value = requests.value.filter((item) => item.id !== request.id)
+    if (action === 'ACCEPT') void loadFriends()
+  } catch (error) {
+    toastError(describeError(error))
+    void loadBadges()
+  } finally {
+    acting.value = false
+  }
+}
+
+async function add(userId: number): Promise<void> {
+  if (acting.value) return
+  acting.value = true
+  try {
+    await sendFriendRequest(userId)
+    toastSuccess('好友申请已发送')
+    recommendations.value = recommendations.value.filter((item) => item.user.id !== userId)
+  } catch (error) {
+    toastError(describeError(error))
+  } finally {
+    acting.value = false
+  }
+}
+
+async function remove(friend: FriendUser): Promise<void> {
+  const confirmed = await confirmAction(`解除与「${friend.nickname}」的好友关系？解除后可重新申请。`, '解除好友')
+  if (!confirmed) return
+  try {
+    await removeFriend(friend.id)
+    friends.value = friends.value.filter((item) => item.id !== friend.id)
+    toastSuccess('已解除好友')
+  } catch (error) {
+    toastError(describeError(error))
+  }
+}
+
+function openUserSearch(): void {
+  if (requireLogin()) openRoute('userSearch')
+}
+
+function openInterests(): void {
+  if (requireLogin()) openRoute('interests')
+}
+
+onShow(() => {
+  if (!authStore.isLoggedIn) {
+    redirectToLogin()
+    return
+  }
+  void loadCurrent()
+  void loadBadges()
+})
+</script>
+
+<style scoped>
+.hub {
+  min-height: 100vh;
+  padding: 28rpx;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 143, 184, 0.16), transparent 40%),
+    #fff7fa;
+}
+
+.hub__head {
+  display: flex;
+  flex-direction: column;
+  padding: 4rpx 6rpx 22rpx;
+}
+
+.hub__title {
+  font-size: 42rpx;
+  font-weight: 700;
+  color: #1b2130;
+}
+
+.hub__hint {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #9b8b93;
+}
+
+.tabs {
+  display: flex;
+  gap: 12rpx;
+  padding: 8rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  box-shadow: 0 6rpx 22rpx rgba(214, 51, 108, 0.06);
+}
+
+.tabs__item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 14rpx 0;
+  border-radius: 999rpx;
+  font-size: 26rpx;
+  color: #7b6a72;
+}
+
+.tabs__item--active {
+  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.tabs__badge {
+  min-width: 30rpx;
+  padding: 0 8rpx;
+  border-radius: 999rpx;
+  background: #ff5c93;
+  color: #ffffff;
+  font-size: 18rpx;
+  line-height: 30rpx;
+  text-align: center;
+}
+
+.tabs__item--active .tabs__badge {
+  background: #ffffff;
+  color: #ff5c93;
+}
+
+.search-entry {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-top: 22rpx;
+  padding: 20rpx 26rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  border: 1rpx solid #f7e3ea;
+}
+
+.search-entry--active {
+  background: #fff7fa;
+}
+
+.search-entry__icon {
+  font-size: 26rpx;
+}
+
+.search-entry__text {
+  flex: 1;
+  font-size: 26rpx;
+  color: #9b8b93;
+}
+
+.search-entry__arrow {
+  font-size: 34rpx;
+  color: #e8c9d5;
+  line-height: 1;
+}
+
+.tips {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18rpx;
+  margin-top: 22rpx;
+  padding: 18rpx 22rpx;
+  border-radius: 16rpx;
+  background: #fff0f5;
+}
+
+.tips__text {
+  flex: 1;
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: #8a6b76;
+}
+
+.tips__link {
+  flex: 0 0 auto;
+  font-size: 22rpx;
+  color: #e75480;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin-top: 22rpx;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  padding: 24rpx;
+  border-radius: 20rpx;
+  background: #ffffff;
+  box-shadow: 0 4rpx 16rpx rgba(214, 51, 108, 0.05);
+}
+
+.row__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 78rpx;
+  height: 78rpx;
+  border-radius: 50%;
+  background: #ffe9f2;
+  color: #e75480;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row__name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #2a2630;
+}
+
+.row__sub {
+  margin-top: 4rpx;
+  font-size: 21rpx;
+  color: #9b8b93;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row__action {
+  flex: 0 0 auto;
+  font-size: 23rpx;
+}
+
+.row__action--muted {
+  color: #9b8b93;
+}
+
+.row__actions {
+  display: flex;
+  gap: 12rpx;
+}
+
+.pill {
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  font-size: 23rpx;
+}
+
+.pill--ok {
+  color: #ffffff;
+  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+}
+
+.pill--no {
+  color: #b04a6b;
+  background: #ffe9f2;
+}
+
+.pill--add {
+  color: #ffffff;
+  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+}
+</style>

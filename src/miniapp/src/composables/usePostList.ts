@@ -23,6 +23,9 @@ export function usePostList(pageSize: number = DEFAULT_PAGE_SIZE) {
   const loadMoreError = ref('')
   let requestToken = 0
 
+  /** 记住当前筛选条件，触底加载必须沿用同一条件，避免翻页串数据。 */
+  const currentQuery = ref<PostListQuery>({})
+
   const items = computed(() => feed.value.items)
   const total = computed(() => feed.value.total)
   const hasMore = computed(() => feed.value.hasMore)
@@ -31,6 +34,7 @@ export function usePostList(pageSize: number = DEFAULT_PAGE_SIZE) {
 
   async function loadFirstPage(query: PostListQuery = {}): Promise<void> {
     const token = ++requestToken
+    currentQuery.value = { ...query }
     status.value = 'loading'
     errorMessage.value = ''
     loadMoreError.value = ''
@@ -54,6 +58,7 @@ export function usePostList(pageSize: number = DEFAULT_PAGE_SIZE) {
     loadMoreError.value = ''
     try {
       const result = await postsApi.list({
+        ...currentQuery.value,
         page: feed.value.page + 1,
         pageSize: feed.value.pageSize,
       })

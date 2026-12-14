@@ -47,6 +47,10 @@ async function refresh(): Promise<void> {
 
 // 每次进入页面都刷新，保证改密或后台禁用后状态及时反映。
 onShow(() => {
+  if (!authStore.isLoggedIn) {
+    redirectToLogin()
+    return
+  }
   void refresh()
 })
 
@@ -57,7 +61,7 @@ async function logout(): Promise<void> {
   }
   authStore.clear()
   toastSuccess('已退出登录')
-  uni.reLaunch({ url: ROUTES.home.path })
+  uni.reLaunch({ url: ROUTES.square.path })
 }
 
 function goPassword(): void {
@@ -78,15 +82,21 @@ function goPublish(): void {
   }
 }
 
-function goFriends(): void {
+function goFriendHub(): void {
   if (requireLogin()) {
-    openRoute('friends')
+    openRoute('friendHub')
   }
 }
 
-function goFriendRequests(): void {
+function goInterests(): void {
   if (requireLogin()) {
-    openRoute('friendRequests')
+    openRoute('interests')
+  }
+}
+
+function goMyRegistrations(): void {
+  if (requireLogin()) {
+    openRoute('myRegistrations')
   }
 }
 
@@ -135,8 +145,10 @@ function goPlaza(): void {
         <view class="stack actions">
           <AppButton type="secondary" @click="goMyPosts">我的动态</AppButton>
           <AppButton type="secondary" @click="goPublish">发布动态</AppButton>
-          <AppButton type="secondary" @click="goFriends">我的好友</AppButton>
-          <AppButton type="ghost" @click="goFriendRequests">好友申请</AppButton>
+          <AppButton type="secondary" @click="goFriendHub">好友中心</AppButton>
+          <AppButton type="secondary" @click="openRoute('rankings')">校园榜单</AppButton>
+          <AppButton type="secondary" @click="goInterests">兴趣与推荐</AppButton>
+          <AppButton type="ghost" @click="goMyRegistrations">我的报名</AppButton>
           <AppButton type="ghost" @click="goPlaza">去广场看看</AppButton>
           <AppButton type="ghost" @click="goPassword">修改密码</AppButton>
           <AppButton type="danger" @click="logout">退出登录</AppButton>
