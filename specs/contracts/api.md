@@ -94,3 +94,7 @@ M01 第二周新增好友申请、好友关系与后台统计，完整字段、�
 建立工程后补齐每个接口的完整请求和响应样例，并核对：JWT 失效处理、图片与视频读取、作者权限、管理员权限、日期边界、重复评分更新、已删除动态返回 404。
 
 M01 兴趣资料与每周好友推荐：[接口、字段及并发规则](m01-interests-recommendations.md)。
+
+## M01 本周资料与推荐更新
+
+本人昵称、头像和作者公开资料见[m01-profile.md](m01-profile.md)；推荐拒绝、接受后补位与自然周规则见[m01-interests-recommendations.md](m01-interests-recommendations.md)。新增V11迁移，旧接口字段兼容增加avatarUrl；前端页面接入需另行验收。

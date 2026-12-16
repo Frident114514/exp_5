@@ -1,0 +1,22 @@
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.452 s -- in edu.szu.moments.api.M01DiagnosticsTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.118 s -- in edu.szu.moments.appointments.AppointmentMutualAidTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.04 s -- in edu.szu.moments.appointments.AppointmentPersistenceIntegrationTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in edu.szu.moments.appointments.AppointmentServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in edu.szu.moments.appointments.AppointmentWorkflowTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.271 s -- in edu.szu.moments.auth.AuthAdmissionTest
+2026-12-16T12:48:25.980Z  INFO 60616 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 11 migrations to schema `moments_m01_test`, now at version v11 (execution time 00:01.652s)
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 23.28 s -- in edu.szu.moments.auth.AuthIntegrationTest
+M01 recommendation HTTP: requests=256 workers=32 success=256 wrongUser=0 retries=0 p95Ms=38.050 elapsedMs=205.621
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 25.46 s -- in edu.szu.moments.auth.InterestRecommendationIntegrationTest
+M01 profile HTTP: workflows=1000 requests=2000 workers=32 success=2000 wrongUser=0 retries=0 workflowP95Ms=17.059 elapsedMs=376.427
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.274 s -- in edu.szu.moments.auth.ProfileIntegrationTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.090 s -- in edu.szu.moments.auth.SocialStatisticsIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.966 s -- in edu.szu.moments.media.MediaMainAppIntegrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.482 s -- in edu.szu.moments.mutualaid.HelpRequestServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.892 s -- in edu.szu.moments.mutualaid.MutualAidContextTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.751 s -- in edu.szu.moments.mutualaid.MutualAidPersistenceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in edu.szu.moments.posts.PostFilterKindTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.717 s -- in edu.szu.moments.posts.WeekThreeFeedIntegrationTest
+[INFO] Tests run: 101, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  02:01 min

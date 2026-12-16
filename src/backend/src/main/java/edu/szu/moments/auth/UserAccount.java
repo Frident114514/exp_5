@@ -26,6 +26,8 @@ class UserAccount {
     private String passwordHash;
     @Column(nullable = false, length = 32)
     private String nickname;
+    @Column(length = 36)
+    private String avatarKey;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private Role role;
@@ -55,6 +57,9 @@ class UserAccount {
     int tokenVersion() { return tokenVersion; }
     String account() { return account; }
     String nickname() { return nickname; }
+    String avatarKey() { return avatarKey; }
+    void rename(String value) { nickname = value; }
+    void avatar(String value) { avatarKey = value; }
     Status status() { return status; }
     Instant createdAt() { return createdAt; }
     void changePassword(String hash) {
@@ -66,5 +71,5 @@ class UserAccount {
         tokenVersion = Math.incrementExact(tokenVersion);
     }
     void makeAdmin() { role = Role.ADMIN; }
-    UserProfile profile() { return new UserProfile(id, account, nickname, role.name()); }
+    UserProfile profile() { return new UserProfile(id, account, nickname, role.name(), UserProfile.avatarUrl(avatarKey)); }
 }

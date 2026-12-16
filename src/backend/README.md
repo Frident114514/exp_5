@@ -106,3 +106,16 @@ python3 scripts/verify_m04_campus.py http://127.0.0.1:8080/api/v1 ../../specs/co
 ```
 
 脚本读取启动后端时设置的 `MOMENTS_ADMIN_ACCOUNT` 和 `MOMENTS_ADMIN_PASSWORD`，在隔离库写入测试数据。使用新库执行以避免真实教师样例发生重复提交。接口和批次限制见 [M04 榜单契约](../../specs/contracts/m04-campus-rankings.md)，实测结果见 [第三周验证证据](../../tests/evidence/M04/week3/README.md)。
+
+## M01第4周资料与推荐
+
+新增昵称修改、独立头像上传与公开读取、作者公开资料、自然周推荐拒绝与接受后补位。接口和前端交接见[资料契约](../../specs/contracts/m01-profile.md)、[推荐契约](../../specs/contracts/m01-interests-recommendations.md)。新增V11，不修改既有迁移。
+
+回归命令仍使用`scripts/verify_mysql.ps1`启动隔离MySQL；本轮在JVM时区UTC下运行，避免现有跨模块JDBC Timestamp绑定受宿主机时区影响：
+
+```powershell
+$env:JAVA_TOOL_OPTIONS='-Duser.timezone=UTC'
+.\scripts\verify_mysql.ps1 -MysqlBin '<MySQL 8.4 bin路径>'
+```
+
+该变量仅在当前终端设置，已有JAVA_TOOL_OPTIONS时应追加而非覆盖。共享库和媒体不用于自动化回归。测试包含真实HTTP资料读写、头像字节、拒绝/补位、自然周边界及并发一致性；不会调用真实大模型。配置稳定JWT后主机重启不会主动使旧会话失效，前端/异机重启验收仍需按共享环境文档执行。

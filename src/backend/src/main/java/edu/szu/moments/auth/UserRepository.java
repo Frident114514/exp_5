@@ -21,7 +21,7 @@ interface UserRepository extends JpaRepository<UserAccount, Long> {
             + "locate(lower(:keyword), lower(u.account)) > 0 or locate(lower(:keyword), lower(u.nickname)) > 0")
     Page<UserAccount> search(@Param("keyword") String keyword, Pageable pageable);
 
-    @Query("select new edu.szu.moments.auth.UserAuthState(u.id, u.account, u.nickname, u.role, u.status, u.tokenVersion) "
+    @Query("select new edu.szu.moments.auth.UserAuthState(u.id, u.account, u.nickname, u.role, u.status, u.tokenVersion, u.avatarKey) "
             + "from UserAccount u where u.id = :id")
     Optional<UserAuthState> findAuthState(@Param("id") long id);
 }

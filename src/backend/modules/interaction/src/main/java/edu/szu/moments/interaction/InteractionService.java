@@ -222,7 +222,7 @@ public class InteractionService implements RatingPort {
         }
         return authors.findByIdInAndStatus(ids, "ACTIVE").stream()
             .collect(Collectors.toMap(AuthorRecord::getId,
-                author -> new Author(author.getId(), author.getNickname())));
+                author -> new Author(author.getId(), author.getNickname(), author.getAvatarUrl())));
     }
 
     private static String normalizeComment(String value) {

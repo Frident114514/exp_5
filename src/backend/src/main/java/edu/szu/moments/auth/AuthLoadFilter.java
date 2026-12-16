@@ -36,7 +36,7 @@ final class AuthLoadFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
         return !(request.getMethod().equals("POST") && passwordPath(path)
                 || request.getMethod().equals("PUT") && passwordPath(path)
-                || request.getMethod().equals("GET") && path.equals("/api/v1/users/me"));
+                || identityPath(path));
     }
 
     @Override
@@ -68,6 +68,12 @@ final class AuthLoadFilter extends OncePerRequestFilter {
         } finally {
             diagnostics.finish(observation, response.getStatus(), aborted);
         }
+    }
+
+    private static boolean identityPath(String path) {
+        return path.equals("/api/v1/users/me") || path.equals("/api/v1/users/me/profile")
+                || path.equals("/api/v1/users/me/avatar") || path.matches("/api/v1/users/[0-9]+/profile")
+                || path.startsWith("/api/v1/avatars/") || path.startsWith("/api/v1/friends/recommendations");
     }
 
     private static boolean passwordPath(String path) {

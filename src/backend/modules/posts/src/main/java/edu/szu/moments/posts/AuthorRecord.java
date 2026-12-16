@@ -17,8 +17,12 @@ public class AuthorRecord {
     @Column(nullable = false)
     private String status;
 
+    @Column(length = 36)
+    private String avatarKey;
+
     protected AuthorRecord() {}
 
+    public String getAvatarUrl() { return avatarKey == null ? null : "/api/v1/avatars/"+avatarKey; }
     public Long getId() { return id; }
     public String getNickname() { return nickname; }
     public String getStatus() { return status; }

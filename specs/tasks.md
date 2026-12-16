@@ -154,3 +154,7 @@ M01 当前可用版本：本人查询增加可配置的有界短等待；诊断�
 ## 2026-12-06 M01 兴趣与推荐扩展
 
 M01新增兴趣资料、独立推荐开关和每周好友推荐后端；正式迁移V7__interests_and_friend_recommendations.sql。M05负责全部小程序页面，M08负责后台，其他成员仅后端；本次不修改前端。接口见 [约定](contracts/m01-interests-recommendations.md)，测试见 [证据](../tests/evidence/M01/interests-recommendations-2026-12-06/README.md)。
+
+## 2026-12-16 M01 第4周后端交付
+
+资料/头像/作者公开查询及自然周推荐接受补位、拒绝不补已实现，V11迁移及101项回归通过。[接口与测试](../tests/evidence/M01/week4-profile-recommendations/README.md)。M05页面接入、共享环境V11部署和本人小程序手工数据任务待执行；本机有限并发结果不代表万人容量。

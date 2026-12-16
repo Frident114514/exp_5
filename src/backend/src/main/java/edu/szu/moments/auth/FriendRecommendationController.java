@@ -11,4 +11,9 @@ class FriendRecommendationController {
     ApiResponse<FriendRecommendationService.Result> recommendations(@AuthenticationPrincipal UserProfile actor,Authentication auth) {
         return ApiResponse.ok(service.get(actor,((Number)auth.getDetails()).intValue()));
     }
+    @DeleteMapping("/api/v1/friends/recommendations/{userId}")
+    ApiResponse<Void> reject(@AuthenticationPrincipal UserProfile actor,Authentication auth,@PathVariable long userId) {
+        service.reject(actor,((Number)auth.getDetails()).intValue(),userId);
+        return ApiResponse.ok(null);
+    }
 }

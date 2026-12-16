@@ -48,3 +48,10 @@ erDiagram
 每次改表新增一个 Flyway 迁移文件，文件名使用 `V序号__说明.sql`。不要直接修改已被组员使用的旧迁移文件；需要变更时创建新版本并同步本文件。
 
 2026-11-26：主工程正式迁移 V2 已用于 `admin_operation_logs`，登记为 DISABLE_USER / USER 审计记录。M02 候选 posts.sql 尚未进入主迁移目录，合入时分配 V3 或后续未占用编号。账号禁用、token_version 递增和日志同事务；M02/M04 内容清理由 UserDisabled 同步事件接入，当前未完成跨模块验收。
+
+## M01第4周增量：V11
+
+- `users.avatar_key`：可空UUID字符串，唯一索引，指向当前头像文件；旧头像不再被此字段引用时公开读取拒绝。
+- `friend_recommendation_pool`：主键`(user_id,week_start,candidate_id)`，每用户每周最多1000个生成候选；`(user_id,week_start,rank_no)`唯一，状态索引`(user_id,week_start,state,rank_no)`；状态WAITING/SHOWN/REJECTED/ACCEPTED。
+- 现有`friend_recommendations`保留5个展示槽位，接受后替换槽位候选；池内保留原候选状态，防止同周重复出现。
+- V11将已有5槽位迁入SHOWN，不删除旧表与历史数据。没有后备候选的旧批次无法保证补满，下一自然周重新生成。

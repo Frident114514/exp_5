@@ -89,6 +89,44 @@ class InterestRecommendationIntegrationTest {
   durations.sort(Long::compare);System.out.printf("M01 recommendation HTTP: requests=256 workers=32 success=256 wrongUser=0 retries=0 p95Ms=%.3f elapsedMs=%.3f%n",durations.get(243)/1e6,(System.nanoTime()-start)/1e6);
   for(var a:owners)assertThat(db.queryForObject("SELECT COUNT(*) FROM friend_recommendation_batches WHERE user_id=?",Long.class,a.id())).isEqualTo(1);
  }
+ @Test void rejectingIsIdempotentDoesNotRefillAndAllRejectedExplain(){
+  var a=user();var middle=user();link(a,middle);for(int i=0;i<7;i++)link(middle,user());
+  var initial=items(a);assertThat(initial.size()).isEqualTo(5);
+  for(var row:initial){long id=row.path("user").path("id").asLong();ok("DELETE","/friends/recommendations/"+id,a,null,200);ok("DELETE","/friends/recommendations/"+id,a,null,200);}
+  var result=ok("GET","/friends/recommendations",a,null,200);
+  assertThat(result.path("items").size()).isZero();assertThat(result.path("exhausted").asBoolean()).isTrue();
+  assertThat(result.path("message").asText()).contains("关闭好友推荐");
+  assertThat(interests.settings(a.profile()).receiveRecommendations()).isTrue();
+  var other=user();ok("DELETE","/friends/recommendations/"+initial.get(0).path("user").path("id").asLong(),other,null,404);
+ }
+ @Test void acceptanceRefillsOnceEvenWithConcurrentRefresh()throws Exception{
+  var a=user();var middle=user();link(a,middle);for(int i=0;i<8;i++)link(middle,user());
+  var original=items(a);long accepted=original.get(0).path("user").path("id").asLong();
+  link(a,new User(accepted,"unused","unused"));
+  try(var pool=Executors.newFixedThreadPool(4)){
+   var gate=new CountDownLatch(1);var jobs=new ArrayList<Future<FriendRecommendationService.Result>>();
+   for(int i=0;i<4;i++)jobs.add(pool.submit(()->{gate.await();return recommendations.getAt(a.profile(),0,Instant.now());}));gate.countDown();
+   for(var job:jobs){var result=job.get(30,TimeUnit.SECONDS);assertThat(result.items()).hasSize(5);assertThat(result.items()).extracting(x->x.user().id()).doesNotContain(accepted).doesNotHaveDuplicates();}
+  }
+  assertThat(db.queryForObject("SELECT COUNT(*) FROM friend_recommendation_pool WHERE user_id=? AND state='ACCEPTED'",Long.class,a.id())).isEqualTo(1);
+  assertThat(db.queryForObject("SELECT COUNT(*) FROM friend_recommendations WHERE user_id=?",Long.class,a.id())).isEqualTo(5);
+ }
+ @Test void acceptingThenRejectingRemainingCandidatesShowsExhaustion(){
+  var a=user();var middle=user();link(a,middle);for(int i=0;i<6;i++)link(middle,user());
+  var initial=items(a);long accepted=initial.get(0).path("user").path("id").asLong();link(a,new User(accepted,"unused","unused"));
+  var remaining=items(a);assertThat(remaining.size()).isEqualTo(5);
+  for(var row:remaining)ok("DELETE","/friends/recommendations/"+row.path("user").path("id").asLong(),a,null,200);
+  assertThat(ok("GET","/friends/recommendations",a,null,200).path("exhausted").asBoolean()).isTrue();
+ }
+ @Test void naturalWeekExcludesLastWeekAndScheduledTags(){
+  var a=user();var b=user();String tag="week"+a.id();post(a,tag);post(b,tag);
+  var monday=LocalDate.now(ZoneId.of("Asia/Shanghai")).with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(ZoneId.of("Asia/Shanghai")).toInstant();
+  db.update(c->{var ps=c.prepareStatement("UPDATE posts SET created_at=? WHERE author_id=?");ps.setTimestamp(1,java.sql.Timestamp.from(monday.minusSeconds(1)),Calendar.getInstance(TimeZone.getTimeZone("UTC")));ps.setLong(2,b.id());return ps;});
+  assertThat(items(a).size()).isZero();
+  var c=user();var d=user();String other="hidden"+c.id();post(c,other);post(d,other);
+  db.update("UPDATE posts SET kind='HELP_WANTED' WHERE author_id=?",d.id());
+  assertThat(items(c).size()).isZero();
+ }
  private JsonNode items(User a){return ok("GET","/friends/recommendations",a,null,200).path("items");}
  private void configure(User a,boolean r,boolean b){ok("PUT","/users/me/recommendation-settings",a,Map.of("receiveRecommendations",r,"allowBeingRecommended",b),200);}
  private void link(User a,User b){db.update("INSERT INTO friendships VALUES (?,?,UTC_TIMESTAMP(6))",Math.min(a.id(),b.id()),Math.max(a.id(),b.id()));}

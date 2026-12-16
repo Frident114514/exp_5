@@ -270,7 +270,7 @@ public class PostService {
         Set<Long> ids = records.stream().map(PostEntity::getId).collect(Collectors.toSet());
         Set<Long> authorIds = records.stream().map(PostEntity::getAuthorId).collect(Collectors.toSet());
         var authorMap = authors.findByIdInAndStatus(authorIds, "ACTIVE").stream()
-            .collect(Collectors.toMap(AuthorRecord::getId, a -> new Author(a.getId(), a.getNickname())));
+            .collect(Collectors.toMap(AuthorRecord::getId, a -> new Author(a.getId(), a.getNickname(), a.getAvatarUrl())));
         var mediaMap = mediaFor(ids);
         var ratingMap = ratings.summarize(ids);
         if (ratingMap == null || ids.stream().anyMatch(id -> ratingMap.get(id) == null)) {

@@ -13,7 +13,9 @@ public final class PostModels {
     public enum MediaStatus { PENDING, ACTIVE, DELETED }
 
     public record Actor(long id, Role role) {}
-    public record Author(long id, String nickname) {}
+    public record Author(long id, String nickname, String avatarUrl) {
+        public Author(long id,String nickname){this(id,nickname,null);}
+    }
     public record CreatedPost(long id) {}
     public record MediaCandidate(long id, long uploadedBy, Long postId,
                                  MediaType type, MediaStatus status) {}
