@@ -38,6 +38,8 @@ public class InteractionService implements RatingPort {
     private final CommentRepository comments;
     private final AuthorRepository authors;
     private final PostAccess posts;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private edu.szu.moments.posts.SensitiveWordPort words;
     private final IdentityPort identity;
     private final Clock clock;
     private final org.springframework.context.ApplicationEventPublisher events;
@@ -82,6 +84,7 @@ public class InteractionService implements RatingPort {
     public CommentView addComment(long postId, String content) {
         InteractionPage.requirePostId(postId);
         String normalized = normalizeComment(content);
+        if (words != null) words.requireClean(normalized);
         Actor actor = requireUser();
         identity.lockActiveActor(actor);
         PostState post = posts.lockVisibleForInteraction(postId);
@@ -138,6 +141,32 @@ public class InteractionService implements RatingPort {
             }
         }
         return new DeleteResult(true);
+    }
+
+    @Override
+    public Map<Long, InteractionSummary> interactions(Set<Long> ids) {
+        if (ids.isEmpty() || !rankingSchema.available()) return Map.of();
+        long viewer = 0;
+        try {
+            Actor actor = identity.requireActor();
+            if (actor != null) viewer = actor.id();
+        } catch (PostFailure failure) {
+            if (failure.status() != 401) throw failure;
+        }
+        Map<Long, InteractionSummary> result = new HashMap<>();
+        var query = new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc);
+        query.query("""
+            SELECT p.id,
+                (SELECT COUNT(*) FROM post_likes WHERE post_id=p.id AND active) AS likes,
+                (SELECT COUNT(*) FROM comments WHERE post_id=p.id AND status='ACTIVE') AS comments_total,
+                EXISTS(SELECT 1 FROM post_likes WHERE post_id=p.id AND user_id=:viewer AND active) AS liked,
+                (SELECT score FROM ratings WHERE post_id=p.id AND user_id=:viewer) AS mine
+            FROM posts p WHERE p.id IN (:ids)
+            """, Map.of("ids", ids, "viewer", viewer), rs -> {
+                result.put(rs.getLong("id"), new InteractionSummary(rs.getLong("likes"), rs.getLong("comments_total"),
+                    rs.getBoolean("liked"), rs.getObject("mine", Integer.class)));
+            });
+        return result;
     }
 
     @Override

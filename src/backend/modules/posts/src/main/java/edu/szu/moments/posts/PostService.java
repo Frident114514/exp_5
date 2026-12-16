@@ -27,6 +27,8 @@ public class PostService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PublicPostQuery publicQuery;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SensitiveWordPort words;
     private final org.springframework.context.ApplicationEventPublisher events;
     /** M07 互助模块提供；M02 独立工程没有该 bean，只有创建互助动态时才需要。 */
     private PostMutualAidPort mutualAid;
@@ -57,6 +59,7 @@ public class PostService {
     public CreatedPost create(PostChange change) {
         Actor actor = requireRole(Role.USER);
         identity.lockActiveActor(actor);
+        if (words != null) words.requireClean(change.text());
         verifyMedia(actor.id(), null, change.text(), change.mediaIds());
         var now = clock.instant();
         PostEntity.Kind kind = change.kind() == null ? PostEntity.Kind.NORMAL : change.kind();
@@ -85,6 +88,7 @@ public class PostService {
         List<Long> mediaIds = change.mediaIds() == null
             ? mediaFor(Set.of(id)).get(id).stream().map(MediaView::id).toList()
             : change.mediaIds();
+        if (words != null) words.requireClean(text);
         verifyMedia(actor.id(), id, text, mediaIds);
         var now = clock.instant();
         post.edit(text, change.tags() == null ? null : resolveTags(change.tags()), now);
@@ -158,7 +162,7 @@ public class PostService {
 
     private PostView withKind(PostView view, PostEntity.Kind kind) {
         return new PostView(view.id(), view.author(), view.text(), view.media(), view.tags(),
-            view.createdAt(), view.updatedAt(), view.rating(), kind, view.aidStatus());
+            view.createdAt(), view.updatedAt(), view.rating(), view.interaction(), kind, view.aidStatus());
     }
 
     public PageView<PostView> mine(int page, int pageSize) {
@@ -272,6 +276,7 @@ public class PostService {
         var authorMap = authors.findByIdInAndStatus(authorIds, "ACTIVE").stream()
             .collect(Collectors.toMap(AuthorRecord::getId, a -> new Author(a.getId(), a.getNickname(), a.getAvatarUrl())));
         var mediaMap = mediaFor(ids);
+        var interactions = ratings.interactions(ids);
         var ratingMap = ratings.summarize(ids);
         if (ratingMap == null || ids.stream().anyMatch(id -> ratingMap.get(id) == null)) {
             throw PostFailure.dependency();
@@ -288,7 +293,7 @@ public class PostService {
                 List.copyOf(mediaMap.get(post.getId())),
                 List.copyOf(tagMap.getOrDefault(post.getId(), List.of())),
                 post.getCreatedAt(), post.getUpdatedAt(), ratingMap.get(post.getId()),
-                post.getKind(), post.getAidStatus());
+                interactions.getOrDefault(post.getId(), InteractionSummary.EMPTY), post.getKind(), post.getAidStatus());
         }).toList();
     }
 }

@@ -98,3 +98,7 @@ M01 兴趣资料与每周好友推荐：[接口、字段及并发规则](m01-int
 ## M01 本周资料与推荐更新
 
 本人昵称、头像和作者公开资料见[m01-profile.md](m01-profile.md)；推荐拒绝、接受后补位与自然周规则见[m01-interests-recommendations.md](m01-interests-recommendations.md)。新增V11迁移，旧接口字段兼容增加avatarUrl；前端页面接入需另行验收。
+
+## 第四周 M04
+
+动态列表和详情的互动摘要、管理员词库接口见[互动契约](interaction-module.md#第四周接口增量2026-12-16)。校园条目详情支持 month 查询；月度评分、历史汇总和榜单顺序见[校园榜单契约](m04-campus-rankings.md)。

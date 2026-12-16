@@ -1,0 +1,113 @@
+[main]
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.894 s -- in edu.szu.moments.posts.WeekThreeFeedIntegrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in edu.szu.moments.posts.PostFilterKindTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.008 s -- in edu.szu.moments.appointments.AppointmentPersistenceIntegrationTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.239 s -- in edu.szu.moments.appointments.AppointmentWorkflowTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.059 s -- in edu.szu.moments.appointments.AppointmentServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.075 s -- in edu.szu.moments.appointments.AppointmentMutualAidTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.112 s -- in edu.szu.moments.auth.SocialStatisticsIntegrationTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.02 s -- in edu.szu.moments.auth.InterestRecommendationIntegrationTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.893 s -- in edu.szu.moments.auth.ProfileIntegrationTest
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.517 s -- in edu.szu.moments.auth.AuthIntegrationTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.136 s -- in edu.szu.moments.auth.AuthAdmissionTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.480 s -- in edu.szu.moments.content.ContentHttpIntegrationTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.129 s -- in edu.szu.moments.content.SensitiveWordServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.215 s -- in edu.szu.moments.mutualaid.MutualAidPersistenceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.176 s -- in edu.szu.moments.mutualaid.HelpRequestServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.625 s -- in edu.szu.moments.mutualaid.MutualAidContextTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in edu.szu.moments.api.M01DiagnosticsTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.458 s -- in edu.szu.moments.media.MediaMainAppIntegrationTest
+[INFO] Tests run: 106, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[module]
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.000 s -- in edu.szu.moments.interaction.InteractionSchemaTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.340 s -- in edu.szu.moments.interaction.InteractionHttpIntegrationTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in edu.szu.moments.interaction.InteractionPayloadParserTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in edu.szu.moments.interaction.InteractionErrorHandlerTest
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[posttest]
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.739 s -- in edu.szu.moments.poststest.PostIntegrationTest
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.047 s -- in edu.szu.moments.poststest.PostInputTest
+[INFO] Tests run: 48, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[upgrade]
+2026-11-01	5
+2026-12-01	1
+2	6
+[smoke]
+GET /admin/sensitive-words 401 UNAUTHENTICATED 请登录或重新登录
+GET /admin/sensitive-words 403 FORBIDDEN 权限不足
+GET /admin/sensitive-words 200 OK
+POST /admin/sensitive-words 201 OK
+POST /admin/sensitive-words 409 CONFLICT 敏感词已存在
+POST /posts 400 VALIDATION_ERROR 内容包含敏感词，请修改后提交
+POST /posts/1/comments 400 VALIDATION_ERROR 内容包含敏感词，请修改后提交
+DELETE /admin/sensitive-words/1 200 OK
+列表与详情一致 1 点赞1 评论1 评分4/1人
+虚拟账号发帖 3 检索 晨跑 命中 1
+虚拟账号发帖 4 检索 自习 命中 1
+虚拟账号发帖 5 检索 社团 命中 1
+DISH 12条，10公开/1待审/1驳回，五人达标 [1, 2, 3] 四人未达标7条，同分同名及撤赞换位通过
+TEACHER 12条，10公开/1待审/1驳回，五人达标 [13, 14, 15] 四人未达标7条，同分同名及撤赞换位通过
+12普通账号+1管理员，40动态，热帖前十 [1, 20, 19, 18, 17, 16, 15, 14, 13, 12]
+[assoc]
+post 45 baseline 6 current +1, previous month +0, restored +1, unlinked +0, deleted +0
+[ui]
+POST /auth/login 200 OK
+POST /admin/sensitive-words 201 OK
+POST /auth/login 200 OK
+POST /posts 400 VALIDATION_ERROR
+DELETE /sensitive-words/2 200 OK
+POST /posts 200 OK
+admin to H5 post 41
+[virtual]
+POST /auth/login 200 OK
+PUT /campus-entities/1/rating 200 OK
+PUT /campus-entities/2/rating 200 OK
+PUT /campus-entities/3/rating 200 OK
+PUT /campus-entities/13/rating 200 OK
+PUT /campus-entities/14/rating 200 OK
+PUT /campus-entities/15/rating 200 OK
+POST /posts 200 OK
+晨跑 42
+POST /posts 200 OK
+自习 43
+POST /posts 200 OK
+社团 44
+POST /search/natural 200 OK
+visible 晨跑 2
+POST /search/natural 200 OK
+visible 自习 2
+POST /search/natural 200 OK
+visible 社团 2
+[entity]
+POST /auth/login 200 OK
+POST /admin/sensitive-words 201 OK
+POST /auth/login 200 OK
+PUT /campus-entities/1/like 200 OK
+DELETE /campus-entities/1/like 200 OK
+PUT /campus-entities/1/rating 200 OK
+score 5 count 7
+PUT /campus-entities/1/rating 200 OK
+score 3 count 7
+POST /campus-entities/1/comments 400 VALIDATION_ERROR
+DELETE /sensitive-words/3 200 OK
+POST /campus-entities/1/comments 200 OK
+comment visible
+[shared]
+POST auth/register 201 OK
+POST auth/login 200 OK
+GET users/me 200 OK
+POST media 200 OK
+GET users/me/posts 200 OK
+POST posts 200 OK
+GET posts/2 200 OK
+GET posts/2/comments?page=1&pageSize=2 200 OK
+8080 200 image/png sameBytes True 6a4def171947
+5173 200 image/png sameBytes True 6a4def171947
+5174 200 image/png sameBytes True 6a4def171947
+[shared-ui]
+200 /api/v1/posts/2
+H5 detail 2 visible
+PNG loaded false

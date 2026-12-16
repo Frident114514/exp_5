@@ -55,3 +55,7 @@ erDiagram
 - `friend_recommendation_pool`：主键`(user_id,week_start,candidate_id)`，每用户每周最多1000个生成候选；`(user_id,week_start,rank_no)`唯一，状态索引`(user_id,week_start,state,rank_no)`；状态WAITING/SHOWN/REJECTED/ACCEPTED。
 - 现有`friend_recommendations`保留5个展示槽位，接受后替换槽位候选；池内保留原候选状态，防止同周重复出现。
 - V11将已有5槽位迁入SHOWN，不删除旧表与历史数据。没有后备候选的旧批次无法保证补满，下一自然周重新生成。
+
+## M04 第四周 V12
+
+campus_entity_ratings、campus_entity_likes 的主键为 (entity_id, month_start, user_id)。month_start 是北京时间自然月首日，旧行按 updated_at 推算。原表已覆盖的早期改分记录无法恢复。动态评分仍按动态和用户唯一。sensitive_words 以规范词 SHA-256 唯一，保存展示词、规范词、启用状态与创建/修改时间。迁移前备份，在维护窗口停止旧版本写入，启动新版由 Flyway 执行。共享主机由 M01 安排升级。

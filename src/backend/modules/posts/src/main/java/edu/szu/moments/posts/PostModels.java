@@ -25,9 +25,12 @@ public final class PostModels {
             return new RatingSummary(null, 0);
         }
     }
+    public record InteractionSummary(long likeCount, long commentCount, boolean liked, Integer myRating) {
+        public static final InteractionSummary EMPTY = new InteractionSummary(0, 0, false, null);
+    }
     public record PostView(long id, Author author, String text, List<MediaView> media,
                            List<String> tags, Instant createdAt, Instant updatedAt,
-                           RatingSummary rating,
+                           RatingSummary rating, @JsonUnwrapped InteractionSummary interaction,
                            PostEntity.Kind kind, PostEntity.AidStatus aidStatus) {}
     public record AdminPostView(@JsonUnwrapped PostView post, Instant publishAt,
                                 Instant deadline, Integer capacity, Integer remainingCount) {}

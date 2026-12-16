@@ -52,6 +52,8 @@ public class CampusRankingService {
     private static final ZoneId BEIJING = ZoneId.of("Asia/Shanghai");
 
     private final JdbcTemplate jdbc;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private edu.szu.moments.posts.SensitiveWordPort words;
     private final IdentityPort identity;
     private final MediaPort media;
     private final PostAccess posts;
@@ -198,12 +200,15 @@ public class CampusRankingService {
         return new PageView<>(entries(rows), page, pageSize, total == null ? 0 : total);
     }
 
-    public Entry getEntity(long id) {
+    public Entry getEntity(long id, YearMonth month) {
         requireSchema();
         requirePositiveId(id);
         EntityRow row = entity(id, false).filter(item -> item.status() == Status.APPROVED)
             .orElseThrow(PostFailure::missing);
-        return entries(List.of(row)).getFirst();
+        LocalDate current = monthOf(clock.instant());
+        LocalDate requested = month == null ? current : month.atDay(1);
+        if (requested.isAfter(current) || requested.getYear() < 1000) throw PostFailure.invalid("月份超出范围");
+        return entryMap(List.of(row), requested).get(id);
     }
 
     public PageView<AdminEntry> listForReview(Status status, Type type, int page, int pageSize) {
@@ -258,13 +263,13 @@ public class CampusRankingService {
         identity.lockActiveActor(actor);
         requireApprovedEntity(id, true);
         Instant now = clock.instant();
-        List<Boolean> values = jdbc.query("SELECT active FROM campus_entity_likes WHERE entity_id=? AND user_id=? FOR UPDATE",
-            (rs, row) -> rs.getBoolean(1), id, actor.id());
+        List<Boolean> values = jdbc.query("SELECT active FROM campus_entity_likes WHERE entity_id=? AND user_id=? AND month_start=? FOR UPDATE",
+            (rs, row) -> rs.getBoolean(1), id, actor.id(), monthOf(now));
         boolean wasActive = !values.isEmpty() && values.getFirst();
         if (wasActive == active) return new LikeResult(active);
-        jdbc.update("INSERT INTO campus_entity_likes(entity_id,user_id,active,updated_at) VALUES (?,?,?,?) "
+        jdbc.update("INSERT INTO campus_entity_likes(entity_id,user_id,active,updated_at,month_start) VALUES (?,?,?,?,?) "
                 + "ON DUPLICATE KEY UPDATE active=VALUES(active),updated_at=VALUES(updated_at)",
-            id, actor.id(), active, Timestamp.from(now));
+            id, actor.id(), active, Timestamp.from(now), monthOf(now));
         events.publishEvent(new edu.szu.moments.posts.UserActivity(actor.id(), now));
         return new LikeResult(active);
     }
@@ -278,11 +283,11 @@ public class CampusRankingService {
         identity.lockActiveActor(actor);
         requireApprovedEntity(id, true);
         Instant now = clock.instant();
-        jdbc.update("INSERT INTO campus_entity_ratings(entity_id,user_id,score,updated_at) VALUES (?,?,?,?) "
+        jdbc.update("INSERT INTO campus_entity_ratings(entity_id,user_id,score,updated_at,month_start) VALUES (?,?,?,?,?) "
                 + "ON DUPLICATE KEY UPDATE score=VALUES(score),updated_at=VALUES(updated_at)",
-            id, actor.id(), score, Timestamp.from(now));
+            id, actor.id(), score, Timestamp.from(now), monthOf(now));
         events.publishEvent(new edu.szu.moments.posts.UserActivity(actor.id(), now));
-        return new EntityRatingResult(score, ratingSummary(id));
+        return new EntityRatingResult(score, ratingSummary(id, monthOf(now)));
     }
 
     @Transactional
@@ -290,6 +295,7 @@ public class CampusRankingService {
         requireSchema();
         requirePositiveId(id);
         String normalized = normalizeComment(content);
+        if (words != null) words.requireClean(normalized);
         Actor actor = requireUser();
         identity.lockActiveActor(actor);
         requireApprovedEntity(id, true);
@@ -344,8 +350,8 @@ public class CampusRankingService {
     public PageView<CampusRank> liveRanking(Type type, Direction direction, int page, int pageSize) {
         requireSchema();
         pageOffset(page, pageSize);
-        List<CampusRank> ranks = rank(liveScores(type), direction);
         YearMonth currentMonth = YearMonth.from(LocalDate.now(clock.withZone(BEIJING)));
+        List<CampusRank> ranks = rank(liveScores(type, currentMonth.atDay(1)), direction);
         LocalDate previousMonth = currentMonth.minusMonths(1).atDay(1);
         Map<Long, Integer> prior = snapshotPositions(previousMonth, direction);
         List<CampusRank> withChange = ranks.stream().map(rank -> {
@@ -375,7 +381,7 @@ public class CampusRankingService {
             return;
         }
         for (Type type : Type.values()) {
-            List<CampusRank> scores = liveScores(type);
+            List<CampusRank> scores = liveScores(type, monthStart);
             for (Direction direction : Direction.values()) {
                 for (CampusRank rank : rank(scores, direction)) {
                     jdbc.update("INSERT INTO campus_ranking_items(month_start,direction,entity_id,position,"
@@ -465,8 +471,7 @@ public class CampusRankingService {
         Timestamp first = Timestamp.from(start);
         Timestamp last = Timestamp.from(until);
         List<WeeklyScore> result = new ArrayList<>(10);
-        long afterScore = Long.MAX_VALUE;
-        long afterId = 0;
+        int offset = 0;
         while (result.size() < 10) {
             List<WeeklyScore> batch = jdbc.query("""
                 WITH likes AS (
@@ -491,62 +496,70 @@ public class CampusRankingService {
                 ), totals AS (
                     SELECT post_id,SUM(points) AS score FROM people GROUP BY post_id
                 )
-                SELECT post_id,score FROM totals
-                WHERE score<? OR (score=? AND post_id>?)
-                ORDER BY score DESC,post_id LIMIT ?
+                SELECT t.post_id,t.score FROM totals t JOIN posts p ON p.id=t.post_id
+                ORDER BY t.score DESC,CAST(p.text AS BINARY),t.post_id LIMIT ? OFFSET ?
                 """, (rs, row) -> new WeeklyScore(rs.getLong(1), rs.getLong(2)),
-                first, last, first, last, first, last, last, afterScore, afterScore, afterId, CANDIDATE_BATCH);
+                first, last, first, last, first, last, last, CANDIDATE_BATCH, offset);
             if (batch.isEmpty()) break;
             Set<Long> batchIds = batch.stream().map(WeeklyScore::postId).collect(java.util.stream.Collectors.toSet());
             Set<Long> visible = currentPublic(batchIds);
             batch.stream().filter(item -> visible.contains(item.postId())).limit(10L - result.size())
                 .forEachOrdered(result::add);
             if (batch.size() < CANDIDATE_BATCH) break;
-            WeeklyScore cursor = batch.getLast();
-            afterScore = cursor.score();
-            afterId = cursor.postId();
+            offset += batch.size();
         }
         return result;
     }
 
-    private List<CampusRank> liveScores(Type type) {
+    private static LocalDate monthOf(Instant instant) {
+        return instant.atZone(BEIJING).toLocalDate().withDayOfMonth(1);
+    }
+
+    private List<CampusRank> liveScores(Type type, LocalDate month) {
         List<CampusRank> ranked = new ArrayList<>();
         long afterId = 0;
         while (true) {
             List<EntityRow> batch = jdbc.query("""
                 SELECT e.* FROM campus_entities e
                 WHERE e.status='APPROVED' AND e.type=? AND e.id>?
-                  AND (SELECT COUNT(*) FROM campus_entity_ratings r WHERE r.entity_id=e.id)>=?
+                  AND (SELECT COUNT(*) FROM campus_entity_ratings r WHERE r.entity_id=e.id AND r.month_start=?)>=?
                 ORDER BY e.id LIMIT ?
-                """, (rs, row) -> entityRow(rs), type.name(), afterId, MINIMUM_RATERS, CANDIDATE_BATCH);
+                """, (rs, row) -> entityRow(rs), type.name(), afterId, month, MINIMUM_RATERS, CANDIDATE_BATCH);
             if (batch.isEmpty()) return ranked;
-            ranked.addAll(scoreBatch(batch));
+            ranked.addAll(scoreBatch(batch, month));
             afterId = batch.getLast().id();
             if (batch.size() < CANDIDATE_BATCH) return ranked;
         }
     }
 
-    private List<CampusRank> scoreBatch(List<EntityRow> entities) {
+    private List<CampusRank> scoreBatch(List<EntityRow> entities, LocalDate month) {
         Set<Long> ids = entities.stream().map(EntityRow::id).collect(java.util.stream.Collectors.toSet());
         Map<Long, Map<Long, Integer>> scores = new HashMap<>();
         Map<Long, Set<Long>> participants = new HashMap<>();
         Map<Long, Set<Long>> likedUsers = new HashMap<>();
-        jdbc.query("SELECT entity_id,user_id,score FROM campus_entity_ratings WHERE entity_id IN ("
-                + placeholders(ids.size()) + ")", (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
-                    long entityId = rs.getLong("entity_id");
-                    long userId = rs.getLong("user_id");
-                    scores.computeIfAbsent(entityId, ignored -> new HashMap<>()).put(userId, rs.getInt("score"));
-                    participants.computeIfAbsent(entityId, ignored -> new HashSet<>()).add(userId);
-                }, ids.toArray());
-        jdbc.query("SELECT entity_id,user_id FROM campus_entity_likes WHERE active=TRUE AND entity_id IN ("
-                + placeholders(ids.size()) + ")", (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
-                    long entityId = rs.getLong("entity_id");
-                    long userId = rs.getLong("user_id");
-                    participants.computeIfAbsent(entityId, ignored -> new HashSet<>()).add(userId);
-                    likedUsers.computeIfAbsent(entityId, ignored -> new HashSet<>()).add(userId);
-                }, ids.toArray());
+        var queries = new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc);
+        var params = Map.of("ids", ids, "month", month);
+        queries.query("""
+            SELECT entity_id,user_id,score FROM campus_entity_ratings
+            WHERE month_start=:month AND entity_id IN (:ids)
+            """, params, rs -> {
+                long entity = rs.getLong("entity_id");
+                long user = rs.getLong("user_id");
+                scores.computeIfAbsent(entity, ignored -> new HashMap<>()).put(user, rs.getInt("score"));
+                participants.computeIfAbsent(entity, ignored -> new HashSet<>()).add(user);
+            });
+        queries.query("""
+            SELECT entity_id,user_id FROM campus_entity_likes
+            WHERE active AND month_start=:month AND entity_id IN (:ids)
+            """, params, rs -> {
+                long entity = rs.getLong("entity_id");
+                long user = rs.getLong("user_id");
+                participants.computeIfAbsent(entity, ignored -> new HashSet<>()).add(user);
+                likedUsers.computeIfAbsent(entity, ignored -> new HashSet<>()).add(user);
+            });
 
-        Map<Long, Set<Long>> associationAuthors = requirePostPort().publicAssociationAuthors(ids);
+        Map<Long, Set<Long>> associationAuthors = requirePostPort().publicAssociationAuthors(ids,
+            month.atStartOfDay(BEIJING).toInstant(), month.plusMonths(1).atStartOfDay(BEIJING).toInstant());
         if (associationAuthors == null || !ids.containsAll(associationAuthors.keySet())) {
             throw PostFailure.dependency();
         }
@@ -579,16 +592,11 @@ public class CampusRankingService {
 
     private static List<CampusRank> rank(List<CampusRank> scores, Direction direction) {
         List<CampusRank> ranks = new ArrayList<>(scores);
-        Comparator<CampusRank> order;
-        if (direction == Direction.RED) {
-            order = Comparator.comparing(CampusRank::contributionAverage).reversed()
-                .thenComparing(Comparator.comparing(CampusRank::ratingAverage).reversed())
-                .thenComparingLong(rank -> rank.entity().id());
-        } else {
-            order = Comparator.comparing(CampusRank::contributionAverage)
-                .thenComparing(CampusRank::ratingAverage).thenComparingLong(rank -> rank.entity().id());
-        }
-        ranks.sort(order);
+        Comparator<CampusRank> order = Comparator.comparing(CampusRank::contributionAverage);
+        if (direction == Direction.RED) order = order.reversed();
+        ranks.sort(order.thenComparing(item -> item.entity().name().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                java.util.Arrays::compareUnsigned)
+            .thenComparingLong(item -> item.entity().id()));
         List<CampusRank> ranked = new ArrayList<>(ranks.size());
         for (int index = 0; index < ranks.size(); index++) {
             CampusRank rank = ranks.get(index);
@@ -616,38 +624,54 @@ public class CampusRankingService {
     }
 
     private Map<Long, Entry> entryMap(List<EntityRow> rows) {
+        return entryMap(rows, monthOf(clock.instant()));
+    }
+
+    private Map<Long, Entry> entryMap(List<EntityRow> rows, LocalDate month) {
         if (rows.isEmpty()) return Map.of();
         Set<Long> ids = rows.stream().map(EntityRow::id).collect(java.util.stream.Collectors.toSet());
-        Map<Long, long[]> aggregate = new HashMap<>();
-        jdbc.query("SELECT entity_id,COUNT(*) AS cnt,SUM(score) AS total FROM campus_entity_ratings WHERE entity_id IN ("
-                + placeholders(ids.size()) + ") GROUP BY entity_id", rs -> {
-                    long id = rs.getLong("entity_id");
-                    aggregate.put(id, new long[] {rs.getLong("cnt"), rs.getLong("total")});
-                }, ids.toArray());
+        Map<Long, RatingSummary> monthly = new HashMap<>();
+        Map<Long, RatingSummary> historical = new HashMap<>();
+        var queries = new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc);
+        queries.query("""
+            SELECT entity_id, COUNT(*) total, AVG(score) average_score,
+                   COUNT(IF(month_start=:month,1,NULL)) monthly_count,
+                   AVG(IF(month_start=:month,score,NULL)) monthly_average
+            FROM campus_entity_ratings WHERE entity_id IN (:ids) GROUP BY entity_id
+            """, Map.of("month", month, "ids", ids), rs -> {
+                long id = rs.getLong("entity_id");
+                historical.put(id, new RatingSummary(rs.getBigDecimal("average_score").setScale(1, RoundingMode.HALF_UP),
+                    rs.getLong("total")));
+                if (rs.getLong("monthly_count") > 0) {
+                    monthly.put(id, new RatingSummary(rs.getBigDecimal("monthly_average").setScale(1, RoundingMode.HALF_UP),
+                        rs.getLong("monthly_count")));
+                }
+            });
         Map<Long, Entry> result = new HashMap<>();
         for (EntityRow row : rows) {
-            long[] values = aggregate.get(row.id());
-            RatingSummary rating = values == null ? RatingSummary.empty()
-                : new RatingSummary(BigDecimal.valueOf(values[1]).divide(BigDecimal.valueOf(values[0]), 1,
-                    RoundingMode.HALF_UP), values[0]);
-            result.put(row.id(), entry(row, rating));
+            result.put(row.id(), entry(row, monthly.getOrDefault(row.id(), RatingSummary.empty()),
+                historical.getOrDefault(row.id(), RatingSummary.empty())));
         }
         return result;
     }
 
-    private RatingSummary ratingSummary(long id) {
+    private RatingSummary ratingSummary(long id, LocalDate month) {
         List<RatingSummary> values = jdbc.query("SELECT AVG(score) AS average,COUNT(*) AS count "
-                + "FROM campus_entity_ratings WHERE entity_id=?", (rs, row) -> {
+                + "FROM campus_entity_ratings WHERE entity_id=? AND month_start=?", (rs, row) -> {
                     long count = rs.getLong("count");
                     BigDecimal average = rs.getBigDecimal("average");
                     return new RatingSummary(average == null ? null : average.setScale(1, RoundingMode.HALF_UP), count);
-                }, id);
+                }, id, month);
         return values.getFirst();
     }
 
     private static Entry entry(EntityRow row, RatingSummary rating) {
+        return entry(row, rating, null);
+    }
+
+    private static Entry entry(EntityRow row, RatingSummary rating, RatingSummary historical) {
         return new Entry(row.id(), row.type(), row.name(), row.campus(), row.cafeteria(), row.floor(),
-            row.department(), row.imageUrl(), row.locationDescription(), row.status(), rating);
+            row.department(), row.imageUrl(), row.locationDescription(), row.status(), rating, historical);
     }
 
     private java.util.Optional<EntityRow> entity(long id, boolean lock) {
