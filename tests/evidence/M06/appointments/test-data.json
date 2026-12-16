@@ -1,13 +1,13 @@
 {
-  "note": "虚构联调数据，不含真实账号密码或真实用户资料。先通过 M01 注册接口创建用户，再通过 M02 创建动态，最后创建预约。",
+  "note": "虚构联调数据，不含真实账号密码或真实用户资料。用于隔离测试/本人账号联调，不向共享演示库批量灌入。",
   "users": [
-    {"key": "owner", "id": 60001, "account": "m06_owner", "nickname": "缺人发布者", "role": "USER", "status": "ACTIVE"},
+    {"key": "owner", "id": 60001, "account": "m06_owner", "nickname": "志愿活动发布者", "role": "USER", "status": "ACTIVE"},
     {"key": "applicantA", "id": 60002, "account": "m06_applicant_a", "nickname": "报名同学甲", "role": "USER", "status": "ACTIVE"},
     {"key": "applicantB", "id": 60003, "account": "m06_applicant_b", "nickname": "报名同学乙", "role": "USER", "status": "ACTIVE"}
   ],
   "posts": [
-    {"id": 61001, "authorId": 60001, "text": "周五下午招募两名搬器材志愿者", "status": "ACTIVE"},
-    {"id": 61002, "authorId": 60001, "text": "失物招领：图书馆捡到校园卡", "status": "ACTIVE"}
+    {"id": 61001, "authorId": 60001, "kind": "HELP_WANTED", "text": "周五下午招募两名搬器材志愿者", "status": "ACTIVE"},
+    {"id": 61002, "authorId": 60001, "kind": "LOST_FOUND", "text": "失物招领：图书馆捡到校园卡", "status": "ACTIVE"}
   ],
   "appointments": [
     {
@@ -15,34 +15,42 @@
       "postId": 61001,
       "authorId": 60001,
       "kind": "HELP_WANTED",
-      "publishAt": "2026-12-08T02:00:00Z",
-      "deadline": "2026-12-08T10:00:00Z",
+      "publishAt": "2026-12-17T02:00:00Z",
+      "deadline": "2026-12-17T10:00:00Z",
       "capacity": 2,
       "approvedCount": 0,
       "pendingCount": 0,
       "remainingCount": 2,
       "visibilityStatus": "SCHEDULED",
       "businessStatus": "OPEN",
+      "conditionVersion": 2,
       "allowedAccounts": ["m06_applicant_a", "m06_applicant_b"],
       "allowedUserIds": [],
-      "conditionNote": "限指定测试账号，演示白名单条件"
+      "conditionNote": "优先软件工程专业，熟悉摄影",
+      "pendingHoldsSlot": false,
+      "slotPolicyNotice": "审核通过后才占名额",
+      "itemInventory": 5
     },
     {
       "id": 62002,
       "postId": 61002,
       "authorId": 60001,
       "kind": "LOST_FOUND",
-      "publishAt": "2026-12-07T00:00:00Z",
-      "deadline": "2026-12-09T12:00:00Z",
+      "publishAt": "2026-12-16T00:00:00Z",
+      "deadline": "2026-12-19T12:00:00Z",
       "capacity": 1,
       "approvedCount": 1,
       "pendingCount": 0,
       "remainingCount": 0,
       "visibilityStatus": "PUBLIC",
-      "businessStatus": "FULL",
+      "businessStatus": "OPEN",
+      "conditionVersion": 1,
       "allowedAccounts": [],
       "allowedUserIds": [],
-      "conditionNote": null
+      "conditionNote": null,
+      "pendingHoldsSlot": false,
+      "slotPolicyNotice": "审核通过后才占名额",
+      "itemInventory": 0
     }
   ],
   "registrations": [
@@ -51,13 +59,31 @@
       "appointmentId": 62002,
       "applicantId": 60002,
       "status": "APPROVED",
-      "cancelSource": null
+      "cancelSource": null,
+      "conditionVersion": 1,
+      "submittedConditions": {"allowedAccounts": [], "allowedUserIds": [], "conditionNote": null},
+      "applicantNote": "本人可到场认领",
+      "closeReason": null
+    },
+    {
+      "id": 63002,
+      "appointmentId": 62001,
+      "applicantId": 60003,
+      "status": "PENDING",
+      "cancelSource": null,
+      "conditionVersion": 1,
+      "submittedConditions": {"allowedAccounts": ["m06_applicant_a"], "allowedUserIds": [], "conditionNote": "旧版：仅限软件工程专业"},
+      "applicantNote": "软件工程大三，熟悉摄影",
+      "closeReason": null
     }
   ],
   "expectedChecks": [
-    "匿名用户看不到 62001，到 publishAt 后可看到",
-    "62002 公开且满员时新报名返回 409",
-    "取消 63001 后 62002 的 remainingCount 恢复为 1，并新增 CANCEL_APPROVED 流水",
-    "并发通过 62001 的两条待审核报名时最多通过 2 人，示例容量为 2"
+    "待审核 63002 不占名额，62001 的 remainingCount 仍为 2",
+    "修改 62001 条件后 conditionVersion 变为 2；63002 保留版本 1 的条件快照",
+    "作者审核通过 63002 时才使 remainingCount 减 1；并发争最后一个名额只能成功 1 次",
+    "取消已通过报名释放 1 个名额；取消待审核或重复取消不增加名额",
+    "截止或作者关闭后，待审核记录变为 CLOSED 并返回 closeReason；已通过记录保留",
+    "物品库存 5 由 item-inventory-adjustments 单独调整，不改变 capacity/remainingCount，库存不得为负",
+    "匿名用户看不到未公开的 62001，到 publishAt 后可看到"
   ]
 }

@@ -11,7 +11,6 @@ import edu.szu.moments.appointments.AppointmentModels.*;
 import edu.szu.moments.posts.PostAccess;
 import edu.szu.moments.posts.PostModels.PostState;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,15 +21,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AppointmentService {
+    public static final String SLOT_POLICY_NOTICE = "审核通过后才占名额";
+    private static final String DEADLINE_CLOSE_REASON = "报名已截止，待审核申请已关闭";
+
     private final AppointmentRepository appointments;
     private final RegistrationRepository registrations;
     private final InventoryAdjustmentRepository adjustments;
+    private final ItemInventoryRepository itemInventories;
+    private final ItemInventoryAdjustmentRepository itemInventoryAdjustments;
     private final PostAccess postAccess;
     private final ApplicantProfileReader profiles;
     private final AppointmentActorProvider actors;
     private final AppointmentLockRegistry locks;
     private final Clock clock;
-    private final boolean pendingHoldsSlot;
     /** M07 互助模块提供；独立装配时为 null，到位人数按 0 计算。 */
     private ArrivalRegistry arrivals;
 
@@ -42,22 +45,25 @@ public class AppointmentService {
     public AppointmentService(AppointmentRepository appointments,
                               RegistrationRepository registrations,
                               InventoryAdjustmentRepository adjustments,
+                              ItemInventoryRepository itemInventories,
+                              ItemInventoryAdjustmentRepository itemInventoryAdjustments,
                               PostAccess postAccess,
                               ApplicantProfileReader profiles,
                               AppointmentActorProvider actors,
                               AppointmentLockRegistry locks,
-                              @Qualifier("appointmentClock") Clock clock,
-                              @Value("${moments.reservations.pending-holds-slot:false}") boolean pendingHoldsSlot) {
+                              @Qualifier("appointmentClock") Clock clock) {
         this.appointments = appointments;
         this.registrations = registrations;
         this.adjustments = adjustments;
+        this.itemInventories = itemInventories;
+        this.itemInventoryAdjustments = itemInventoryAdjustments;
         this.postAccess = postAccess;
         this.profiles = profiles;
         this.actors = actors;
         this.locks = locks;
         this.clock = clock;
-        this.pendingHoldsSlot = pendingHoldsSlot;
     }
+
     @Transactional
     public AppointmentView create(CreateRequest request) {
         Actor actor = actors.requireUser();
@@ -85,24 +91,34 @@ public class AppointmentService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public PageData<AppointmentView> listPublic(int page, int pageSize) {
         Instant now = clock.instant();
         Page<AppointmentEntity> result = appointments.findPublic(now, page(page, pageSize));
-        result.forEach(a -> a.refreshStatus(now));
+        result.forEach(a -> {
+            a.refreshStatus(now);
+            closePendingIfNeeded(a, now, DEADLINE_CLOSE_REASON);
+        });
         Map<Long, Integer> arrived = arrivedCounts(result.getContent());
+        Map<Long, Integer> inventory = itemInventoryCounts(result.getContent());
         return new PageData<>(result.getContent().stream()
-            .map(a -> view(a, arrived.getOrDefault(a.getId(), 0))).toList(),
+            .map(a -> view(a, arrived.getOrDefault(a.getId(), 0), inventory.getOrDefault(a.getId(), 0))).toList(),
             result.getNumber() + 1, result.getSize(), result.getTotalElements());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public PageData<AppointmentView> listMine(int page, int pageSize) {
         Actor actor = actors.requireUser();
+        Instant now = clock.instant();
         Page<AppointmentEntity> result = appointments.findMine(actor.id(), page(page, pageSize));
+        result.forEach(a -> {
+            a.refreshStatus(now);
+            closePendingIfNeeded(a, now, DEADLINE_CLOSE_REASON);
+        });
         Map<Long, Integer> arrived = arrivedCounts(result.getContent());
+        Map<Long, Integer> inventory = itemInventoryCounts(result.getContent());
         return new PageData<>(result.getContent().stream()
-            .map(a -> view(a, arrived.getOrDefault(a.getId(), 0))).toList(),
+            .map(a -> view(a, arrived.getOrDefault(a.getId(), 0), inventory.getOrDefault(a.getId(), 0))).toList(),
             result.getNumber() + 1, result.getSize(), result.getTotalElements());
     }
 
@@ -111,6 +127,7 @@ public class AppointmentService {
         AppointmentEntity appointment = find(id);
         Instant now = clock.instant();
         appointment.refreshStatus(now);
+        closePendingIfNeeded(appointment, now, DEADLINE_CLOSE_REASON);
         postAccess.requireActiveForAppointment(appointment.getPostId());
         Actor actor = actors.optionalUser();
         boolean owner = actor != null && actor.id() == appointment.getAuthorId();
@@ -136,22 +153,21 @@ public class AppointmentService {
                 request.allowedAccounts() != null ? request.allowedAccounts() : current.allowedAccounts(),
                 request.allowedUserIds() != null ? request.allowedUserIds() : current.allowedUserIds(),
                 request.conditionNote() != null ? request.conditionNote() : current.conditionNote());
-            ensureExistingApplicantsRemainEligible(id, next);
 
             int oldRemaining = appointment.getRemainingCount();
             int nextCapacity = request.capacity() != null ? request.capacity() : appointment.getCapacity();
             if (nextCapacity < 1) throw validation("人数上限必须大于 0");
-            int held = pendingHoldsSlot ? appointment.getPendingCount() : 0;
-            int nextRemaining = nextCapacity - appointment.getApprovedCount() - held;
-            if (nextRemaining < 0) throw conflict("新人数上限小于已占用名额");
+            int nextRemaining = nextCapacity - appointment.getApprovedCount();
+            if (nextRemaining < 0) throw conflict("新人数上限小于已通过人数");
 
             appointment.updateWindow(publishAt, deadline, now);
             appointment.updateCapacity(nextCapacity, nextRemaining, now);
-            appointment.setConditions(next);
+            appointment.setConditions(next, now);
             if (request.hidden() != null) appointment.setHidden(request.hidden(), now);
             appointment.refreshStatus(now);
+            closePendingIfNeeded(appointment, now, DEADLINE_CLOSE_REASON);
             if (oldRemaining != nextRemaining) {
-                addInventoryLog(appointment, oldRemaining, nextRemaining, "修改预约容量/条件", InventorySource.MANUAL_ADJUSTMENT,
+                addInventoryLog(appointment, oldRemaining, nextRemaining, "修改预约名额上限", InventorySource.MANUAL_ADJUSTMENT,
                     null, actor.id(), now);
             }
             appointments.save(appointment);
@@ -179,7 +195,13 @@ public class AppointmentService {
             }
             Instant now = clock.instant();
             appointment.setManualBusinessStatus(request.status(), now);
+            if (request.status() == BusinessStatus.CLOSED || request.status() == BusinessStatus.RESOLVED) {
+                String reason = request.status() == BusinessStatus.RESOLVED
+                    ? "预约已解决，待审核申请已关闭" : "预约已关闭，待审核申请已关闭";
+                closePending(appointment, reason, now);
+            }
             appointment.refreshStatus(now);
+            closePendingIfNeeded(appointment, now, DEADLINE_CLOSE_REASON);
             appointments.save(appointment);
             return view(appointment);
         } finally {
@@ -187,28 +209,37 @@ public class AppointmentService {
         }
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiFailure.class)
     public RegistrationView register(long appointmentId) {
+        return register(appointmentId, null);
+    }
+
+    @Transactional(noRollbackFor = ApiFailure.class)
+    public RegistrationView register(long appointmentId, RegistrationRequest request) {
+        String applicantNote = normalizeApplicantNote(request == null ? null : request.applicantNote());
         ReentrantLock lock = locks.lock(appointmentId);
         lock.lock();
         try {
             AppointmentEntity appointment = lockAppointment(appointmentId);
             Instant now = clock.instant();
             appointment.refreshStatus(now);
+            closePendingIfNeeded(appointment, now, DEADLINE_CLOSE_REASON);
+            if (appointment.getKind() == Kind.HELP_WANTED && !now.isBefore(appointment.getDeadline())) {
+                appointments.save(appointment);
+                throw conflict("预约已截止");
+            }
             Actor actor = actors.requireUser();
             if (actor.id() == appointment.getAuthorId()) throw forbidden("预约作者不能报名自己的预约");
             postAccess.requireVisible(appointment.getPostId());
             if (appointment.getVisibilityStatus() != VisibilityStatus.PUBLIC) throw notFound("预约尚未公开");
             if (appointment.getBusinessStatus() == BusinessStatus.CLOSED
                     || appointment.getBusinessStatus() == BusinessStatus.RESOLVED) throw conflict("预约已关闭或已解决");
-            if (!now.isBefore(appointment.getDeadline())) throw conflict("预约已截止");
             if (appointment.getApprovedCount() >= appointment.getCapacity() || appointment.getRemainingCount() <= 0) {
                 appointment.refreshStatus(now);
                 throw conflict("预约已满员");
             }
-            ApplicantProfile profile = profiles.find(actor.id()).filter(p -> "ACTIVE".equals(p.status()))
+            profiles.find(actor.id()).filter(p -> "ACTIVE".equals(p.status()))
                 .orElseThrow(() -> new ApiFailure(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "账号不可用"));
-            if (!appointment.matches(profile)) throw forbidden("不满足该预约的报名条件");
 
             Optional<RegistrationEntity> existing = registrations.findByAppointmentIdAndApplicantId(appointmentId, actor.id());
             RegistrationEntity registration;
@@ -216,18 +247,14 @@ public class AppointmentService {
                 registration = existing.get();
                 if (registration.getStatus() == RegistrationStatus.PENDING) throw conflict("报名正在审核中");
                 if (registration.getStatus() == RegistrationStatus.APPROVED) throw conflict("已经通过报名");
-                registration.reregister(now);
+                registration.reregister(appointment.getConditionVersion(), appointment.conditions(), applicantNote, now);
             } else {
-                registration = new RegistrationEntity(appointmentId, actor.id(), now);
+                registration = new RegistrationEntity(appointmentId, actor.id(), appointment.getConditionVersion(),
+                    appointment.conditions(), applicantNote, now);
             }
 
-            int before = appointment.getRemainingCount();
-            appointment.addPending(pendingHoldsSlot, now);
+            appointment.addPending(now);
             registration = registrations.saveAndFlush(registration);
-            if (pendingHoldsSlot) {
-                addInventoryLog(appointment, before, appointment.getRemainingCount(), "待审核报名暂占名额",
-                    InventorySource.PENDING_HOLD, registration.getId(), actor.id(), now);
-            }
             appointments.save(appointment);
             return registrationView(registration);
         } finally {
@@ -235,7 +262,7 @@ public class AppointmentService {
         }
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiFailure.class)
     public RegistrationView review(long appointmentId, long registrationId, ReviewRequest request) {
         ReentrantLock lock = locks.lock(appointmentId);
         lock.lock();
@@ -243,31 +270,42 @@ public class AppointmentService {
             AppointmentEntity appointment = lockAppointment(appointmentId);
             Actor actor = actors.requireUser();
             requireOwner(actor, appointment);
-            RegistrationEntity registration = registrations.lockByIdAndAppointmentId(registrationId, appointmentId)
-                .orElseThrow(() -> notFound("报名记录不存在"));
-            if (registration.getStatus() != RegistrationStatus.PENDING) throw conflict("只有待审核报名可以审核");
             if (request == null || request.action() == null) throw validation("审核动作必须为 APPROVE 或 REJECT");
             String action = request.action().trim().toUpperCase(Locale.ROOT);
-            Instant now = clock.instant();
-            int before = appointment.getRemainingCount();
-            if ("APPROVE".equals(action)) {
-                if (appointment.getApprovedCount() >= appointment.getCapacity()) throw conflict("预约已满员，不能继续通过");
-                if (!pendingHoldsSlot && appointment.getRemainingCount() <= 0) throw conflict("预约剩余名额不足");
-                appointment.approvePending(pendingHoldsSlot, now);
-                registration.approve(now);
-                if (!pendingHoldsSlot) {
-                    addInventoryLog(appointment, before, appointment.getRemainingCount(), "审核通过占用名额",
-                        InventorySource.REVIEW_APPROVE, registration.getId(), actor.id(), now);
-                }
-            } else if ("REJECT".equals(action)) {
-                appointment.rejectPending(pendingHoldsSlot, now);
-                registration.reject(now);
-                if (pendingHoldsSlot) {
-                    addInventoryLog(appointment, before, appointment.getRemainingCount(), "审核拒绝释放名额",
-                        InventorySource.REVIEW_REJECT, registration.getId(), actor.id(), now);
-                }
-            } else {
+            if (!"APPROVE".equals(action) && !"REJECT".equals(action)) {
                 throw validation("审核动作必须为 APPROVE 或 REJECT");
+            }
+            Instant now = clock.instant();
+            appointment.refreshStatus(now);
+            closePendingIfNeeded(appointment, now, DEADLINE_CLOSE_REASON);
+            RegistrationEntity registration = registrations.lockByIdAndAppointmentId(registrationId, appointmentId)
+                .orElseThrow(() -> notFound("报名记录不存在"));
+            if (registration.getStatus() == RegistrationStatus.CLOSED) {
+                appointments.save(appointment);
+                throw conflict(registration.getCloseReason() == null ? "报名申请已关闭" : registration.getCloseReason());
+            }
+            if (registration.getStatus() != RegistrationStatus.PENDING) throw conflict("只有待审核报名可以审核");
+            if ("APPROVE".equals(action)) {
+                if (appointment.isTerminal()) {
+                    appointments.save(appointment);
+                    throw conflict("预约已关闭或已解决，不能继续审核");
+                }
+                if (appointment.getKind() == Kind.HELP_WANTED && !now.isBefore(appointment.getDeadline())) {
+                    appointments.save(appointment);
+                    throw conflict("报名已截止，不能通过审核");
+                }
+                if (appointment.getApprovedCount() >= appointment.getCapacity()
+                        || appointment.getRemainingCount() <= 0) {
+                    throw conflict("预约剩余名额不足");
+                }
+                int before = appointment.getRemainingCount();
+                appointment.approvePending(now);
+                registration.approve(now);
+                addInventoryLog(appointment, before, appointment.getRemainingCount(), "审核通过占用名额",
+                    InventorySource.REVIEW_APPROVE, registration.getId(), actor.id(), now);
+            } else {
+                appointment.rejectPending(now);
+                registration.reject(now);
             }
             appointment.refreshStatus(now);
             appointments.save(appointment);
@@ -278,30 +316,32 @@ public class AppointmentService {
         }
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiFailure.class)
     public RegistrationView cancel(long appointmentId, long registrationId) {
         ReentrantLock lock = locks.lock(appointmentId);
         lock.lock();
         try {
             AppointmentEntity appointment = lockAppointment(appointmentId);
             Actor actor = actors.requireUser();
+            Instant now = clock.instant();
+            appointment.refreshStatus(now);
+            closePendingIfNeeded(appointment, now, DEADLINE_CLOSE_REASON);
             RegistrationEntity registration = registrations.lockByIdAndAppointmentId(registrationId, appointmentId)
                 .orElseThrow(() -> notFound("报名记录不存在"));
             boolean owner = actor.id() == appointment.getAuthorId();
             boolean applicant = actor.id() == registration.getApplicantId();
             if (!owner && !applicant) throw forbidden("只能取消本人报名或管理本人预约");
             if (registration.getStatus() == RegistrationStatus.CANCELLED) return registrationView(registration);
+            if (registration.getStatus() == RegistrationStatus.CLOSED) {
+                appointments.save(appointment);
+                throw conflict(registration.getCloseReason() == null ? "报名申请已关闭" : registration.getCloseReason());
+            }
             if (registration.getStatus() == RegistrationStatus.REJECTED) throw conflict("已拒绝的报名不能取消");
-            Instant now = clock.instant();
-            int before = appointment.getRemainingCount();
             CancelSource source = owner ? CancelSource.AUTHOR : CancelSource.APPLICANT;
             if (registration.getStatus() == RegistrationStatus.PENDING) {
-                appointment.cancelPending(pendingHoldsSlot, now);
-                if (pendingHoldsSlot) {
-                    addInventoryLog(appointment, before, appointment.getRemainingCount(), "取消待审核报名释放名额",
-                        InventorySource.CANCEL_PENDING, registration.getId(), actor.id(), now);
-                }
+                appointment.cancelPending(now);
             } else if (registration.getStatus() == RegistrationStatus.APPROVED) {
+                int before = appointment.getRemainingCount();
                 appointment.cancelApproved(now);
                 addInventoryLog(appointment, before, appointment.getRemainingCount(), "取消已通过报名释放名额",
                     InventorySource.CANCEL_APPROVED, registration.getId(), actor.id(), now);
@@ -316,20 +356,26 @@ public class AppointmentService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public RegistrationView myRegistration(long appointmentId) {
         Actor actor = actors.requireUser();
-        find(appointmentId);
+        AppointmentEntity appointment = find(appointmentId);
+        Instant now = clock.instant();
+        appointment.refreshStatus(now);
+        closePendingIfNeeded(appointment, now, DEADLINE_CLOSE_REASON);
         return registrations.findByAppointmentIdAndApplicantId(appointmentId, actor.id())
             .map(this::registrationView).orElseThrow(() -> notFound("尚未报名该预约"));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public PageData<RegistrationView> listRegistrations(long appointmentId, RegistrationStatus status,
                                                         int page, int pageSize) {
         Actor actor = actors.requireUser();
         AppointmentEntity appointment = find(appointmentId);
         requireOwner(actor, appointment);
+        Instant now = clock.instant();
+        appointment.refreshStatus(now);
+        closePendingIfNeeded(appointment, now, DEADLINE_CLOSE_REASON);
         Page<RegistrationEntity> result = status == null
             ? registrations.findByAppointmentIdOrderByCreatedAtDesc(appointmentId, page(page, pageSize))
             : registrations.findByAppointmentIdAndStatusOrderByCreatedAtDesc(appointmentId, status, page(page, pageSize));
@@ -337,6 +383,7 @@ public class AppointmentService {
             result.getNumber() + 1, result.getSize(), result.getTotalElements());
     }
 
+    /** 名额容量调整；不等于物品库存调整。 */
     @Transactional
     public AppointmentView adjustInventory(long appointmentId, InventoryAdjustmentRequest request) {
         ReentrantLock lock = locks.lock(appointmentId);
@@ -345,13 +392,12 @@ public class AppointmentService {
             AppointmentEntity appointment = lockAppointment(appointmentId);
             Actor actor = actors.requireUser();
             requireOwner(actor, appointment);
-            if (request == null || request.delta() == 0) throw validation("库存调整量不能为 0");
-            String reason = request.reason() == null ? "" : request.reason().trim();
-            if (reason.isEmpty() || reason.length() > 200) throw validation("库存调整原因长度须为 1–200 个字符");
+            if (request == null || request.delta() == 0) throw validation("名额调整量不能为 0");
+            String reason = normalizeReason(request.reason());
             Instant now = clock.instant();
             int before = appointment.getRemainingCount();
-            int after = appointment.adjustInventory(request.delta(), pendingHoldsSlot, now);
-            if (after < 0) throw conflict("调整会导致人数上限低于已占用名额或剩余名额为负");
+            int after = appointment.adjustCapacity(request.delta(), now);
+            if (after < 0) throw conflict("调整会导致人数上限低于已通过人数或剩余名额为负");
             appointment.refreshStatus(now);
             addInventoryLog(appointment, before, after, reason, InventorySource.MANUAL_ADJUSTMENT,
                 null, actor.id(), now);
@@ -362,7 +408,7 @@ public class AppointmentService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public PageData<InventoryAdjustmentView> listInventoryLogs(long appointmentId, int page, int pageSize) {
         Actor actor = actors.requireUser();
         AppointmentEntity appointment = find(appointmentId);
@@ -372,6 +418,68 @@ public class AppointmentService {
             i.getId(), i.getDelta(), i.getRemainingBefore(), i.getRemainingAfter(), i.getReason(),
             i.getSource(), i.getSourceId(), i.getOperatorId(), i.getCreatedAt())).toList(),
             result.getNumber() + 1, result.getSize(), result.getTotalElements());
+    }
+
+    /** 物品库存由作者更新，独立于 capacity / remainingCount 报名名额。 */
+    @Transactional
+    public ItemInventoryView adjustItemInventory(long appointmentId, InventoryAdjustmentRequest request) {
+        ReentrantLock lock = locks.lock(appointmentId);
+        lock.lock();
+        try {
+            AppointmentEntity appointment = lockAppointment(appointmentId);
+            Actor actor = actors.requireUser();
+            requireOwner(actor, appointment);
+            if (request == null || request.delta() == 0) throw validation("物品库存调整量不能为 0");
+            String reason = normalizeReason(request.reason());
+            Instant now = clock.instant();
+            ItemInventoryEntity inventory = itemInventories.findById(appointmentId)
+                .orElseGet(() -> new ItemInventoryEntity(appointmentId, now));
+            int before = inventory.getQuantity();
+            if (before + request.delta() < 0) throw conflict("物品库存不能为负数");
+            inventory.apply(request.delta(), now);
+            itemInventories.save(inventory);
+            itemInventoryAdjustments.save(new ItemInventoryAdjustmentEntity(
+                appointmentId, before, inventory.getQuantity(), reason, actor.id(), now));
+            return new ItemInventoryView(appointmentId, inventory.getQuantity(), inventory.getUpdatedAt());
+        } finally {
+            locks.unlock(appointmentId, lock);
+        }
+    }
+
+    @Transactional
+    public PageData<ItemInventoryAdjustmentView> listItemInventoryAdjustments(long appointmentId, int page, int pageSize) {
+        Actor actor = actors.requireUser();
+        AppointmentEntity appointment = find(appointmentId);
+        requireOwner(actor, appointment);
+        Page<ItemInventoryAdjustmentEntity> result = itemInventoryAdjustments
+            .findByAppointmentIdOrderByCreatedAtDesc(appointmentId, page(page, pageSize));
+        return new PageData<>(result.getContent().stream().map(i -> new ItemInventoryAdjustmentView(
+            i.getId(), i.getAppointmentId(), i.getDelta(), i.getQuantityBefore(), i.getQuantityAfter(),
+            i.getReason(), i.getOperatorId(), i.getCreatedAt())).toList(),
+            result.getNumber() + 1, result.getSize(), result.getTotalElements());
+    }
+
+    /** 定时任务入口：按截止时间批量关闭缺人预约的待审核报名。 */
+    @Transactional
+    public int closeExpiredPendingApplications() {
+        Instant now = clock.instant();
+        List<Long> ids = registrations.findAppointmentIdsWithPendingPastDeadline(
+            RegistrationStatus.PENDING, Kind.HELP_WANTED, now);
+        if (ids == null || ids.isEmpty()) return 0;
+        int closed = 0;
+        for (Long appointmentId : ids) {
+            ReentrantLock lock = locks.lock(appointmentId);
+            lock.lock();
+            try {
+                AppointmentEntity appointment = lockAppointment(appointmentId);
+                appointment.refreshStatus(now);
+                closed += closePendingIfNeeded(appointment, now, DEADLINE_CLOSE_REASON);
+                appointments.save(appointment);
+            } finally {
+                locks.unlock(appointmentId, lock);
+            }
+        }
+        return closed;
     }
 
     /** 作者把已通过的报名者标记为已到位；重复标记幂等，不重复写记录。 */
@@ -419,8 +527,27 @@ public class AppointmentService {
         if (registry == null) {
             throw new ApiFailure(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", "到位服务暂不可用");
         }
-        page(page, pageSize); // 复用分页校验：页码从 1 开始，每页 1–50 条
+        page(page, pageSize);
         return registry.list(appointmentId, page, pageSize);
+    }
+
+    private int closePending(AppointmentEntity appointment, String reason, Instant now) {
+        List<RegistrationEntity> pending = registrations.findByAppointmentIdAndStatusIn(
+            appointment.getId(), List.of(RegistrationStatus.PENDING));
+        if (pending == null || pending.isEmpty()) return 0;
+        int closed = 0;
+        for (RegistrationEntity registration : pending) {
+            appointment.closePending(now);
+            registration.close(reason, now);
+            registrations.save(registration);
+            closed++;
+        }
+        return closed;
+    }
+
+    private int closePendingIfNeeded(AppointmentEntity appointment, Instant now, String reason) {
+        if (appointment.getKind() != Kind.HELP_WANTED || now.isBefore(appointment.getDeadline())) return 0;
+        return closePending(appointment, reason, now);
     }
 
     private AppointmentEntity find(long id) {
@@ -458,18 +585,19 @@ public class AppointmentService {
         return new Conditions(accounts, ids, text == null || text.isEmpty() ? null : text);
     }
 
-    private void ensureExistingApplicantsRemainEligible(long appointmentId, Conditions next) {
-        if ((next.allowedAccounts() == null || next.allowedAccounts().isEmpty())
-                && (next.allowedUserIds() == null || next.allowedUserIds().isEmpty())) return;
-        List<RegistrationEntity> active = registrations.findByAppointmentIdAndStatusIn(appointmentId,
-            List.of(RegistrationStatus.PENDING, RegistrationStatus.APPROVED));
-        for (RegistrationEntity registration : active) {
-            ApplicantProfile profile = profiles.find(registration.getApplicantId()).orElse(null);
-            if (profile == null || !"ACTIVE".equals(profile.status())
-                    || (!next.allowedAccounts().contains(profile.account()) && !next.allowedUserIds().contains(profile.id()))) {
-                throw conflict("新报名条件会排除已有有效报名，修改已拒绝");
-            }
+    private String normalizeApplicantNote(String note) {
+        if (note == null) return null;
+        String value = note.trim();
+        if (value.codePointCount(0, value.length()) > 1000) throw validation("申请资料最多 1000 个字符");
+        return value.isEmpty() ? null : value;
+    }
+
+    private String normalizeReason(String raw) {
+        String reason = raw == null ? "" : raw.trim();
+        if (reason.isEmpty() || reason.codePointCount(0, reason.length()) > 200) {
+            throw validation("调整原因长度须为 1–200 个字符");
         }
+        return reason;
     }
 
     private void addInventoryLog(AppointmentEntity appointment, int before, int after, String reason,
@@ -484,21 +612,34 @@ public class AppointmentService {
     }
 
     private AppointmentView view(AppointmentEntity a) {
-        return view(a, arrivals == null ? 0 : arrivals.arrivedCount(a.getId()));
+        int arrived = arrivals == null ? 0 : arrivals.arrivedCount(a.getId());
+        int inventory = itemInventories.findById(a.getId()).map(ItemInventoryEntity::getQuantity).orElse(0);
+        return view(a, arrived, inventory);
     }
 
-    private AppointmentView view(AppointmentEntity a, int arrivedCount) {
+    private AppointmentView view(AppointmentEntity a, int arrivedCount, int itemInventory) {
         int registrationGap = Math.max(0, a.getCapacity() - a.getApprovedCount());
         int arrivalGap = Math.max(0, a.getCapacity() - arrivedCount);
         return new AppointmentView(a.getId(), a.getPostId(), a.getAuthorId(), a.getKind(), a.getPublishAt(),
             a.getDeadline(), a.getCapacity(), a.getApprovedCount(), a.getPendingCount(), a.getRemainingCount(),
             a.getVisibilityStatus(), a.getBusinessStatus(), a.conditions(), a.getCreatedAt(), a.getUpdatedAt(),
-            arrivedCount, registrationGap, arrivalGap, gapStatus(a, arrivedCount));
+            arrivedCount, registrationGap, arrivalGap, gapStatus(a, arrivedCount), a.getConditionVersion(),
+            itemInventory, false, SLOT_POLICY_NOTICE);
     }
 
     private Map<Long, Integer> arrivedCounts(List<AppointmentEntity> rows) {
         if (arrivals == null || rows.isEmpty()) return Map.of();
         return arrivals.arrivedCounts(rows.stream().map(AppointmentEntity::getId).toList());
+    }
+
+    private Map<Long, Integer> itemInventoryCounts(List<AppointmentEntity> rows) {
+        if (rows.isEmpty()) return Map.of();
+        Map<Long, Integer> result = new HashMap<>();
+        for (ItemInventoryEntity inventory : itemInventories.findByAppointmentIdIn(
+                rows.stream().map(AppointmentEntity::getId).toList())) {
+            result.put(inventory.getAppointmentId(), inventory.getQuantity());
+        }
+        return result;
     }
 
     /** 缺口状态以到位为准：COMPLETE（全到位）→ FILLED（报名满未全到）→ OPEN（还缺报名）。 */
@@ -513,7 +654,8 @@ public class AppointmentService {
 
     private RegistrationView registrationView(RegistrationEntity r) {
         return new RegistrationView(r.getId(), r.getAppointmentId(), r.getApplicantId(), r.getStatus(),
-            r.getCancelSource(), r.getCreatedAt(), r.getReviewedAt(), r.getCancelledAt(), r.getUpdatedAt());
+            r.getCancelSource(), r.getCreatedAt(), r.getReviewedAt(), r.getCancelledAt(), r.getUpdatedAt(),
+            r.getConditionVersion(), r.submittedConditions(), r.getApplicantNote(), r.getCloseReason());
     }
 
     private static ApiFailure validation(String message) { return new ApiFailure(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message); }

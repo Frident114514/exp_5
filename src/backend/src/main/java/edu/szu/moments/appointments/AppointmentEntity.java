@@ -2,9 +2,7 @@ package edu.szu.moments.appointments;
 
 import jakarta.persistence.*;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-
+import java.util.Objects;
 import edu.szu.moments.appointments.AppointmentModels.*;
 
 @Entity
@@ -58,6 +56,9 @@ public class AppointmentEntity {
     @Column(name = "condition_note", length = 500)
     private String conditionNote;
 
+    @Column(name = "condition_version", nullable = false)
+    private int conditionVersion;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -83,7 +84,8 @@ public class AppointmentEntity {
         this.remainingCount = capacity;
         this.visibilityStatus = now.isBefore(publishAt) ? VisibilityStatus.SCHEDULED : VisibilityStatus.PUBLIC;
         this.businessStatus = BusinessStatus.OPEN;
-        setConditions(conditions);
+        this.conditionVersion = 1;
+        writeConditions(conditions);
         this.createdAt = now;
         this.updatedAt = now;
     }
@@ -101,24 +103,29 @@ public class AppointmentEntity {
     public VisibilityStatus getVisibilityStatus() { return visibilityStatus; }
     public BusinessStatus getBusinessStatus() { return businessStatus; }
     public String getConditionNote() { return conditionNote; }
+    public int getConditionVersion() { return conditionVersion; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
     public Conditions conditions() {
-        return new Conditions(parseAccounts(allowedAccounts), parseIds(allowedUserIds), conditionNote);
+        return AppointmentConditionsCodec.decode(allowedAccounts, allowedUserIds, conditionNote);
     }
 
-    public void setConditions(Conditions conditions) {
+    /** 条件变更只影响后续新报名；已有报名保留各自提交时的快照。 */
+    public boolean setConditions(Conditions conditions, Instant now) {
         Conditions value = conditions == null ? Conditions.empty() : conditions;
-        this.allowedAccounts = String.join("\n", value.allowedAccounts());
-        this.allowedUserIds = value.allowedUserIds().stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
-        this.conditionNote = value.conditionNote();
-    }
-
-    public boolean matches(ApplicantProfile profile) {
-        Conditions c = conditions();
-        if (c.allowedAccounts().isEmpty() && c.allowedUserIds().isEmpty()) return true;
-        return c.allowedAccounts().contains(profile.account()) || c.allowedUserIds().contains(profile.id());
+        String nextAccounts = AppointmentConditionsCodec.encodeAccounts(value.allowedAccounts());
+        String nextUserIds = AppointmentConditionsCodec.encodeUserIds(value.allowedUserIds());
+        String nextNote = value.conditionNote();
+        if (Objects.equals(allowedAccounts, nextAccounts)
+                && Objects.equals(allowedUserIds, nextUserIds)
+                && Objects.equals(conditionNote, nextNote)) {
+            return false;
+        }
+        writeConditions(value);
+        conditionVersion++;
+        touch(now);
+        return true;
     }
 
     public void updateWindow(Instant publishAt, Instant deadline, Instant now) {
@@ -166,46 +173,61 @@ public class AppointmentEntity {
         return beforeBusiness != businessStatus || beforeVisibility != visibilityStatus;
     }
 
-    public void addPending(boolean holdsSlot, Instant now) {
+    /** 待审核固定不占名额。 */
+    public void addPending(Instant now) {
         pendingCount++;
-        if (holdsSlot) remainingCount--;
         touch(now);
         invariants();
     }
 
-    public void approvePending(boolean holdsSlot, Instant now) {
+    /** 只有审核通过时才扣减剩余名额。 */
+    public void approvePending(Instant now) {
+        if (pendingCount < 1 || remainingCount < 1 || approvedCount >= capacity) {
+            throw new IllegalStateException("No pending registration or slot available");
+        }
         pendingCount--;
         approvedCount++;
-        if (!holdsSlot) remainingCount--;
+        remainingCount--;
         touch(now);
         invariants();
     }
 
-    public void rejectPending(boolean holdsSlot, Instant now) {
+    public void rejectPending(Instant now) {
+        if (pendingCount < 1) throw new IllegalStateException("No pending registration");
         pendingCount--;
-        if (holdsSlot) remainingCount++;
         touch(now);
         invariants();
     }
 
-    public void cancelPending(boolean holdsSlot, Instant now) {
+    /** 待审核取消只关闭申请，不改变剩余名额。 */
+    public void cancelPending(Instant now) {
+        if (pendingCount < 1) throw new IllegalStateException("No pending registration");
         pendingCount--;
-        if (holdsSlot) remainingCount++;
         touch(now);
         invariants();
     }
 
+    /** 截止/关闭时批量关闭待审核申请，只减少待审核数，不改变剩余名额。 */
+    public void closePending(Instant now) {
+        if (pendingCount > 0) pendingCount--;
+        touch(now);
+        invariants();
+    }
+
+    /** 已通过报名取消/退出后释放一个名额，最多恢复到容量上限。 */
     public void cancelApproved(Instant now) {
+        if (approvedCount < 1) throw new IllegalStateException("No approved registration");
         approvedCount--;
-        remainingCount++;
+        remainingCount = Math.min(capacity, remainingCount + 1);
         touch(now);
         invariants();
     }
 
-    public int adjustInventory(int delta, boolean holdsSlot, Instant now) {
+    /** 调整报名名额；人数上限不得低于已通过人数，剩余名额不得为负。 */
+    public int adjustCapacity(int delta, Instant now) {
         int newCapacity = capacity + delta;
         int newRemaining = remainingCount + delta;
-        if (newCapacity < 1 || newRemaining < 0 || newCapacity < approvedCount + (holdsSlot ? pendingCount : 0)) {
+        if (newCapacity < 1 || newRemaining < 0 || newCapacity < approvedCount) {
             return -1;
         }
         capacity = newCapacity;
@@ -224,17 +246,10 @@ public class AppointmentEntity {
         }
     }
 
-    private static List<String> parseAccounts(String value) {
-        if (value == null || value.isBlank()) return List.of();
-        List<String> result = new ArrayList<>();
-        for (String item : value.split("\\n")) if (!item.isBlank()) result.add(item);
-        return result;
-    }
-
-    private static List<Long> parseIds(String value) {
-        if (value == null || value.isBlank()) return List.of();
-        List<Long> result = new ArrayList<>();
-        for (String item : value.split(",")) if (!item.isBlank()) result.add(Long.parseLong(item.trim()));
-        return result;
+    private void writeConditions(Conditions conditions) {
+        Conditions value = conditions == null ? Conditions.empty() : conditions;
+        this.allowedAccounts = AppointmentConditionsCodec.encodeAccounts(value.allowedAccounts());
+        this.allowedUserIds = AppointmentConditionsCodec.encodeUserIds(value.allowedUserIds());
+        this.conditionNote = value.conditionNote();
     }
 }

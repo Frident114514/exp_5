@@ -9,7 +9,7 @@ public final class AppointmentModels {
     public enum Kind { HELP_WANTED, LOST_FOUND }
     public enum VisibilityStatus { SCHEDULED, PUBLIC, HIDDEN }
     public enum BusinessStatus { OPEN, FULL, DEADLINE_PASSED, CLOSED, RESOLVED }
-    public enum RegistrationStatus { PENDING, APPROVED, REJECTED, CANCELLED }
+    public enum RegistrationStatus { PENDING, APPROVED, REJECTED, CANCELLED, CLOSED }
     public enum CancelSource { APPLICANT, AUTHOR }
     public enum InventorySource {
         PENDING_HOLD, REVIEW_APPROVE, REVIEW_REJECT, CANCEL_PENDING, CANCEL_APPROVED, MANUAL_ADJUSTMENT
@@ -49,6 +49,8 @@ public final class AppointmentModels {
     public record StatusRequest(BusinessStatus status) {}
     public record InventoryAdjustmentRequest(int delta, String reason) {}
     public record ReviewRequest(String action) {}
+    /** 申请人填写的年级、专业、技能等人工审核资料；服务端只保存，不伪装成自动核实。 */
+    public record RegistrationRequest(String applicantNote) {}
 
     public record AppointmentView(
         long id,
@@ -69,7 +71,11 @@ public final class AppointmentModels {
         int arrivedCount,
         int registrationGap,
         int arrivalGap,
-        GapStatus gapStatus
+        GapStatus gapStatus,
+        int conditionVersion,
+        int itemInventory,
+        boolean pendingHoldsSlot,
+        String slotPolicyNotice
     ) {}
 
     public record RegistrationView(
@@ -81,7 +87,11 @@ public final class AppointmentModels {
         Instant createdAt,
         Instant reviewedAt,
         Instant cancelledAt,
-        Instant updatedAt
+        Instant updatedAt,
+        int conditionVersion,
+        Conditions submittedConditions,
+        String applicantNote,
+        String closeReason
     ) {}
 
     /** 已到位登记请求；userId 必须已有 APPROVED 报名。 */
@@ -89,6 +99,7 @@ public final class AppointmentModels {
 
     public record AttendanceView(long appointmentId, long userId, long markedBy, Instant createdAt) {}
 
+    /** 名额容量调整流水（旧 inventory-adjustments 路径兼容使用）。 */
     public record InventoryAdjustmentView(
         long id,
         int delta,
@@ -97,6 +108,20 @@ public final class AppointmentModels {
         String reason,
         InventorySource source,
         Long sourceId,
+        long operatorId,
+        Instant createdAt
+    ) {}
+
+    /** 物品剩余库存，与报名名额完全分开。 */
+    public record ItemInventoryView(long appointmentId, int quantity, Instant updatedAt) {}
+
+    public record ItemInventoryAdjustmentView(
+        long id,
+        long appointmentId,
+        int delta,
+        int quantityBefore,
+        int quantityAfter,
+        String reason,
         long operatorId,
         Instant createdAt
     ) {}

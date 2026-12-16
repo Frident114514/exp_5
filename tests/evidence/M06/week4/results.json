@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-17",
+  "timezone": "Asia/Shanghai",
+  "command": ".\\mvnw.cmd \"-Dtest=Appointment*Test\" test",
+  "environment": {
+    "java": "21.0.4",
+    "mavenWrapper": "3.9.9",
+    "persistenceTestDatabase": "H2 2.3.232",
+    "sharedMysql": "blocked: no reachable shared MySQL or local MySQL instance"
+  },
+  "summary": {"tests": 26, "failures": 0, "errors": 0, "skipped": 0},
+  "suites": [
+    {"name": "AppointmentPersistenceIntegrationTest", "tests": 6, "result": "passed"},
+    {"name": "AppointmentServiceTest", "tests": 8, "result": "passed"},
+    {"name": "AppointmentWorkflowTest", "tests": 6, "result": "passed"},
+    {"name": "AppointmentMutualAidTest", "tests": 6, "result": "passed"}
+  ],
+  "regression": {
+    "command": ".\\mvnw.cmd \"-Dtest=MutualAid*Test,HelpRequestServiceTest,PostFilterKindTest\" test",
+    "tests": 15,
+    "failures": 0,
+    "errors": 0
+  },
+  "covered": [
+    "pending does not hold a slot",
+    "approval consumes slot only after transaction checks",
+    "concurrent final-slot approval never exceeds capacity",
+    "condition version increments and registration snapshots persist",
+    "applicant note is retained for manual author review",
+    "capacity cannot drop below approved count",
+    "approved cancellation releases exactly one slot",
+    "pending cancellation and repeated cancellation never release slots",
+    "deadline closes pending registrations with reason while preserving approved rows",
+    "item inventory is separate from capacity and cannot become negative",
+    "M07 attendance and mutual-aid views remain compatible"
+  ]
+}

@@ -23,7 +23,7 @@
 | [m03-search-hot.md](m03-search-hot.md) | M03 第三周自然语言搜索、热搜规则（交侯坚楷确认）、菜品/老师建议及视频封面摘要契约 |
 | [miniapp-module.md](miniapp-module.md) | M05 小程序工程边界、请求层与接口模块、路由登记、登录态与待确认项 |
 | [miniapp-ui.md](miniapp-ui.md) | **第 2 周定稿**：小程序颜色、字号、间距、导航、公共组件、页面状态与登录权限规范，M06/M07 共用 |
-| [appointments-module.md](appointments-module.md) | 预约/报名、审核、取消、条件与库存流水候选约定；四项规则待确认 |
+| [appointments-module.md](appointments-module.md) | 预约/报名、审核、取消、条件版本、名额与物品库存分离（2026-12-16 确认规则） |
 | [mutual-aid-module.md](mutual-aid-module.md) | M07 第三周校园互助：求助状态、缺人缺口与已到位、失物状态机、`kind`/`aidStatus` 筛选与管理查询 |
 
 当前三周范围及各端负责人见 [任务补充](../three-week-plan.md)。各模块约定的确认和验收状态见 [总任务表](../tasks.md)，文档存在不代表已联调。
