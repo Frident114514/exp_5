@@ -104,10 +104,13 @@ class InteractionHttpIntegrationTest {
             Files.copy(Path.of("../posts/src/main/resources/db/migration-candidates/m02/posts.sql"), v2);
             Files.copy(Path.of("src/main/resources/db/migration-candidates/m04/interaction.sql"), v3);
             Files.copy(Path.of("src/main/resources/db/migration-candidates/m04/campus_rankings.sql"), v4);
+            Files.copy(Path.of("../../src/main/resources/db/migration/V12__monthly_votes_and_sensitive_words.sql"),
+                versions.resolve("V5__monthly_votes_and_sensitive_words.sql"));
             Flyway flyway = Flyway.configure().dataSource(url, user, password).locations("filesystem:" + versions).load();
             flyway.migrate();
-            assertThat(flyway.info().applied()).hasSize(4);
+            assertThat(flyway.info().applied()).hasSize(5);
         } finally {
+            Files.deleteIfExists(versions.resolve("V5__monthly_votes_and_sensitive_words.sql"));
             Files.deleteIfExists(v3);
             Files.deleteIfExists(v4);
             Files.deleteIfExists(v2);
@@ -245,6 +248,36 @@ class InteractionHttpIntegrationTest {
             executor.shutdownNow();
             executor.awaitTermination(5, TimeUnit.SECONDS);
         }
+    }
+
+    @Test
+    void sameTimestampPagesAndViewerSummaryTrackEditsAndUndo() throws Exception {
+        ports.as(22, Role.USER);
+        for (String content : java.util.List.of("第一", "第二", "第三")) {
+            mvc.perform(post("/api/v1/posts/101/comments").contentType("application/json")
+                .content("{\"content\":\"" + content + "\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.data.content").value(content));
+        }
+        mvc.perform(get("/api/v1/posts/101/comments?pageSize=2&page=1"))
+            .andExpect(jsonPath("$.data.items[0].content").value("第三"))
+            .andExpect(jsonPath("$.data.items[1].content").value("第二"));
+        mvc.perform(get("/api/v1/posts/101/comments?pageSize=2&page=2"))
+            .andExpect(jsonPath("$.data.items[0].content").value("第一"));
+        campus.likePost(101, true);
+        campus.likePost(101, true);
+        for (int score : new int[]{5, 2, 2}) {
+            mvc.perform(put("/api/v1/posts/101/rating").contentType("application/json")
+                .content("{\"score\":" + score + "}")).andExpect(status().isOk());
+        }
+        var detail = postService.detail(101);
+        assertThat(detail.interaction().myRating()).isEqualTo(2);
+        assertThat(detail.rating().count()).isEqualTo(1);
+        assertThat(detail.interaction().commentCount()).isEqualTo(3);
+        assertThat(detail.interaction().likeCount()).isEqualTo(1);
+        ports.as(33, Role.USER);
+        assertThat(postService.detail(101).interaction().myRating()).isNull();
+        ports.as(22, Role.USER);
+        campus.likePost(101, false);
+        assertThat(postService.detail(101).interaction().likeCount()).isZero();
     }
 
     @Test
@@ -559,7 +592,7 @@ class InteractionHttpIntegrationTest {
             .andExpect(jsonPath("$.data.items[0].participantCount").value(5))
             .andExpect(jsonPath("$.data.items[0].contributionAverage").value(0.84));
 
-        YearMonth previousMonth = YearMonth.now(testClock.withZone(ZoneId.of("Asia/Shanghai"))).minusMonths(1);
+        YearMonth previousMonth = YearMonth.now(testClock.withZone(ZoneId.of("Asia/Shanghai")));
         long secondDish = entityId + 1;
         db.update("""
             INSERT INTO campus_entities(id,type,name,campus,cafeteria,floor,image_url,location_description,
@@ -568,8 +601,8 @@ class InteractionHttpIntegrationTest {
                 'APPROVED',submitted_by,created_at,updated_at FROM campus_entities WHERE id=?
             """, secondDish, entityId);
         db.update("""
-            INSERT INTO campus_entity_ratings(entity_id,user_id,score,updated_at)
-            SELECT ?,user_id,4,updated_at FROM campus_entity_ratings WHERE entity_id=?
+            INSERT INTO campus_entity_ratings(entity_id,user_id,score,updated_at,month_start)
+            SELECT ?,user_id,4,updated_at,month_start FROM campus_entity_ratings WHERE entity_id=?
             """, secondDish, entityId);
         mvc.perform(get("/api/v1/rankings/campus").param("type", "DISH").param("direction", "BLACK"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.data.items[0].entity.id").value(secondDish));
@@ -581,7 +614,20 @@ class InteractionHttpIntegrationTest {
             .andExpect(jsonPath("$.data.items[0].contributionAverage").value(0.8));
         testClock.set(previousMonth.plusMonths(1).atDay(1).atStartOfDay(ZoneId.of("Asia/Shanghai")).toInstant());
         campus.captureMonth(previousMonth);
-        db.update("UPDATE campus_entity_ratings SET score=1 WHERE entity_id=?", entityId);
+        mvc.perform(get("/api/v1/rankings/campus").param("type", "DISH"))
+            .andExpect(jsonPath("$.data.total").value(0));
+        mvc.perform(get("/api/v1/campus-entities/" + entityId))
+            .andExpect(jsonPath("$.data.rating.count").value(0))
+            .andExpect(jsonPath("$.data.historicalRating.count").value(5));
+        for (long userId : new long[]{22, 33, 55, 66, 77}) {
+            ports.as(userId, Role.USER);
+            campus.rateEntity(entityId, 1);
+            campus.rateEntity(secondDish, 4);
+        }
+        mvc.perform(get("/api/v1/campus-entities/" + entityId).param("month", previousMonth.toString()))
+            .andExpect(jsonPath("$.data.rating.average").value(5.0))
+            .andExpect(jsonPath("$.data.historicalRating.average").value(3.0))
+            .andExpect(jsonPath("$.data.historicalRating.count").value(10));
         mvc.perform(get("/api/v1/rankings/campus").param("type", "DISH"))
             .andExpect(jsonPath("$.data.items[0].entity.id").value(secondDish))
             .andExpect(jsonPath("$.data.items[0].rankChange").value(1));

@@ -50,3 +50,7 @@ python3 src/backend/modules/posts/scripts/run_mysql_tests.py
 | W3-M04-05 | M04 汇总，M01 协调 | 运行部署环境混合负载并记录错误率、延迟和资源 | 榜单专项已执行 32 工作者、10,000 次混合请求。全组万人同时在途未复测，沿用 [M01 历史容量实测未通过](evidence/M01/spike-2026-11-25/README.md) |
 
 执行日期、复现环境与跨成员验收明细见 [M04 第三周证据](evidence/M04/week3/README.md) 和 [验收台账](evidence/M04/acceptance-ledger.md#第三周复验与交接)。
+
+## 第四周 M04 回归与共享环境验收
+
+[原验收台账第四周记录](evidence/M04/acceptance-ledger.md#第四周联调)包含跨模块测试、A–F 状态和待复验项。[运行摘要](evidence/M04/week4/results.log)收录隔离库及共享环境的脱敏结果。

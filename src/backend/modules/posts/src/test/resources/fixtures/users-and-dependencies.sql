@@ -1,6 +1,7 @@
 -- 仅测试夹具：M01/M03/M04 尚未交付，不代表其正式表或服务已经实现。
 CREATE TABLE users (
     id BIGINT NOT NULL PRIMARY KEY,
+    avatar_key VARCHAR(36),
     nickname VARCHAR(100) NOT NULL,
     role VARCHAR(16) NOT NULL,
     status VARCHAR(16) NOT NULL

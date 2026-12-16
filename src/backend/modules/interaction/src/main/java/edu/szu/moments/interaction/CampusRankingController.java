@@ -66,8 +66,9 @@ public class CampusRankingController {
     }
 
     @GetMapping("/campus-entities/{id}")
-    public ApiResponse<Entry> entity(@PathVariable long id) {
-        return ApiResponse.ok(service.getEntity(id));
+    public ApiResponse<Entry> entity(@PathVariable long id,
+            @RequestParam(required = false) YearMonth month) {
+        return ApiResponse.ok(service.getEntity(id, month));
     }
 
     @GetMapping("/admin/campus-entities")

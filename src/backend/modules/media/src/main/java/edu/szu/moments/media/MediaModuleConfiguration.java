@@ -37,18 +37,7 @@ public class MediaModuleConfiguration {
     @Bean
     @ConditionalOnMissingBean(SearchSensitiveWordPort.class)
     SearchSensitiveWordPort defaultSearchSensitiveWordPort() {
-        List<String> baselineBlocked = List.of("代写服务", "外挂推广", "刷单兼职");
-        return text -> {
-            if (text == null || text.isBlank()) {
-                return false;
-            }
-            for (String word : baselineBlocked) {
-                if (text.contains(word)) {
-                    return true;
-                }
-            }
-            return false;
-        };
+        return SearchSensitiveWordPort::baseline;
     }
 
     @Configuration(proxyBeanMethods = false)

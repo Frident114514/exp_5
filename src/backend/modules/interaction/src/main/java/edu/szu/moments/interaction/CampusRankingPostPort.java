@@ -12,5 +12,5 @@ public interface CampusRankingPostPort {
      * Distinct active author IDs per requested entity, based on currently public posts
      * with an association explicitly confirmed by the author. Omit entities with no matches.
      */
-    Map<Long, Set<Long>> publicAssociationAuthors(Set<Long> entityIds);
+    Map<Long, Set<Long>> publicAssociationAuthors(Set<Long> entityIds, java.time.Instant start, java.time.Instant end);
 }

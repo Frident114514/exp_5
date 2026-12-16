@@ -10,7 +10,7 @@ from pathlib import Path
 import secrets
 import struct
 import time
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 import zlib
 
 
@@ -25,13 +25,118 @@ def test_png():
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
+def upload_fixture(call, owner):
+    png = test_png()
+    boundary = "m04-" + secrets.token_hex(10)
+    part = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="fixture.png"\r\n'
+            'Content-Type: image/png\r\n\r\n').encode()
+    multipart = (f"multipart/form-data; boundary={boundary}", part + png + f"\r\n--{boundary}--\r\n".encode())
+    media_id = call("POST", "/media", owner, media=multipart)["mediaId"]
+    post_data = {"text": "M04 隔离环境生成的测试图片", "tags": ["联调"], "mediaIds": [media_id]}
+    post_id = call("POST", "/posts", owner, post_data)["id"]
+    image_path = f"/media/{media_id}/content"
+    assert call("GET", image_path) == png
+    return post_id, image_path
+
+
+def verify_week4(call, user, admin, owner, voters, approve):
+    """One isolated database per batch. Drop the disposable container to clean up."""
+    voters.extend(user() for _ in range(6))
+    post_id, image = upload_fixture(call, owner)
+    path = f"/posts/{post_id}"
+    words = "/admin/sensitive-words"
+    voter = voters[0]
+    call("GET", words, expected=401)
+    call("GET", words, voter, expected=403)
+    assert call("GET", words, admin)["total"] == 0
+    word = call("POST", words, admin, {"word": "M04测试词", "enabled": True}, expected=201)
+    resource = f"{words}/{word['id']}"
+    call("POST", words, admin, {"word": "ｍ04测试词"}, expected=409)
+    blocked = {"text": "m04测试词", "tags": [], "mediaIds": []}
+    call("POST", "/posts", owner, blocked, expected=400)
+    comment = {"content": "m04测试词"}
+    call("POST", path + "/comments", voter, comment, expected=400)
+    call("DELETE", resource, admin)
+    call("POST", path + "/comments", voter, comment)
+    call("POST", "/posts", owner, blocked)
+    call("PUT", path + "/like", voter)
+    for score in (1, 4, 4):
+        call("PUT", path + "/rating", voter, {"score": score})
+    detail = call("GET", path, voter)
+    feed = next(row for row in call("GET", "/posts", voter)["items"] if row["id"] == post_id)
+    for key, value in dict(liked=True, myRating=4, likeCount=1, commentCount=1,
+                           rating={"average": 4, "count": 1}).items():
+        assert detail[key] == feed[key] == value, key
+    print("列表与详情一致", post_id, "点赞1 评论1 评分4/1人")
+    call("DELETE", path + "/like", voter)
+
+    # One account performs the requested 3+3 votes and three post/search pairs.
+    for keyword in ("晨跑", "自习", "社团"):
+        created = call("POST", "/posts", voter, {"text": "M04隔离 " + keyword, "tags": [keyword], "mediaIds": []})
+        results = call("GET", "/search/natural?q=" + quote(keyword), voter)["items"]
+        assert results and keyword in json.dumps(results, ensure_ascii=False)
+        print("虚拟账号发帖", created["id"], "检索", keyword, "命中", len(results))
+
+    for kind in ("DISH", "TEACHER"):
+        ids = []
+        for n in range(12):
+            name = ("Z", "A", "A")[n] if n < 3 else str(n)
+            data = dict(type=kind, name="M04隔离" + name)
+            if kind == "DISH":
+                data.update(campus="测试校区", cafeteria="测试食堂", floor=str(n + 1),
+                            imageUrl="/api/v1" + image, locationDescription="虚拟位置")
+            else:
+                data.update(department=f"测试院系{n}")
+            if n >= 10:
+                pending = call("POST", "/campus-entities", owner, data)["id"]
+                if n == 11:
+                    call("POST", f"/admin/campus-entities/{pending}/review", admin,
+                         {"decision": "REJECT", "reason": "隔离验收"})
+                continue
+            entity = approve(data)
+            ids.append(entity)
+            target = f"/campus-entities/{entity}"
+            for actor in voters[1:5]:
+                call("PUT", target + "/rating", actor, {"score": 4})
+            entry = call("GET", target)
+            assert not entry["rankingEligible"] and entry["rankingHint"] == "评价人数不足，暂未入榜"
+            if n < 3:
+                call("PUT", target + "/rating", voter, {"score": 4})
+                assert call("GET", target)["rankingEligible"]
+        ranks = "/rankings/campus?type=" + kind
+        for direction in ("RED", "BLACK"):
+            rows = call("GET", ranks + "&direction=" + direction)["items"]
+            assert [r["entity"]["id"] for r in rows] == [ids[1], ids[2], ids[0]]
+        like = f"/campus-entities/{ids[0]}/like"
+        call("PUT", like, voter)
+        assert call("GET", ranks)["items"][0]["entity"]["id"] == ids[0]
+        call("DELETE", like, voter)
+        assert call("GET", ranks)["items"][0]["entity"]["id"] == ids[1]
+        print(kind, "12条，10公开/1待审/1驳回，五人达标", ids[:3], "四人未达标7条，同分同名及撤赞换位通过")
+
+    candidates = []
+    for n in range(35):
+        data = {"text": f"M04隔离候选{34-n:02d}", "tags": [], "mediaIds": []}
+        post = call("POST", "/posts", owner, data)["id"]
+        if n < 15:
+            candidates.append(post)
+            call("PUT", f"/posts/{post}/rating", voter, {"score": 1 if n == 0 else 5})
+    weekly = call("GET", "/rankings/posts/weekly")["items"]
+    assert len(weekly) == 10
+    assert [item["postId"] for item in weekly] == [post_id, *candidates[::-1][:9]]
+    print("12普通账号+1管理员，40动态，热帖前十", [item["postId"] for item in weekly])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base", help="Local disposable service, ending in /api/v1")
-    parser.add_argument("teachers", type=Path)
+    parser.add_argument("teachers", type=Path, nargs="?")
+    parser.add_argument("--week4", action="store_true", help="Run synthetic fixtures on a fresh disposable database")
     parser.add_argument("--requests", type=int, default=10_000)
     parser.add_argument("--concurrency", type=int, default=32)
     args = parser.parse_args()
+    if not args.week4 and not args.teachers:
+        parser.error("Supply teachers or --week4")
     url = urlsplit(args.base)
     if (url.scheme != "http" or url.hostname not in {"127.0.0.1", "::1"}
             or url.path != "/api/v1" or args.requests < 1 or args.concurrency < 1):
@@ -49,6 +154,9 @@ def main():
             conn.request(method, url.path + path, body, headers)
             response = conn.getresponse()
             raw = response.read()
+            if args.week4 and (path.startswith("/admin/sensitive-words") or response.status >= 400):
+                packet = json.loads(raw)
+                print(method, path, response.status, packet["code"], packet.get("message", ""))
             if response.status != expected:
                 raise RuntimeError(f"{method} {path} returned {response.status}, expected {expected}")
             if expected >= 400:
@@ -72,6 +180,8 @@ def main():
 
     admin = call("POST", "/auth/login", payload={"account": os.environ["MOMENTS_ADMIN_ACCOUNT"],
                  "password": os.environ["MOMENTS_ADMIN_PASSWORD"]})["accessToken"]
+    if args.week4 and call("GET", "/posts")["total"]:
+        parser.error("Week 4 requires an empty disposable environment")
     owner = user()
     voters = [user() for _ in range(5)]
 
@@ -87,20 +197,15 @@ def main():
         assert entry["rankingEligible"] is False
         return entity_id
 
+    if args.week4:
+        verify_week4(call, user, admin, owner, voters, approve)
+        return
+
     teacher_rows = json.loads(args.teachers.read_text())
     teacher_ids = [approve(teacher) for teacher in teacher_rows]
     print(f"学校公开教师条目 {len(teacher_ids)} 个，完成提审、待审核隐藏、批准公开与零评分检查", flush=True)
 
-    png = test_png()
-    boundary = "m04-" + secrets.token_hex(10)
-    part = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="fixture.png"\r\n'
-            'Content-Type: image/png\r\n\r\n').encode()
-    multipart = (f"multipart/form-data; boundary={boundary}", part + png + f"\r\n--{boundary}--\r\n".encode())
-    media_id = call("POST", "/media", owner, media=multipart)["mediaId"]
-    post_data = {"text": "M04 隔离环境生成的测试图片", "tags": ["联调"], "mediaIds": [media_id]}
-    post_id = call("POST", "/posts", owner, post_data)["id"]
-    image_path = f"/media/{media_id}/content"
-    assert call("GET", image_path) == png
+    post_id, image_path = upload_fixture(call, owner)
     dish = approve({"type": "DISH", "campus": "隔离测试校区", "cafeteria": "测试食堂", "floor": "1",
                     "name": "媒体联调验收样例", "imageUrl": "/api/v1" + image_path,
                     "locationDescription": "虚构测试位置"})

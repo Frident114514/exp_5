@@ -104,7 +104,7 @@ public class InteractionTestConfiguration {
         }
 
         @Override
-        public Map<Long, Set<Long>> publicAssociationAuthors(Set<Long> entityIds) {
+        public Map<Long, Set<Long>> publicAssociationAuthors(Set<Long> entityIds, java.time.Instant start, java.time.Instant end) {
             Map<Long, Set<Long>> result = new HashMap<>();
             entityIds.forEach(id -> {
                 Set<Long> authors = associationAuthors.get(id);

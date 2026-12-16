@@ -24,7 +24,12 @@ public final class CampusModels {
     public record EntityState(long id, Status status) {}
     public record Entry(long id, Type type, String name, String campus, String cafeteria, String floor,
                         String department, String imageUrl, String locationDescription,
-                        Status status, RatingSummary rating) {
+                        Status status, RatingSummary rating, RatingSummary historicalRating) {
+        @com.fasterxml.jackson.annotation.JsonProperty("rankingHint")
+        public String rankingHint() {
+            return rankingEligible() ? null : "评价人数不足，暂未入榜";
+        }
+
         @com.fasterxml.jackson.annotation.JsonProperty("rankingEligible")
         public boolean rankingEligible() {
             return status == Status.APPROVED && rating.count() >= CampusRankingService.MINIMUM_RATERS;

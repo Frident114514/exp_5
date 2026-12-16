@@ -53,12 +53,15 @@ class InteractionSchemaTest {
             Files.copy(Path.of("../posts/src/main/resources/db/migration-candidates/m02/posts.sql"), v2);
             Files.copy(Path.of("src/main/resources/db/migration-candidates/m04/interaction.sql"), v3);
             Files.copy(Path.of("src/main/resources/db/migration-candidates/m04/campus_rankings.sql"), v4);
+            Files.copy(Path.of("../../src/main/resources/db/migration/V12__monthly_votes_and_sensitive_words.sql"),
+                versions.resolve("V5__monthly_votes_and_sensitive_words.sql"));
             Flyway flyway = Flyway.configure().dataSource(url, user, password)
                 .locations("filesystem:" + versions).load();
             flyway.migrate();
-            assertThat(flyway.info().applied()).hasSize(4);
+            assertThat(flyway.info().applied()).hasSize(5);
         } finally {
             Files.deleteIfExists(v4);
+            Files.deleteIfExists(versions.resolve("V5__monthly_votes_and_sensitive_words.sql"));
             Files.deleteIfExists(v3);
             Files.deleteIfExists(v2);
             Files.deleteIfExists(v1);
@@ -86,7 +89,7 @@ class InteractionSchemaTest {
         db.update("DELETE FROM ratings");
         db.update("DELETE FROM posts");
         db.update("DELETE FROM users");
-        db.update("INSERT INTO users VALUES (11, '甲', 'USER', 'ACTIVE'), (22, '乙', 'USER', 'ACTIVE'), (33, '丙', 'USER', 'ACTIVE')");
+        db.update("INSERT INTO users(id,nickname,role,status) VALUES (11, '甲', 'USER', 'ACTIVE'), (22, '乙', 'USER', 'ACTIVE'), (33, '丙', 'USER', 'ACTIVE')");
         db.update("INSERT INTO posts(id, author_id, text, created_at, updated_at) VALUES (101, 11, '校园', ?, ?)", NOW, NOW);
     }
 

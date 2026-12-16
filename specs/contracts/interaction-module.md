@@ -68,3 +68,8 @@
 M05采用当前页弹出评论输入框和1—5整数滑动评分面板；输入/滑动过程不请求写接口，明确确认才提交。请求期间阻止重复点击，失败不自动重复发送并保留草稿/选择。已有评分修改不增加人数，成功后重新取得后端权威摘要；无人评分显示“暂无评分”。列表和详情使用相同字段，M02批量返回，M04维护计算口径。
 
 作者自身操作权限、1—500字符评论校验与既有接口方法保持。详细交互和验收见[小程序互动约定](miniapp-ui.md#动态列表与详情的互动交互2026-12-16确认)。本次只补充需求，不把未实现页面标记为完成。
+
+## 第四周接口增量（2026-12-16）
+
+- 列表和详情顶层增加 likeCount、commentCount、liked、myRating（未评分为 null）。保留 rating.average/count。评论按 createdAt、id 双降序。
+- 管理员在 /api/v1/admin/sensitive-words 上 GET 分页、POST {word,enabled} 返回 201，PATCH /{id} 更新两字段，PATCH /{id}/status 仅传 enabled，DELETE /{id} 返回 200。响应词条含 id、word、enabled、createdAt、updatedAt。词条去首尾空白后 1–100 码点，NFKC 和 Locale.ROOT 小写后判重及子串匹配。重复 409，禁止普通账号管理 403。发布、编辑、评论命中启用词返回 400 VALIDATION_ERROR，拒绝写入。

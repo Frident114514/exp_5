@@ -44,10 +44,13 @@ public class CampusPostIntegration implements CampusRankingPostPort, CampusEntit
     }
 
     @Override
-    public Map<Long, Set<Long>> publicAssociationAuthors(Set<Long> entityIds) {
+    public Map<Long, Set<Long>> publicAssociationAuthors(Set<Long> entityIds, java.time.Instant start, java.time.Instant end) {
         if (entityIds.isEmpty()) return Map.of();
+        var params = new HashMap<>(queryParameters(entityIds));
+        params.put("start", Timestamp.from(start));
+        params.put("end", Timestamp.from(end));
         return jdbc.query("SELECT DISTINCT link.entity_id,p.author_id FROM campus_post_associations link"
-            + PUBLIC_POSTS + " AND link.entity_id IN (:ids)", queryParameters(entityIds), rs -> {
+            + PUBLIC_POSTS + " AND link.entity_id IN (:ids) AND p.created_at>=:start AND p.created_at<:end", params, rs -> {
                 Map<Long, Set<Long>> authors = new HashMap<>();
                 while (rs.next()) {
                     authors.computeIfAbsent(rs.getLong(1), ignored -> new HashSet<>()).add(rs.getLong(2));
