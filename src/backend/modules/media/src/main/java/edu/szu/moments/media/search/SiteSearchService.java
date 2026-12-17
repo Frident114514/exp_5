@@ -161,6 +161,7 @@ public class SiteSearchService {
         return hotSearchStore.topHotSearches();
     }
 
+    @Transactional
     public EntitySuggestionResponse suggestEntities(EntitySuggestionRequest request) {
         Actor actor = requireRole(Role.USER);
         identity.lockActiveActor(actor);
@@ -217,6 +218,7 @@ public class SiteSearchService {
     /**
      * 动态文案润色与标签建议（只读不自动写库，由前端用户确认后主动采用）。
      */
+    @Transactional
     public PostSuggestionResponse suggestPostDraft(PostSuggestionRequest request) {
         Actor actor = requireRole(Role.USER);
         identity.lockActiveActor(actor);
