@@ -26,6 +26,16 @@
 | `GET /appointments?page=1&pageSize=5` | total=0，首屏无真实预约数据可验证 `slotPolicyNotice` |
 | `GET /posts` 字段 | 暂未包含 `statusText`（M07 第4周未合入 main，需其合并并重启主机后复验） |
 
+## 本地隔离后端端到端验证（2026-12-17 16:47–16:54）
+
+在本地独立 MySQL 8.4（数据库 `moments_m05_verify`，端口 3306）和本地后端（`main` `5f38470` + 下方修复，端口 18080，关闭 LLM）上，用两个临时普通账号按前端实际请求形状走了一遍，共 25 项检查全部通过（`PASS`）。未使用共享库，也未写共享数据。
+
+覆盖：注册/登录、`GET /users/me`、普通动态发布与详情、跨用户点赞/评分/评论及摘要、昵称修改、头像上传、媒体上传、动态媒体 `previewUrl`、作者公开动态、求助发布与标记已解决、缺人发布 + `POST /appointments`（`slotPolicyNotice`/`pendingHoldsSlot`/`itemInventory`/`conditionVersion`）、报名提交 `applicantNote`、提交条件快照 `submittedConditions`、作者审核通过、物品库存调整、失物发布 + 预约、`POST /search/post-suggestions`、自然语言搜索、热搜自然周窗口。另验证了作者公开资料、推荐设置和好友推荐接口。
+
+**发现并修复一个后端缺陷**：`POST /search/post-suggestions` 和 `POST /search/entity-suggestions` 在 `main` 上返回 500。原因是 `SiteSearchService.suggestPostDraft`/`suggestEntities` 调用了要求已有事务的 `PostIdentityAdapter.lockActiveActor`（`@Transactional(propagation = MANDATORY)`），但方法自身没有 `@Transactional`。已给两个方法补上 `@Transactional`，本地复测返回 `OK`（降级 `FALLBACK_KEYWORD`，`autoApplied=false`）。该修复目前只在本地分支，共享主机需要更新后才能生效。
+
+说明：作者本人给本人动态点赞/评分/评论返回 403 是后端既有规则，验证脚本改为由第二个账号完成互动。
+
 ## 未执行（需本人账号与页面操作）
 
 以下项目没有用测试账号冒充本人、也没有向共享库灌入测试数据，**未执行，不记为通过**：
