@@ -47,8 +47,9 @@ public class AppointmentController {
 
     @PostMapping("/{id}/registrations")
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<RegistrationView> register(@PathVariable long id) {
-        return ApiResponse.ok(service.register(id));
+    public ApiResponse<RegistrationView> register(@PathVariable long id,
+                                                  @RequestBody(required = false) RegistrationRequest request) {
+        return ApiResponse.ok(service.register(id, request));
     }
 
     @GetMapping("/{id}/registrations/me")
@@ -89,17 +90,33 @@ public class AppointmentController {
         return ApiResponse.ok(service.listAttendance(id, page, pageSize));
     }
 
-    @PostMapping("/{id}/inventory-adjustments")
+    /** 名额容量调整；保留旧 inventory-adjustments 路径兼容已有页面。 */
+    @PostMapping({"/{id}/inventory-adjustments", "/{id}/slot-adjustments"})
     public ApiResponse<AppointmentView> adjustInventory(@PathVariable long id,
                                                          @RequestBody InventoryAdjustmentRequest request) {
         return ApiResponse.ok(service.adjustInventory(id, request));
     }
 
-    @GetMapping("/{id}/inventory-adjustments")
+    @GetMapping({"/{id}/inventory-adjustments", "/{id}/slot-adjustments"})
     public ApiResponse<PageData<InventoryAdjustmentView>> inventoryLogs(
             @PathVariable long id,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int pageSize) {
         return ApiResponse.ok(service.listInventoryLogs(id, page, pageSize));
+    }
+
+    /** 物品剩余库存，不由报名名额推导，不提供预定/订单/支付。 */
+    @PostMapping("/{id}/item-inventory-adjustments")
+    public ApiResponse<ItemInventoryView> adjustItemInventory(@PathVariable long id,
+                                                              @RequestBody InventoryAdjustmentRequest request) {
+        return ApiResponse.ok(service.adjustItemInventory(id, request));
+    }
+
+    @GetMapping("/{id}/item-inventory-adjustments")
+    public ApiResponse<PageData<ItemInventoryAdjustmentView>> itemInventoryLogs(
+            @PathVariable long id,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        return ApiResponse.ok(service.listItemInventoryAdjustments(id, page, pageSize));
     }
 }
