@@ -320,6 +320,29 @@ describe('后台页面与路由集成', () => {
     expect(wrapper!.text()).toContain('1 个已是停用状态')
   })
 
+  it('校园榜单切换条目类型和榜色，月榜空结果时仍显示周榜', async () => {
+    await openApp('/rankings')
+    expect(appRouter.currentRoute.value.path).toBe('/login')
+    expect(appRouter.currentRoute.value.query.returnTo).toBe('/rankings')
+    await wrapper!.find('input[name="account"]').setValue('demo_admin')
+    await wrapper!.find('input[name="password"]').setValue('demo1234')
+    await wrapper!.find('form').trigger('submit')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('麻辣香锅'), { timeout: 2500 })
+    await wrapper!
+      .findAll('.el-radio-button')
+      .find((button) => button.text() === '黑榜')!
+      .trigger('click')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('麻辣香锅'), { timeout: 2000 })
+    await wrapper!
+      .findAll('.el-radio-button')
+      .find((button) => button.text() === '老师')!
+      .trigger('click')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('本月暂无符合条件的条目'), {
+      timeout: 2000,
+    })
+    expect(wrapper!.findAll('.weekly-board .el-table__body tbody tr')).toHaveLength(3)
+  })
+
   it('动态列表可按业务类型筛选，并显示预约时间、名额和剩余库存', async () => {
     await openApp()
     await loginAdmin()

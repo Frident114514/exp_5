@@ -254,7 +254,7 @@ async function writeBatch(
       title="敏感词列表"
       subtitle="查看词条、启用状态与更新时间"
       :loading="isLoading"
-      :error="error"
+      :error="errorStatus === 404 ? '词库暂时不可用，请稍后重试或联系管理员。' : error"
       :error-status="errorStatus"
       :has-result="result !== null"
       :row-count="result?.items.length || 0"
@@ -441,7 +441,7 @@ async function writeBatch(
   margin: 4px 0 0;
 }
 .word-text {
-  color: #3b5344;
+  color: var(--el-text-color-primary);
   font-size: 12px;
   font-weight: 500;
 }

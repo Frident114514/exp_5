@@ -41,6 +41,19 @@ const posts: PostRow[] = Array.from({ length: 24 }, (_, index): PostRow => ({
   updatedAt: `2026-11-${String(20 + (index % 6)).padStart(2, '0')}T04:30:00Z`,
   rating: { average: index % 4 === 0 ? null : 4.5, count: index % 4 === 0 ? 0 : 2 },
   aidStatus: index % 6 === 1 ? (index % 12 === 1 ? 'RESOLVED' : 'UNRESOLVED') : null,
+  visibilityStatus: 'PUBLIC',
+  businessStatus:
+    index % 6 === 3
+      ? index % 12 === 3
+        ? 'FULL'
+        : 'OPEN'
+      : index % 6 === 5
+        ? 'OPEN'
+        : index % 6 === 1
+          ? index % 12 === 1
+            ? 'RESOLVED'
+            : 'UNRESOLVED'
+          : null,
   appointment:
     index % 6 === 3 || index % 6 === 5
       ? {
@@ -274,6 +287,50 @@ export const demoFetch: typeof globalThis.fetch = async (input, init) => {
   if (!isAdmin) return reply(null, 403, 'FORBIDDEN', '当前账号无后台访问权限')
 
   if (method === 'GET' && url.pathname.endsWith('/admin/statistics')) return statisticsDemo(url)
+  const booking = /^\/api\/v1\/(mutual-aid\/posts|appointments)\/(\d+)$/.exec(url.pathname)
+  if (method === 'GET' && booking) {
+    const isLink = booking[1] === 'mutual-aid/posts'
+    const post = posts.find((item) => item.id === Number(booking[2]) - (isLink ? 0 : 1000))
+    if (!post?.appointment) return reply(null, 404, 'NOT_FOUND', '预约不存在')
+    const id = post.id + 1000
+    if (isLink) return reply({ postId: post.id, appointmentId: id })
+    return reply({
+      id,
+      postId: post.id,
+      pendingCount: 1,
+      approvedCount: post.appointment.capacity - post.appointment.remainingCount,
+      remainingCount: post.appointment.remainingCount,
+      conditionVersion: 1,
+      itemInventory: 0,
+      slotPolicyNotice: '审核通过后才占名额',
+    })
+  }
+  if (method === 'GET' && url.pathname.endsWith('/rankings/campus')) {
+    // 演示榜单固定使用一个已通过的样例。真实模式直接显示服务端的排名。
+    const entity = campusEntities.find((item) => item.id === 12)
+    const rows =
+      entity && url.searchParams.get('type') === entity.type
+        ? [{ rank: 1, entity, contributionAverage: 0.72, ratingAverage: 4.5, ratingCount: 12 }]
+        : []
+    const page = Number(url.searchParams.get('page') || 1)
+    const pageSize = Number(url.searchParams.get('pageSize') || 10)
+    return reply({
+      items: rows.slice((page - 1) * pageSize, page * pageSize),
+      total: rows.length,
+      page,
+      pageSize,
+    })
+  }
+  if (method === 'GET' && url.pathname.endsWith('/rankings/posts/weekly')) {
+    const { monday, nextMonday } = demoWeek()
+    return reply({
+      weekStart: monday,
+      weekEnd: nextMonday,
+      items: posts
+        .slice(0, 3)
+        .map((post, index) => ({ rank: index + 1, postId: post.id, score: 8 - index })),
+    })
+  }
   if (method === 'GET' && url.pathname.endsWith('/search/hot')) return hotSearchDemo()
   if (/\/admin\/search\/hot\/(?:block|blocked)$/.test(url.pathname)) {
     return hotSearchAdminDemo(url, method, init?.body)
@@ -323,7 +380,18 @@ export const demoFetch: typeof globalThis.fetch = async (input, init) => {
     return reply(null, 404, 'NOT_FOUND', '接口不存在')
   }
   return reply({
-    items: rows.slice((page - 1) * pageSize, page * pageSize),
+    items: rows.slice((page - 1) * pageSize, page * pageSize).map((row) => {
+      if (!('appointment' in row)) return row
+      const { appointment, ...post } = row
+      return {
+        ...post,
+        publishAt: null,
+        deadline: null,
+        capacity: null,
+        remainingCount: null,
+        ...appointment,
+      }
+    }),
     page,
     pageSize,
     total: rows.length,
@@ -383,6 +451,8 @@ function campusEntitiesDemo(url: URL, method: string, rawBody?: BodyInit | null)
           locationDescription: item.locationDescription,
           status: item.status,
           rating: item.rating,
+          historicalRating: item.rating,
+          rankingEligible: item.status === 'APPROVED' && item.rating.count >= 5,
         },
         submittedBy: item.submittedBy,
         createdAt: item.createdAt,
@@ -513,13 +583,23 @@ function sensitiveWordsDemo(url: URL, method: string, rawBody?: BodyInit | null)
   return reply(null, 404, 'NOT_FOUND', '接口不存在')
 }
 
+/** 行为：生成样例榜单周期。实现：以北京自然日推算周一、周日和下周一。 */
+function demoWeek() {
+  const date = new Date(beijingDay() + 'T00:00:00Z')
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7))
+  const monday = date.toISOString().slice(0, 10)
+  date.setUTCDate(date.getUTCDate() + 6)
+  const sunday = date.toISOString().slice(0, 10)
+  date.setUTCDate(date.getUTCDate() + 1)
+  return { monday, sunday, nextMonday: date.toISOString().slice(0, 10) }
+}
+
 /*
-行为：为热搜管理页生成样例热搜榜。
-实现：排除已屏蔽的样例词条，按次数排名并补齐最近 7 天的统计范围。
+行为：为热搜管理页生成本自然周的样例热搜榜。
+实现：排除已屏蔽的样例词条，按次数排名，并返回北京时间周一至周日的范围。
 */
 function hotSearchDemo(): Response {
-  const to = beijingDay()
-  const start = calendarDay(to)
+  const { monday, sunday } = demoWeek()
   const blocked = new Set(blockedHotTerms.map((item) => item.normalizedTerm))
   const searchedAt = new Date(Date.now() - 37 * 60 * 1000).toISOString()
   const items = hotTermCounts
@@ -528,9 +608,8 @@ function hotSearchDemo(): Response {
     .map((item, index) => ({ rank: index + 1, ...item, lastSearchedAt: searchedAt }))
   return reply({
     windowDays: 7,
-    windowStartDate:
-      start === null ? to : new Date((start - 6) * 86_400_000).toISOString().slice(0, 10),
-    windowEndDate: to,
+    windowStartDate: monday,
+    windowEndDate: sunday,
     generatedAt: new Date().toISOString(),
     items,
   })

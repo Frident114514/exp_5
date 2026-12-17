@@ -7,14 +7,14 @@ import { api, auth, isDemo, operationLog } from '../../../app/services'
 import ListActionDialog from '../../../common/components/ListActionDialog.vue'
 import ListPanel from '../../../common/components/ListPanel.vue'
 import { getErrorMessage } from '../../../common/data/http'
-import type { AidStatus, PostKind, PostQuery, PostRow } from '../../../common/data/models'
+import type { PostKind, PostQuery, PostRow } from '../../../common/data/models'
 import { buildPostQuery, formatTime } from '../../../common/logic/query'
 import type { PostFilters } from '../../../common/logic/query'
 import { useListAction } from '../../../common/logic/useListAction'
 import { usePagedQuery } from '../../../common/logic/usePagedQuery'
 import PostPreviewDialog from '../components/PostPreviewDialog.vue'
 import {
-  AID_STATUS_LABELS,
+  businessStatusLabel,
   AID_STATUS_OPTIONS,
   CONTENT_TYPE_LABELS,
   POST_KIND_TAG_TYPES,
@@ -208,7 +208,7 @@ function requestDelete(row: PostRow): void {
   </section>
   <ListPanel
     title="动态列表"
-    subtitle="已发布且当前可见的动态；求助状态只适用于求助类型"
+    subtitle="仅列出已公开的动态。预约未到公开时间、已隐藏、已删除或作者已禁用的动态均不显示。"
     :loading="isLoading"
     :error="error"
     :error-status="errorStatus"
@@ -249,7 +249,7 @@ function requestDelete(row: PostRow): void {
                 ></span
               >
               <p v-if="row.appointment" class="appointment-line">
-                {{ appointmentSummary(row.appointment) }}
+                {{ appointmentSummary(row.appointment, row.kind) }}
               </p>
             </div>
           </div></template
@@ -261,16 +261,9 @@ function requestDelete(row: PostRow): void {
             <el-tag :type="POST_KIND_TAG_TYPES[row.kind as PostKind]" effect="plain" size="small">{{
               POST_KIND_LABELS[row.kind as PostKind]
             }}</el-tag>
-            <el-tag v-if="row.aidStatus" type="warning" effect="plain" size="small">{{
-              AID_STATUS_LABELS[row.aidStatus as AidStatus]
-            }}</el-tag>
-            <el-tag
-              v-if="row.appointment?.remainingCount === 0"
-              type="danger"
-              effect="plain"
-              size="small"
-              >已满</el-tag
-            >
+            <el-tag v-if="businessStatusLabel(row)" type="info" effect="plain" size="small">
+              {{ businessStatusLabel(row) }}
+            </el-tag>
           </div>
         </template>
       </el-table-column>

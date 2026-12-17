@@ -2,6 +2,10 @@ import { beijingDay, calendarDay } from './calendar'
 import { ApiError, isRecord } from './http'
 import type { HttpClient } from './http'
 import type {
+  AppointmentDetails,
+  CampusRankQuery,
+  CampusRankRow,
+  WeeklyRanking,
   CampusEntityDecision,
   CampusEntityQuery,
   CampusEntityRow,
@@ -29,7 +33,7 @@ import type {
 实现：统一抛出响应格式错误，避免把缺失字段当作空数据或查询成功。
 */
 function invalidResponse(): never {
-  throw new ApiError('响应字段与接口约定不一致，请联系接口负责人', 200, 'INVALID_RESPONSE')
+  throw new ApiError('暂时无法读取返回的数据，请刷新重试', 200, 'INVALID_RESPONSE')
 }
 
 /*
@@ -88,6 +92,19 @@ function readUserRow(input: unknown): UserRow {
   return { ...user, status: user.status, createdAt: user.createdAt }
 }
 
+/** 行为：校验评分摘要。实现：接受空均分，计数须为非负整数。 */
+function isRating(value: unknown): value is PostRow['rating'] {
+  return (
+    isRecord(value) &&
+    isInteger(value.count, 0) &&
+    (value.average === null ||
+      (typeof value.average === 'number' &&
+        Number.isFinite(value.average) &&
+        value.average >= 1 &&
+        value.average <= 5))
+  )
+}
+
 /*
 行为：解析已有 M02 动态视图。
 实现：检查作者、媒体、标签、时间和评分形状，保留接口原始业务字段。
@@ -107,19 +124,18 @@ function readPostRow(input: unknown): PostRow {
     !input.tags.every((tag) => typeof tag === 'string') ||
     !isTimestamp(input.createdAt) ||
     !isTimestamp(input.updatedAt) ||
-    !isRecord(input.rating) ||
-    !isInteger(input.rating.count, 0) ||
-    !isRecord(input) ||
+    !isRating(input.rating) ||
+    (input.visibilityStatus != null &&
+      !['PUBLIC', 'SCHEDULED', 'HIDDEN'].includes(String(input.visibilityStatus))) ||
+    (input.businessStatus != null &&
+      !['OPEN', 'FULL', 'DEADLINE_PASSED', 'CLOSED', 'RESOLVED', 'UNRESOLVED'].includes(
+        String(input.businessStatus),
+      )) ||
     (kind !== 'NORMAL' && kind !== 'HELP' && kind !== 'HELP_WANTED' && kind !== 'LOST_FOUND') ||
     (aidStatus !== null &&
       aidStatus !== undefined &&
       aidStatus !== 'UNRESOLVED' &&
-      aidStatus !== 'RESOLVED') ||
-    (input.rating.average !== null &&
-      (typeof input.rating.average !== 'number' ||
-        !Number.isFinite(input.rating.average) ||
-        input.rating.average < 1 ||
-        input.rating.average > 5))
+      aidStatus !== 'RESOLVED')
   ) {
     return invalidResponse()
   }
@@ -145,7 +161,15 @@ function readPostRow(input: unknown): PostRow {
     rating: { average: input.rating.average, count: input.rating.count },
     kind,
     aidStatus: aidStatus ?? null,
-    appointment: readAppointment(input.appointment),
+    visibilityStatus: (input.visibilityStatus as PostRow['visibilityStatus']) ?? undefined,
+    businessStatus: input.businessStatus as PostRow['businessStatus'],
+    appointment: readAppointment(
+      [input.publishAt, input.deadline, input.capacity, input.remainingCount].some(
+        (value) => value != null,
+      )
+        ? input
+        : input.appointment,
+    ),
   }
 }
 
@@ -188,13 +212,7 @@ function readCampusEntityRow(input: unknown): CampusEntityRow {
     typeof input.entity.name !== 'string' ||
     !input.entity.name.trim() ||
     !['PENDING', 'APPROVED', 'REJECTED'].includes(String(input.entity.status)) ||
-    !isRecord(input.entity.rating) ||
-    !isInteger(input.entity.rating.count, 0) ||
-    (input.entity.rating.average !== null &&
-      (typeof input.entity.rating.average !== 'number' ||
-        !Number.isFinite(input.entity.rating.average) ||
-        input.entity.rating.average < 1 ||
-        input.entity.rating.average > 5)) ||
+    !isRating(input.entity.rating) ||
     !isInteger(input.submittedBy) ||
     !isTimestamp(input.createdAt) ||
     !isTimestamp(input.updatedAt) ||
@@ -207,6 +225,10 @@ function readCampusEntityRow(input: unknown): CampusEntityRow {
   ) {
     return invalidResponse()
   }
+  const history = input.entity.historicalRating
+  if (history != null && !isRating(history)) return invalidResponse()
+  if (input.entity.rankingEligible != null && typeof input.entity.rankingEligible !== 'boolean')
+    return invalidResponse()
   const text = [
     input.entity.campus,
     input.entity.cafeteria,
@@ -229,6 +251,9 @@ function readCampusEntityRow(input: unknown): CampusEntityRow {
     locationDescription: text[5] ?? null,
     status: input.entity.status as CampusEntityStatus,
     rating: { average: input.entity.rating.average, count: input.entity.rating.count },
+    rankingEligible:
+      typeof input.entity.rankingEligible === 'boolean' ? input.entity.rankingEligible : undefined,
+    historicalRating: history ?? undefined,
     submittedBy: input.submittedBy,
     createdAt: input.createdAt,
     updatedAt: input.updatedAt,
@@ -683,7 +708,103 @@ export function createAdminApi(http: HttpClient) {
     return { normalizedTerm: input.normalizedTerm, blocked, reason: input.reason }
   }
 
+  /** 行为：读取打开的动态对应的报名概况。实现：先取得预约 ID，再核对详情所属动态。 */
+  async function getAppointmentDetails(
+    postId: number,
+    signal?: AbortSignal,
+  ): Promise<AppointmentDetails> {
+    const link = await http.request(`/mutual-aid/posts/${postId}`, { signal })
+    if (!isRecord(link) || link.postId !== postId || !isInteger(link.appointmentId))
+      return invalidResponse()
+    const data = await http.request(`/appointments/${link.appointmentId}`, { signal })
+    if (
+      !isRecord(data) ||
+      data.id !== link.appointmentId ||
+      data.postId !== postId ||
+      !isInteger(data.pendingCount, 0) ||
+      !isInteger(data.approvedCount, 0) ||
+      !isInteger(data.remainingCount, 0) ||
+      !isInteger(data.itemInventory, 0) ||
+      !isInteger(data.conditionVersion) ||
+      typeof data.slotPolicyNotice !== 'string'
+    )
+      return invalidResponse()
+    return {
+      pendingCount: data.pendingCount,
+      approvedCount: data.approvedCount,
+      remainingCount: data.remainingCount,
+      itemInventory: data.itemInventory,
+      conditionVersion: data.conditionVersion,
+      slotPolicyNotice: data.slotPolicyNotice,
+    }
+  }
+
+  /** 行为：查询当前月榜。实现：沿用后端排序、五人门槛和分页信息。 */
+  async function listCampusRanks(
+    query: CampusRankQuery,
+    signal?: AbortSignal,
+  ): Promise<PageResult<CampusRankRow>> {
+    const data = await http.request('/rankings/campus', { query: { ...query }, signal })
+    return readPage(data, query, (row) => {
+      if (
+        !isRecord(row) ||
+        !isInteger(row.rank) ||
+        !isRecord(row.entity) ||
+        !isInteger(row.entity.id) ||
+        row.entity.type !== query.type ||
+        typeof row.entity.name !== 'string' ||
+        !row.entity.name.trim() ||
+        !isInteger(row.ratingCount, 5) ||
+        typeof row.ratingAverage !== 'number' ||
+        !Number.isFinite(row.ratingAverage) ||
+        row.ratingAverage < 1 ||
+        row.ratingAverage > 5 ||
+        typeof row.contributionAverage !== 'number' ||
+        !Number.isFinite(row.contributionAverage)
+      )
+        return invalidResponse()
+      return {
+        rank: row.rank,
+        entityId: row.entity.id,
+        name: row.entity.name,
+        contributionAverage: row.contributionAverage,
+        ratingAverage: row.ratingAverage,
+        ratingCount: row.ratingCount,
+      }
+    })
+  }
+
+  /** 行为：读取本周热帖。实现：验证七天区间并保留服务端返回的名次及分数。 */
+  async function getWeeklyRanking(signal?: AbortSignal): Promise<WeeklyRanking> {
+    const data = await http.request('/rankings/posts/weekly', { signal })
+    if (
+      !isRecord(data) ||
+      typeof data.weekStart !== 'string' ||
+      typeof data.weekEnd !== 'string' ||
+      !Array.isArray(data.items) ||
+      data.items.length > 10
+    )
+      return invalidResponse()
+    const start = calendarDay(data.weekStart)
+    if (start === null || calendarDay(data.weekEnd) !== start + 7) return invalidResponse()
+    const items = data.items.map((row: unknown) => {
+      if (
+        !isRecord(row) ||
+        !isInteger(row.rank) ||
+        !isInteger(row.postId) ||
+        typeof row.score !== 'number' ||
+        !Number.isSafeInteger(row.score)
+      )
+        return invalidResponse()
+      return { rank: row.rank, postId: row.postId, score: row.score }
+    })
+    return { weekStart: data.weekStart, weekEnd: data.weekEnd, items }
+  }
+
   return {
+    getAppointmentDetails,
+    listCampusRanks,
+    getWeeklyRanking,
     login,
     getMe,
     listUsers,

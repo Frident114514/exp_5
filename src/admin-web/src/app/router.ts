@@ -11,7 +11,7 @@ import { auth } from './services'
 */
 export function getReturnPath(input: unknown): string {
   if (typeof input !== 'string') return '/overview'
-  return /^\/(overview|users|posts|campus-entities|statistics|sensitive-words|hot-searches)(?:\?[^#]*)?$/.test(
+  return /^\/(overview|users|posts|campus-entities|statistics|rankings|sensitive-words|hot-searches)(?:\?[^#]*)?$/.test(
     input,
   )
     ? input
@@ -49,6 +49,12 @@ export const router = createRouter({
           name: 'posts',
           component: () => import('../modules/posts/pages/PostsPage.vue'),
           meta: { title: '动态管理' },
+        },
+        {
+          path: 'rankings',
+          name: 'rankings',
+          component: () => import('../modules/rankings/pages/RankingsPage.vue'),
+          meta: { title: '校园榜单' },
         },
         {
           path: 'statistics',

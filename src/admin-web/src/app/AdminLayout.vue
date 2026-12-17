@@ -8,6 +8,7 @@ import {
   SwitchButton,
   Stamp,
   TrendCharts,
+  Trophy,
   User,
   Warning,
 } from '@element-plus/icons-vue'
@@ -70,6 +71,9 @@ async function logout(): Promise<void> {
         </RouterLink>
         <RouterLink to="/sensitive-words" :class="{ active: route.path === '/sensitive-words' }">
           <el-icon><Warning /></el-icon><span>敏感词管理</span>
+        </RouterLink>
+        <RouterLink to="/rankings" :class="{ active: route.path === '/rankings' }">
+          <el-icon><Trophy /></el-icon><span>校园榜单</span>
         </RouterLink>
         <RouterLink to="/statistics" :class="{ active: route.path === '/statistics' }">
           <el-icon><DataAnalysis /></el-icon><span>统计概览</span>

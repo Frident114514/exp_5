@@ -374,11 +374,27 @@ function submit(): void {
         <img v-else class="entity-image" :src="detail.imageUrl || undefined" alt="条目图片" />
       </ElDescriptionsItem>
       <ElDescriptionsItem label="状态">{{ statusLabels[detail.status] }}</ElDescriptionsItem>
-      <ElDescriptionsItem label="评分">
+      <ElDescriptionsItem label="本月评分">
         {{ detail.rating.average === null ? '暂无评分' : `${detail.rating.average} 分` }}（{{
           detail.rating.count
         }}
         人）
+      </ElDescriptionsItem>
+      <ElDescriptionsItem v-if="detail.status === 'APPROVED'" label="本月入榜资格">
+        {{
+          detail.rankingEligible === undefined
+            ? '暂无入榜信息'
+            : detail.rankingEligible
+              ? '已达到入榜人数'
+              : '评价人数不足，暂未入榜'
+        }}
+      </ElDescriptionsItem>
+      <ElDescriptionsItem v-if="detail.historicalRating" label="历月评分">
+        {{
+          detail.historicalRating.average === null
+            ? '暂无评分'
+            : detail.historicalRating.average + ' 分'
+        }}（{{ detail.historicalRating.count }} 票）
       </ElDescriptionsItem>
       <ElDescriptionsItem label="提交人">用户 #{{ detail.submittedBy }}</ElDescriptionsItem>
       <ElDescriptionsItem label="提交时间"
@@ -412,7 +428,7 @@ function submit(): void {
   -webkit-line-clamp: 1;
 }
 .entity-reason {
-  color: #a89676;
+  color: var(--el-color-warning);
 }
 .entity-dialog-error {
   margin-top: 14px;

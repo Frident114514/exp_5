@@ -136,11 +136,8 @@ async function writeTerm(
       <header class="hot-heading">
         <div>
           <h2>当前热搜</h2>
-          <p v-if="hot">
-            统计范围 {{ hot.windowStartDate }} 至 {{ hot.windowEndDate }}（最近
-            {{ hot.windowDays }} 天，北京时间）
-          </p>
-          <p v-else>按用户近 7 天的搜索次数排名</p>
+          <p v-if="hot">{{ hot.windowStartDate }} 至 {{ hot.windowEndDate }}（北京时间）</p>
+          <p v-else>北京时间自然周，每个账号对同一词每周计一次热度</p>
         </div>
         <span v-if="hot" class="record-count">{{ hot.items.length }} 个词条</span>
       </header>
@@ -274,7 +271,7 @@ async function writeTerm(
 }
 .hot-heading p {
   margin-top: 6px;
-  color: #87958a;
+  color: var(--el-text-color-secondary);
   font-size: 12px;
 }
 .hot-body {
@@ -293,18 +290,18 @@ async function writeTerm(
   align-items: center;
   gap: 12px;
   padding: 12px 10px;
-  border-top: 1px solid #eef1eb;
+  border-top: 1px solid var(--el-border-color-lighter);
 }
 .hot-rank {
   flex-shrink: 0;
   width: 24px;
-  color: #98a491;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
   font-weight: 600;
   text-align: center;
 }
 .hot-rank.top {
-  color: #b4532a;
+  color: var(--el-color-warning);
 }
 .hot-term {
   flex: 1;
@@ -315,19 +312,19 @@ async function writeTerm(
   display: block;
 }
 .hot-term strong {
-  color: #34503f;
+  color: var(--el-text-color-primary);
   font-size: 13px;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 .hot-term small {
   margin-top: 3px;
-  color: #98a491;
+  color: var(--el-text-color-secondary);
   font-size: 11px;
 }
 .hot-count {
   flex-shrink: 0;
-  color: #738772;
+  color: var(--el-text-color-secondary);
   font-size: 12px;
 }
 .hot-list .el-button,
