@@ -96,9 +96,15 @@ export function setAppointmentStatus(
   return patch<AppointmentView>(APPOINTMENT_ENDPOINTS.status(requireAppointmentId(appointmentId)), { status })
 }
 
-/** 提交报名，状态为 PENDING；同一预约重复报名由服务端唯一键拦截。 */
-export function registerAppointment(appointmentId: number): Promise<RegistrationView> {
-  return post<RegistrationView>(APPOINTMENT_ENDPOINTS.registrations(requireAppointmentId(appointmentId)))
+/**
+ * 提交报名，状态为 PENDING；同一预约重复报名由服务端唯一键拦截。
+ * `applicantNote` 为年级、专业、技能等申请资料，仅作作者人工审核依据（最多 1000 字）。
+ */
+export function registerAppointment(appointmentId: number, applicantNote?: string): Promise<RegistrationView> {
+  const note = (applicantNote ?? '').trim()
+  return post<RegistrationView>(APPOINTMENT_ENDPOINTS.registrations(requireAppointmentId(appointmentId)), {
+    ...(note ? { applicantNote: note } : {}),
+  })
 }
 
 /** 本人报名；未报名时服务端返回 404，页面用 isNotFound 判定为 null。 */
@@ -148,4 +154,21 @@ export function adjustAppointmentInventory(
     delta,
     reason,
   })
+}
+
+/** 第4周：物品库存调整（与报名名额分开管理）。 */
+export function adjustItemInventory(
+  appointmentId: number,
+  delta: number,
+  reason: string,
+): Promise<{ appointmentId: number; quantity: number; updatedAt: string }> {
+  return post<{ appointmentId: number; quantity: number; updatedAt: string }>(
+    `/appointments/${requireAppointmentId(appointmentId)}/item-inventory-adjustments`,
+    { delta, reason },
+  )
+}
+
+/** 第4周：作者标记已通过报名者已到位（仅缺人预约，body 为报名者 userId）。 */
+export function markAttendance(appointmentId: number, userId: number): Promise<unknown> {
+  return post<unknown>(`/appointments/${requireAppointmentId(appointmentId)}/attendance`, { userId })
 }

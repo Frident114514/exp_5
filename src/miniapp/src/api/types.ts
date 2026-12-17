@@ -145,6 +145,8 @@ export interface PostSummary {
   visibilityStatus?: 'PUBLIC' | 'SCHEDULED' | 'HIDDEN'
   /** 业务状态（求助/失物/缺人/预约），已公开普通动态为 null。 */
   businessStatus?: string | null
+  /** M07 第4周追加的服务端中文生效状态（普通动态为 null）；旧后端缺省时前端自行推导。 */
+  statusText?: string | null
 }
 
 /** 详情（`GET /posts/{postId}`），当前与列表项同形状。 */
@@ -354,7 +356,7 @@ export type AppointmentBusinessStatus =
   | 'DEADLINE_PASSED'
   | 'CLOSED'
   | 'RESOLVED'
-export type RegistrationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+export type RegistrationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'CLOSED'
 export type RegistrationCancelSource = 'APPLICANT' | 'AUTHOR'
 export type MutualAidGapStatus = 'OPEN' | 'FILLED' | 'COMPLETE' | 'CLOSED' | 'RESOLVED'
 
@@ -388,6 +390,14 @@ export interface AppointmentView {
   registrationGap?: number
   arrivalGap?: number
   gapStatus?: MutualAidGapStatus
+  /** M06 第4周追加字段（旧后端缺省时按默认处理）。 */
+  conditionVersion?: number
+  itemInventory?: number
+  pendingHoldsSlot?: boolean
+  slotPolicyNotice?: string | null
+  registrationNotice?: string | null
+  /** M07 第4周追加的中文生效状态。 */
+  statusText?: string | null
 }
 
 /** 报名记录。 */
@@ -401,6 +411,12 @@ export interface RegistrationView {
   reviewedAt: string | null
   cancelledAt: string | null
   updatedAt: string
+  /** M06 第4周追加：提交时的条件快照、申请资料与关闭原因。 */
+  conditionVersion?: number
+  submittedConditions?: AppointmentConditions | null
+  applicantNote?: string | null
+  closeReason?: string | null
+  statusText?: string | null
 }
 
 /** `POST /appointments` 请求体。 */
@@ -445,6 +461,8 @@ export interface MutualAidStatusView {
   gapStatus: MutualAidGapStatus | null
   /** 仅作者可见的可执行动作，公开访客为空数组。 */
   actions: string[]
+  /** M07 第4周追加的中文生效状态。 */
+  statusText?: string | null
 }
 
 /* ------------------------------------------------------------------ 搜索与热搜（M03） */

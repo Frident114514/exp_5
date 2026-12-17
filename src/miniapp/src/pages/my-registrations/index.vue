@@ -24,13 +24,14 @@
       <view v-for="item in items" :key="item.id" class="card">
         <view class="card__head">
           <text class="card__kind">{{ kindText(item.kind) }}</text>
-          <text class="card__status" :class="statusClass(item)">{{ businessText(item.businessStatus) }}</text>
+          <text class="card__status" :class="statusClass(item)">{{ item.statusText || businessText(item.businessStatus) }}</text>
         </view>
         <text class="card__meta">
           名额 {{ item.capacity }} · 已通过 {{ item.approvedCount }} · 待审核 {{ item.pendingCount }} · 剩余
           {{ item.remainingCount }}
         </text>
         <text class="card__meta">截止 {{ timeText(item.deadline) }}</text>
+        <text v-if="item.itemInventory !== undefined" class="card__meta">物品库存 {{ item.itemInventory }}</text>
         <text class="card__link" @tap="openPost(item.postId)">查看对应动态 ›</text>
 
         <view class="card__actions">
@@ -48,7 +49,10 @@
           <view v-for="reg in regs" :key="reg.id" class="reg">
             <view class="reg__main">
               <text class="reg__user">{{ userLabel(reg.applicantId) }}</text>
-              <text class="reg__status">{{ registrationText(reg.status) }}</text>
+              <text class="reg__status">{{ registrationText(reg) }}</text>
+              <text v-if="reg.applicantNote" class="reg__note">申请说明：{{ reg.applicantNote }}</text>
+              <text v-if="conditionText(reg)" class="reg__note">{{ conditionText(reg) }}</text>
+              <text v-if="reg.closeReason" class="reg__note">关闭原因：{{ reg.closeReason }}</text>
             </view>
             <view v-if="reg.status === 'PENDING'" class="reg__actions">
               <view class="reg__btn reg__btn--ok" @tap="review(item.id, reg.id, 'APPROVE')">通过</view>
@@ -153,14 +157,32 @@ function statusClass(item: AppointmentView): string {
   return 'card__status--done'
 }
 
-function registrationText(value: RegistrationView['status']): string {
+function registrationText(reg: RegistrationView): string {
   const map: Record<string, string> = {
     PENDING: '待审核',
     APPROVED: '已通过',
     REJECTED: '已拒绝',
     CANCELLED: '已取消',
+    CLOSED: '已关闭',
   }
-  return map[value] || value
+  return reg.statusText || map[reg.status] || reg.status
+}
+
+/** 作者审核时查看申请人提交时的条件快照（不得用修改后的条件取代）。 */
+function conditionText(reg: RegistrationView): string {
+  const conditions = reg.submittedConditions
+  if (!conditions) return ''
+  const parts: string[] = []
+  if (conditions.allowedAccounts?.length) {
+    parts.push('指定账号：' + conditions.allowedAccounts.join('、'))
+  }
+  if (conditions.allowedUserIds?.length) {
+    parts.push('指定用户：' + conditions.allowedUserIds.join('、'))
+  }
+  if (conditions.conditionNote) {
+    parts.push('条件说明：' + conditions.conditionNote)
+  }
+  return parts.join('；')
 }
 
 function timeText(value: string): string {
@@ -366,6 +388,15 @@ onLoad((query) => {
   margin-top: 4rpx;
   font-size: 21rpx;
   color: #9aa2b1;
+}
+
+.reg__note {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 21rpx;
+  line-height: 1.5;
+  color: #7b8496;
+  word-break: break-all;
 }
 
 .reg__actions {

@@ -99,7 +99,26 @@
               </view>
             </view>
             <text v-if="biz.kind === 'HELP_WANTED'" class="biz__hint">报名状态：{{ registrationText }}</text>
+            <text
+              v-if="myRegistration?.status === 'CLOSED' && myRegistration.closeReason"
+              class="biz__hint"
+            >
+              关闭原因：{{ myRegistration.closeReason }}
+            </text>
+            <text v-if="slotPolicyText" class="biz__hint biz__hint--policy">{{ slotPolicyText }}</text>
           </template>
+
+          <view v-if="canSignup" class="biz__form">
+            <textarea
+              v-model="applicantNote"
+              class="biz__textarea"
+              :maxlength="1000"
+              :disabled="acting"
+              placeholder="补充年级、专业、技能等申请说明（供作者审核，最多 1000 字）"
+              placeholder-class="biz__placeholder"
+            />
+            <text class="biz__form-hint">待审核不占名额，审核通过后才占名额</text>
+          </view>
 
           <view class="biz__actions">
             <AppButton
@@ -211,13 +230,14 @@ import { listPostComments } from '@/api/interaction.ts'
 import { likePost, unlikePost } from '@/api/campus.ts'
 import { getMutualAidStatus, resolveHelpRequest, setLostFoundStatus } from '@/api/mutualAid.ts'
 import type { LostFoundAction } from '@/api/mutualAid.ts'
-import { getMyRegistration, registerAppointment } from '@/api/appointments.ts'
+import { getAppointment, getMyRegistration, registerAppointment } from '@/api/appointments.ts'
 import { describeError, isNotFound } from '@/api/errors.ts'
 import { authStore } from '@/stores/auth.ts'
 import { formatDateTime, formatRelativeTime } from '@/utils/format.ts'
 import { confirmAction, toastError, toastInfo, toastSuccess } from '@/utils/feedback.ts'
 import { openRoute, requireLogin } from '@/utils/navigate.ts'
 import type {
+  AppointmentView,
   Comment,
   MutualAidStatusView,
   PostDetail,
@@ -238,6 +258,8 @@ const biz = ref<MutualAidStatusView | null>(null)
 const businessLoading = ref(false)
 const businessError = ref('')
 const myRegistration = ref<RegistrationView | null>(null)
+const appointment = ref<AppointmentView | null>(null)
+const applicantNote = ref('')
 const acting = ref(false)
 
 /* 评论与互动 */
@@ -265,6 +287,7 @@ const REGISTRATION_TEXT: Record<string, string> = {
   APPROVED: '已通过',
   REJECTED: '未通过',
   CANCELLED: '已取消',
+  CLOSED: '已关闭',
 }
 
 const showBusiness = computed(() => !!post.value?.kind && post.value.kind !== 'NORMAL')
@@ -280,11 +303,23 @@ const bizTitle = computed(() => {
 
 const bizStatusText = computed(() => {
   if (!biz.value) return ''
+  // 第4周后端返回中文生效状态时以其为准；旧后端按内部枚举推导
+  if (biz.value.statusText) return biz.value.statusText
   if (biz.value.kind === 'HELP') {
     return biz.value.helpStatus === 'RESOLVED' ? '已解决' : '未解决'
   }
   const value = biz.value.businessStatus
   return value ? BUSINESS_TEXT[value] || value : ''
+})
+
+/** 预约名额策略说明（M06 第4周 slotPolicyNotice；旧后端给固定文案兜底）。 */
+const slotPolicyText = computed(() => {
+  if (!biz.value || biz.value.kind !== 'HELP_WANTED') return ''
+  const current = appointment.value
+  if (current) {
+    return current.slotPolicyNotice || current.registrationNotice || '审核通过后才占名额'
+  }
+  return '审核通过后才占名额'
 })
 
 const bizStatusClass = computed(() => {
@@ -299,6 +334,10 @@ const businessLabel = computed(() => {
   const current = post.value
   if (!current) return ''
   const kind = current.kind ?? 'NORMAL'
+  if (kind === 'HELP' || kind === 'LOST_FOUND' || kind === 'HELP_WANTED') {
+    const prefix = kind === 'HELP' ? '求助' : kind === 'LOST_FOUND' ? '失物' : '缺人'
+    if (current.statusText) return `${prefix} · ${current.statusText}`
+  }
   if (kind === 'HELP') return current.aidStatus === 'RESOLVED' ? '求助 · 已解决' : '求助 · 未解决'
   if (kind === 'LOST_FOUND') {
     const map: Record<string, string> = { OPEN: '失物 · 寻找中', RESOLVED: '失物 · 已找回', CLOSED: '失物 · 已关闭' }
@@ -328,7 +367,8 @@ const businessClass = computed(() => {
 
 const registrationText = computed(() => {
   const record = myRegistration.value
-  return record ? REGISTRATION_TEXT[record.status] || record.status : '未报名'
+  if (!record) return '未报名'
+  return record.statusText || REGISTRATION_TEXT[record.status] || record.status
 })
 
 /** 可报名：开放中的缺人贴、非作者、且没有待审核/已通过的报名。 */
@@ -454,9 +494,18 @@ async function loadBusiness(current: PostDetail): Promise<void> {
   businessError.value = ''
   biz.value = null
   myRegistration.value = null
+  appointment.value = null
   try {
     const result = await getMutualAidStatus(current.id)
     biz.value = result
+    if (result.appointmentId) {
+      try {
+        appointment.value = await getAppointment(result.appointmentId)
+      } catch (error) {
+        if (!isNotFound(error)) throw error
+        appointment.value = null
+      }
+    }
     if (authStore.isLoggedIn && result.appointmentId && result.kind === 'HELP_WANTED') {
       try {
         myRegistration.value = await getMyRegistration(result.appointmentId)
@@ -477,9 +526,15 @@ async function signup(): Promise<void> {
   const appointmentId = biz.value?.appointmentId
   if (!appointmentId) return
   if (!requireLogin()) return
+  const note = applicantNote.value.trim()
+  if (Array.from(note).length > 1000) {
+    toastError('申请说明最多 1000 个字符')
+    return
+  }
   acting.value = true
   try {
-    await registerAppointment(appointmentId)
+    await registerAppointment(appointmentId, note)
+    applicantNote.value = ''
     toastSuccess('已提交报名，等待作者审核')
     if (post.value) await loadBusiness(post.value)
   } catch (error) {
@@ -872,6 +927,38 @@ function backToSquare(): void {
 
 .biz__hint--warn {
   color: #b26a00;
+}
+
+.biz__hint--policy {
+  color: #0f7a9c;
+}
+
+.biz__form {
+  margin-top: 18rpx;
+}
+
+.biz__textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 160rpx;
+  padding: 18rpx 20rpx;
+  border: 1rpx solid #d8deea;
+  border-radius: 14rpx;
+  background: #ffffff;
+  font-size: 25rpx;
+  line-height: 1.6;
+  color: #1d2129;
+}
+
+.biz__placeholder {
+  color: #c0c4cc;
+}
+
+.biz__form-hint {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 21rpx;
+  color: #8a93a5;
 }
 
 .biz__actions {

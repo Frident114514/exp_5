@@ -81,6 +81,10 @@ const ratingLabel = computed(() => {
 /** 业务状态徽标：求助按已解决/未解决，失物、缺人、预约按 businessStatus。 */
 const businessLabel = computed(() => {
   const kind = props.post.kind ?? 'NORMAL'
+  if (kind === 'HELP' || kind === 'LOST_FOUND' || kind === 'HELP_WANTED') {
+    const prefix = kind === 'HELP' ? '求助' : kind === 'LOST_FOUND' ? '失物' : '缺人'
+    if (props.post.statusText) return `${prefix} · ${props.post.statusText}`
+  }
   if (kind === 'HELP') return props.post.aidStatus === 'RESOLVED' ? '求助 · 已解决' : '求助'
   if (kind === 'LOST_FOUND') {
     const map: Record<string, string> = { OPEN: '失物 · 寻找中', RESOLVED: '失物 · 已找回', CLOSED: '失物 · 已关闭' }
