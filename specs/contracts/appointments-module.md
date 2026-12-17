@@ -135,3 +135,19 @@
 - M05 页面展示 `slotPolicyNotice`，报名表单提交 `applicantNote`，审核页展示 `submittedConditions` 与 `applicantNote`；物品库存使用新 `item-inventory-adjustments` 接口，不再把名额调整当物品库存。
 - M08 后台可读取 `remainingCount`、`itemInventory`、`conditionVersion`、`closed` 报名状态和关闭原因；管理员默认只读。
 - 证据与实测记录见 `tests/evidence/M06/appointments/`，联调数据见该目录 `test-data.json`。
+
+## 2026-12-17 跨模块固定样例（M03/M04）
+
+固定作者 `69001`、标签 `m06reg`、关键词 `预约媒体回归`：
+
+| postId | appointmentId | 预期 |
+| ---: | ---: | --- |
+| 69101 | 69201 | PUBLIC + OPEN，未截止且 remaining=2；仅此条满足“还能报名” |
+| 69102 | 69202 | FULL，remaining=0；不满足“还能报名” |
+| 69103 | 69203 | deadline 已过，动态状态 DEADLINE_PASSED；不满足“还能报名” |
+| 69104 | 69204 | CLOSED；不满足“还能报名” |
+| 69105 | 69205 | SCHEDULED + 媒体 69305；公开前不可经动态、作者主页、搜索、媒体摘要或正文读取，公开后可读 |
+
+- M03 自然语言“还能报名/可以报名/仍可报名”必须映射为 M02 `pendingParticipation=true`，不得只靠模型摘要声称可报名；预期只返回 `69101`。当前 `main` 的 M03 解析器尚未包含该结构化字段，为待 M03 接入项。
+- M04 个人互动统计/成就：未公开、隐藏、已删除或作者禁用不计入；公开后按同一规则计入；FULL、DEADLINE_PASSED、CLOSED、RESOLVED 仅结束业务，不等于内容删除。
+- 完整证据与 JSON 样例：`tests/evidence/M06/week4-regression-2026-12-17/`。

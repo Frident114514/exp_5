@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-17",
+  "authorId": 69001,
+  "tag": "m06reg",
+  "keyword": "预约媒体回归",
+  "media": {"id": 69305, "postId": 69105, "storageKey": "2026/12/17/m06-regression.png", "statusBeforePublish": "ACTIVE_BINDING_HIDDEN_BY_POST_VISIBILITY"},
+  "appointments": [
+    {"postId": 69101, "appointmentId": 69201, "visibility": "PUBLIC", "business": "OPEN", "capacity": 2, "approved": 0, "remaining": 2, "deadline": "future", "canRegister": true},
+    {"postId": 69102, "appointmentId": 69202, "visibility": "PUBLIC", "business": "FULL", "capacity": 2, "approved": 2, "remaining": 0, "deadline": "future", "canRegister": false},
+    {"postId": 69103, "appointmentId": 69203, "visibility": "PUBLIC", "business": "DEADLINE_PASSED", "capacity": 2, "approved": 0, "remaining": 2, "deadline": "past", "canRegister": false},
+    {"postId": 69104, "appointmentId": 69204, "visibility": "PUBLIC", "business": "CLOSED", "capacity": 2, "approved": 0, "remaining": 2, "deadline": "future", "canRegister": false},
+    {"postId": 69105, "appointmentId": 69205, "visibility": "SCHEDULED", "business": "OPEN", "capacity": 2, "approved": 0, "remaining": 2, "deadline": "future", "canRegisterBeforePublish": false, "canReadAfterPublish": true}
+  ],
+  "expected": {
+    "authorPageBeforePublishContains": [69101, 69102, 69103, 69104],
+    "searchHardFilterPostIds": [69101],
+    "beforePublishMediaSummaries": [],
+    "afterPublishMediaSummaries": [69305],
+    "editFailureKeepsMediaBinding": {"postId": 69105, "status": "ACTIVE"}
+  }
+}
