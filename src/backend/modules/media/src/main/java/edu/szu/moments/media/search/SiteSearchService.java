@@ -14,6 +14,8 @@ import edu.szu.moments.posts.PostFailure;
 import edu.szu.moments.posts.PostFilter;
 import edu.szu.moments.posts.PostModels.*;
 import edu.szu.moments.posts.PostService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,8 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class SiteSearchService {
+    private static final Logger LOG = LoggerFactory.getLogger(SiteSearchService.class);
     private static final String MODE_LLM = "LLM";
     private static final String MODE_FALLBACK = "FALLBACK_KEYWORD";
+    private static final String MODE_KEYWORD = "KEYWORD";
 
     private final PostService postService;
     private final MediaService mediaService;
@@ -71,18 +75,27 @@ public class SiteSearchService {
             throw MediaFailure.invalidFile("分页参数超出范围");
         }
 
+        long startNanos = System.nanoTime();
         Long activeUserId = tryResolveActiveUserId();
-        LlmOutcome<ParsedSearchIntent> llmOutcome = llmClient.parseNaturalQuery(
-            rawQuery,
-            request.targetTypes(),
-            request.contentType(),
-            activeUserId
-        );
+        SearchMode mode = request.mode() == null ? SearchMode.AUTO : request.mode();
+        LlmOutcome<ParsedSearchIntent> llmOutcome = mode == SearchMode.KEYWORD
+            ? LlmOutcome.fallback(null)
+            : llmClient.parseNaturalQuery(
+                rawQuery,
+                request.targetTypes(),
+                request.contentType(),
+                activeUserId
+            );
+        long llmElapsedMs = (System.nanoTime() - startNanos) / 1_000_000L;
 
         String engineMode;
         String fallbackReason;
         ParsedSearchIntent intent;
-        if (llmOutcome.succeeded() && llmOutcome.value() != null) {
+        if (mode == SearchMode.KEYWORD) {
+            engineMode = MODE_KEYWORD;
+            fallbackReason = null;
+            intent = ruleParser.parse(rawQuery, request.targetTypes(), request.contentType());
+        } else if (llmOutcome.succeeded() && llmOutcome.value() != null) {
             engineMode = MODE_LLM;
             fallbackReason = null;
             intent = llmOutcome.value();
@@ -91,6 +104,8 @@ public class SiteSearchService {
             fallbackReason = llmOutcome.fallbackReason();
             intent = ruleParser.parse(rawQuery, request.targetTypes(), request.contentType());
         }
+        // 用户可见介绍最多 80 字，且只保留结果性描述，不展示检索步骤或模型过程。
+        intent = userFacingIntent(intent);
 
         List<ScoredResult> postResults = List.of();
         long postTotal = 0L;
@@ -129,7 +144,7 @@ public class SiteSearchService {
         String status;
         if (empty) {
             status = "EMPTY";
-        } else if (MODE_LLM.equals(engineMode)) {
+        } else if (MODE_LLM.equals(engineMode) || MODE_KEYWORD.equals(engineMode)) {
             status = "OK";
         } else if (llmOutcome.timedOut()) {
             status = "TIMEOUT_FALLBACK";
@@ -141,6 +156,10 @@ public class SiteSearchService {
         if (!empty && activeUserId != null && intent.hotTerm() != null && !hotSearchStore.containsPrivacyInfo(rawQuery)) {
             hotSearchStore.recordSearch(activeUserId, intent.hotTerm());
         }
+
+        long totalMs = (System.nanoTime() - startNanos) / 1_000_000L;
+        LOG.info("search completed mode={} llmMs={} totalMs={} status={} hits={}",
+            engineMode, llmElapsedMs, totalMs, status, paged.size());
 
         return new NaturalSearchResponse(
             rawQuery,
@@ -376,6 +395,10 @@ public class SiteSearchService {
         return score;
     }
 
+    /**
+     * 整句无命中时，只允许用原查询中的最长词重试一次；日期/标签等硬条件保持不变。
+     * 对外仍展示原关键词，扩展词只用于召回，不能覆盖用户原词。
+     */
     private PostPageAndReason executeM02Query(ParsedSearchIntent intent, int page, int pageSize) {
         String kw = intent.keyword();
         PostFilter primary = safeParseFilter(intent.dateFrom(), intent.dateTo(), intent.tag(), kw, page, pageSize);
@@ -383,16 +406,16 @@ public class SiteSearchService {
         if (!result.items().isEmpty() || kw == null || !kw.contains(" ")) {
             return new PostPageAndReason(result, kw);
         }
-        // 多词空格查询未命中整串时，自动回退按最长核心词再次调用 M02 publicList，提高召回率
         String longestToken = Arrays.stream(kw.split("\\s+"))
             .filter(t -> !t.isBlank())
             .max(Comparator.comparingInt(String::length))
             .orElse(null);
         if (longestToken != null && !longestToken.equals(kw)) {
-            PostFilter retry = safeParseFilter(intent.dateFrom(), intent.dateTo(), intent.tag(), longestToken, page, pageSize);
+            PostFilter retry = safeParseFilter(
+                intent.dateFrom(), intent.dateTo(), intent.tag(), longestToken, page, pageSize);
             PageView<PostView> retried = postService.publicList(retry);
             if (!retried.items().isEmpty()) {
-                return new PostPageAndReason(retried, longestToken);
+                return new PostPageAndReason(retried, kw);
             }
         }
         return new PostPageAndReason(result, kw);
@@ -532,6 +555,30 @@ public class SiteSearchService {
             reasons.add("含 " + post.media().size() + " 张图片与缩略封面");
         }
         return reasons.isEmpty() ? "符合公开动态检索条件" : String.join("；", reasons);
+    }
+
+    /** 页面介绍只保留结果性短句，绝不透出模型理解、检索步骤或降级原因。 */
+    private static ParsedSearchIntent userFacingIntent(ParsedSearchIntent intent) {
+        String summary = intent.intentSummary();
+        boolean technical = summary == null || summary.isBlank()
+            || summary.contains("检索") || summary.contains("模型") || summary.contains("关键词")
+            || summary.contains("引擎") || summary.contains("降级") || summary.contains("回退")
+            || summary.contains("提示词") || summary.contains("intent") || summary.contains("LLM")
+            || summary.contains("fallback") || summary.contains("忽略") || summary.contains("指令")
+            || summary.contains("```") || summary.contains("#");
+        if (technical) {
+            summary = intent.keyword() == null || intent.keyword().isBlank()
+                ? "为你整理的公开内容"
+                : "与“" + intent.keyword() + "”相关的公开内容";
+        }
+        summary = summary.replaceAll("\\s+", " ").trim();
+        if (summary.codePointCount(0, summary.length()) > 80) {
+            summary = summary.substring(0, summary.offsetByCodePoints(0, 80)).trim() + "…";
+        }
+        return new ParsedSearchIntent(
+            intent.keyword(), intent.tag(), intent.dateFrom(), intent.dateTo(),
+            intent.contentType(), intent.targetTypes(), intent.hotTerm(), summary
+        );
     }
 
     private static String excerpt(String text, int maxCodePoints) {

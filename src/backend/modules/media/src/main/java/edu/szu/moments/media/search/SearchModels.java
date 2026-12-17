@@ -16,13 +16,27 @@ public final class SearchModels {
         ALL, TEXT, IMAGE, VIDEO
     }
 
+    /** AUTO 走既有模型理解+有界回退；KEYWORD 保证零模型调用，只做真实关键词检索。 */
+    public enum SearchMode {
+        AUTO, KEYWORD
+    }
+
     public record NaturalSearchRequest(
         String query,
         List<TargetType> targetTypes,
         ContentFilterType contentType,
         Integer page,
-        Integer pageSize
-    ) {}
+        Integer pageSize,
+        SearchMode mode
+    ) {
+        public NaturalSearchRequest(String query,
+                                    List<TargetType> targetTypes,
+                                    ContentFilterType contentType,
+                                    Integer page,
+                                    Integer pageSize) {
+            this(query, targetTypes, contentType, page, pageSize, SearchMode.AUTO);
+        }
+    }
 
     public record ParsedSearchIntent(
         String keyword,

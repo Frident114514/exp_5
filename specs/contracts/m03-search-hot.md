@@ -7,6 +7,16 @@
 
 ---
 
+> **2026-12-17 追加（本轮整改，优先于下文示例）**：
+>
+> - `POST /api/v1/search/natural` 与 `GET /api/v1/search/natural` 新增可选 `mode`：`AUTO`（默认，模型理解 + 有界回退）或 `KEYWORD`（保证零模型调用，只做真实关键词检索，返回 `engineMode: "KEYWORD"`、`status: "OK"`/`"EMPTY"`）。GET 用法：`?q=晚霞&mode=KEYWORD`。
+> - 时间预算：模型总等待 `moments.search.llm-timeout-ms` 默认 **15000ms**（可用 `MOMENTS_LLM_TIMEOUT_MS` 覆盖）；服务端整次响应目标上限 **20000ms**；搜索专用 HTTP 客户端与代理读取超时至少 **25000ms**（M05 侧配合）。超时/不可用后服务端只走一次真实关键词检索，不重复调用模型；`GET /search/natural` 也走同一入口，不再被误当成“纯关键词回退”。
+> - 服务端记录 `mode / llmMs / totalMs / status / hits` 日志用于诊断；日志不记录密钥或原始模型输出。
+> - `parsedIntent.intentSummary` 是用户可见的**结果性短介绍，最多 80 字**：只说与什么内容相关，禁止出现模型、检索过程、匹配分数、engineMode、fallbackReason、提示词、原始模型回答或接口名。前端不得展示 `engineMode` / `fallbackReason`，加载提示统一为“正在查找…”，无结果统一为“暂时没找到相关动态，换个关键词试试”，失败统一为“暂时无法搜索，请稍后再试”。
+> - 相关度排序：精确短语/对象名命中 > 标题或标签命中 > 正文相关命中；同相关度按发布时间倒序、再按 ID 倒序。整句无命中时只允许用原查询中的最长词重试一次，日期/标签/类型硬条件不变，对外仍展示原关键词，扩展词不覆盖用户原词。
+
+---
+
 ## 一、交侯坚楷（M01）确认的三项热搜规则
 
 ### 1. 热搜统计时间窗

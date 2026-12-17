@@ -12,7 +12,8 @@ public class SearchProperties {
     private String llmBaseUrl = "";
     private String llmApiKey = "";
     private String llmModel = "glm-5.3-flash";
-    private long llmTimeoutMs = 3000L;
+    /** 模型总等待预算：15 秒；超过后只走一次真实关键词检索，不无限等待。 */
+    private long llmTimeoutMs = 15000L;
     private int llmDailyGlobalQuota = 200;
     private int llmDailyUserQuota = 20;
 

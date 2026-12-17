@@ -300,9 +300,9 @@ public class LlmGatewayClient {
         if (hotTerm == null) {
             hotTerm = sanitizeText(keyword != null ? keyword : tag, 20);
         }
-        String summary = sanitizeText(node.path("intentSummary").asText(null), 120);
+        String summary = sanitizeText(node.path("intentSummary").asText(null), 80);
         if (summary == null) {
-            summary = "智能语义理解完成";
+            summary = "为你整理的公开内容";
         }
         return new ParsedSearchIntent(keyword, tag, dateFrom, dateTo, contentType, targetTypes, hotTerm, summary);
     }

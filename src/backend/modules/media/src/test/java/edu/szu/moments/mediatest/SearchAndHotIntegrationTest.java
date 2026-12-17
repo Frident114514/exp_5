@@ -392,6 +392,30 @@ class SearchAndHotIntegrationTest {
     }
 
     @Test
+    void keywordModeSkipsModelAndKeepsUserFacingSummaryShort() throws Exception {
+        createPost("{\"text\":\"南区食堂黄焖鸡味道真不错\"}");
+        AtomicInteger modelCalls = new AtomicInteger(0);
+        llmGatewayClient.setTransportForTest((sys, user, timeout) -> {
+            modelCalls.incrementAndGet();
+            return "{\"keyword\":\"黄焖鸡\",\"intentSummary\":\"模型推理过程不应展示\"}";
+        });
+
+        String response = mvc.perform(post("/api/v1/search/natural")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"query\":\"黄焖鸡\",\"mode\":\"KEYWORD\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("OK"))
+            .andExpect(jsonPath("$.data.engineMode").value("KEYWORD"))
+            .andExpect(jsonPath("$.data.items.length()").value(1))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(modelCalls.get()).isZero();
+        String summary = json.readTree(response).path("data").path("parsedIntent").path("intentSummary").asText();
+        assertThat(summary.codePointCount(0, summary.length())).isLessThanOrEqualTo(80);
+        assertThat(summary).doesNotContain("模型", "检索", "回退");
+    }
+
+    @Test
     void enforcesHotSearchNaturalWeekDedupPrivacySensitiveMeaninglessFilterAndBlock() throws Exception {
         createPost("{\"text\":\"图书馆今天晚霞好美\"}");
         createPost("{\"text\":\"有人需要违禁词吗\"}");

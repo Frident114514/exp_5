@@ -63,6 +63,17 @@
 | `MediaPort.findByPostIds(postIds)` | M02 `PostService` | 批量查询指定动态集合下的 `ACTIVE` 媒体，按 `sort_order ASC, id ASC` 返回 `MediaView(id, type, "/api/v1/media/" + id + "/content")` |
 | `MediaService.cleanupExpiredPending()` | `MediaCleanupTask` / 运维测试 | 在事务内锁定 `status = 'PENDING'` 且 `updated_at <= now - 24h` 的媒体记录（含上传后超时未绑定及编辑移除解绑后超时的媒体），删除本地物理文件并将记录状态更新为 `DELETED` |
 
+## 2026-12-17 追加：评论图片（COMMENT 归属）契约
+
+> 状态：**本轮待实现契约**，M03 负责媒体侧约束与存储复用，M04 负责评论接口与事务。未完成前不得记为已实现。
+
+- 评论图片复用现有 `POST /api/v1/media` 上传与 JPEG/PNG/WebP、单张 10MiB 校验，不新建第二个上传服务。上传后为 `PENDING`，只有上传者本人能预览临时文件。
+- 新增归属类型 `COMMENT`，与 `POST` 严格隔离：`COMMENT` 媒体用 `owner_type='COMMENT'`、`owner_id=comment_id`、`sort_order=0..2` 绑定，最多 3 张；不得伪装成公开动态附件，不能把头像 ID、他人媒体、任意 URL 或视频绑成评论图片。
+- `POST /api/v1/posts/{postId}/comments` 扩展可选 `imageIds`（0–3 个、不可重复），兼容旧纯文字；正文最多 500 个 Unicode 字符，有图可为空，正文与图片不能同时为空。绑定与评论写入共用同一事务，失败全部回滚；重复请求用 `clientRequestId` 或等价幂等键去重。
+- 响应新增有序 `images` 摘要（`id`、同源可访问的 `url`、`thumbnailUrl`、可用宽高），保留旧字段；多图评论仍只计 1 条评论。
+- 读取权限：仅当**父动态公开有效且评论有效**时可读；删评论、删父帖、父帖隐藏或作者/评论者被禁用后，旧媒体 URL 直接返回 `404`，随后由 `MediaCleanup` 按 `PENDING` 过期规则回收。清理任务不得删除仍被有效 `COMMENT` 引用的图片。
+- 需要 M04 提供 `CommentMediaPort`（锁定校验本人上传、占用状态、图片类型、数量上限，写入/解绑与评论事务一致）及 Flyway 迁移；M03 的媒体读取与清理逻辑按该端口联动，具体迁移号由 M01 统一登记。
+
 ## 数据库迁移
 
 模块维护 `media` 表，候选迁移脚本位于 `src/backend/modules/media/src/main/resources/db/migration-candidates/m03/media.sql`。前置依赖为 `users(id)` 与 `posts(id)`。正式 Flyway 版本号由 M01 合入主工程前统一登记。

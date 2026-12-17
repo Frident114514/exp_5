@@ -26,9 +26,10 @@ public class SiteSearchController {
             @RequestParam(value = "targetTypes", required = false) List<TargetType> targetTypes,
             @RequestParam(value = "contentType", required = false) ContentFilterType contentType,
             @RequestParam(value = "page", required = false) Integer page,
-            @RequestParam(value = "pageSize", required = false) Integer pageSize) {
+            @RequestParam(value = "pageSize", required = false) Integer pageSize,
+            @RequestParam(value = "mode", required = false) SearchMode mode) {
         return ApiResponse.ok(searchService.naturalSearch(
-            new NaturalSearchRequest(query, targetTypes, contentType, page, pageSize)
+            new NaturalSearchRequest(query, targetTypes, contentType, page, pageSize, mode)
         ));
     }
 
