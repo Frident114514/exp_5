@@ -19,7 +19,11 @@ public final class PostModels {
     public record CreatedPost(long id) {}
     public record MediaCandidate(long id, long uploadedBy, Long postId,
                                  MediaType type, MediaStatus status) {}
-    public record MediaView(long id, MediaType type, String url) {}
+    public record MediaView(long id, MediaType type, String url, String previewUrl) {
+        public MediaView(long id, MediaType type, String url) {
+            this(id, type, url, null);
+        }
+    }
     public record RatingSummary(BigDecimal average, long count) {
         public static RatingSummary empty() {
             return new RatingSummary(null, 0);
@@ -31,7 +35,8 @@ public final class PostModels {
     public record PostView(long id, Author author, String text, List<MediaView> media,
                            List<String> tags, Instant createdAt, Instant updatedAt,
                            RatingSummary rating, @JsonUnwrapped InteractionSummary interaction,
-                           PostEntity.Kind kind, PostEntity.AidStatus aidStatus) {}
+                           PostEntity.Kind kind, PostEntity.AidStatus aidStatus,
+                           String visibilityStatus, String businessStatus) {}
     public record AdminPostView(@JsonUnwrapped PostView post, Instant publishAt,
                                 Instant deadline, Integer capacity, Integer remainingCount) {}
     public record PageView<T>(List<T> items, int page, int pageSize, long total) {}

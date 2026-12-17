@@ -24,6 +24,98 @@ class WeekThreeFeedIntegrationTest {
     record User(long id, String token) {}
 
     @Test
+    void authorPageFiltersStatusBeforePaginationAndAdminDeletionIsImmediate() {
+        var author = user();
+        var other = user();
+        var admin = user("ADMIN");
+        String tag = tag();
+        long ordinary = post(author, tag, "NORMAL");
+        long open = post(author, tag, "HELP_WANTED");
+        long full = post(author, tag, "HELP_WANTED");
+        long expired = post(author, tag, "HELP_WANTED");
+        long hidden = post(author, tag, "HELP_WANTED");
+        long lost = post(author, tag, "LOST_FOUND");
+        long help = post(author, tag, "HELP");
+        long otherPost = post(other, tag, "NORMAL");
+        appointment(author.id(), open, "PUBLIC", -3600, 3600, "OPEN", 2);
+        appointment(author.id(), full, "PUBLIC", -3600, 3600, "OPEN", 0);
+        appointment(author.id(), expired, "PUBLIC", -7200, -3600, "OPEN", 2);
+        appointment(author.id(), hidden, "SCHEDULED", 3600, 7200, "OPEN", 2);
+        appointment(author.id(), lost, "PUBLIC", -7200, -3600, "OPEN", 2);
+        db.update("UPDATE appointments SET kind='LOST_FOUND' WHERE post_id=?", lost);
+        String own = "/users/" + author.id() + "/posts?tag=" + tag;
+        String combined = own + "&sort=HOT&kind=HELP_WANTED";
+        assertThat(ids(get(combined + "&businessStatus=OPEN&pageSize=1", null, 200))).containsExactly(open);
+        assertThat(ids(get(combined + "&businessStatus=FULL", null, 200))).containsExactly(full);
+        var ended = get(combined + "&businessStatus=ENDED", null, 200);
+        assertThat(ended.path("total").asInt()).isEqualTo(1);
+        assertThat(ended.path("items").get(0).path("businessStatus").asText()).isEqualTo("DEADLINE_PASSED");
+        assertThat(ids(ended)).containsExactly(expired);
+        assertThat(ids(get(own + "&kind=LOST_FOUND&businessStatus=OPEN", null, 200))).containsExactly(lost);
+        assertThat(ids(get(own + "&kind=HELP&businessStatus=UNRESOLVED", null, 200))).containsExactly(help);
+        get(own + "&kind=NORMAL&businessStatus=FULL", null, 400);
+        var authorPage = get(own, null, 200);
+        assertThat(ids(authorPage)).containsExactly(help, lost, expired, full, open, ordinary).doesNotContain(hidden, otherPost);
+        var headers = new HttpHeaders();
+        headers.setBearerAuth(admin.token());
+        assertThat(http.exchange("/api/v1/admin/posts/" + open, HttpMethod.DELETE,
+            new HttpEntity<>(headers), JsonNode.class).getStatusCode().value()).isEqualTo(200);
+        assertThat(get(combined + "&businessStatus=OPEN", null, 200).path("total").asInt()).isZero();
+        get("/posts/" + open, null, 404);
+        assertThat(ids(get("/posts?tag=" + tag + "&sort=HOT", null, 200))).doesNotContain(open, hidden);
+    }
+
+    @Test
+    void weeklyHeatAndRecommendationExcludePreviousWeek() {
+        var viewer = user();
+        var author = user();
+        var other = user();
+        String tag = tag();
+        String currentInterest = tag(), priorInterest = tag();
+        publish(viewer, "NORMAL", currentInterest);
+        long oldSignal = publish(viewer, "NORMAL", priorInterest);
+        Instant start = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"))
+            .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+            .atStartOfDay(java.time.ZoneId.of("Asia/Shanghai")).toInstant();
+        db.update("UPDATE posts SET created_at=? WHERE id=?", java.sql.Timestamp.from(start.minusSeconds(1)), oldSignal);
+        long match = publish(author, "NORMAL", tag, currentInterest);
+        long oldMatch = publish(other, "NORMAL", tag, priorInterest);
+        var headers = new HttpHeaders();
+        headers.setBearerAuth(viewer.token());
+        for (long target : List.of(match, oldMatch)) {
+            assertThat(http.exchange("/api/v1/posts/" + target + "/rating", HttpMethod.PUT,
+                new HttpEntity<>(Map.of("score", 5), headers), JsonNode.class).getStatusCode().value()).isEqualTo(200);
+        }
+        db.update("UPDATE ratings SET updated_at=IF(post_id=?, ?, ?) WHERE user_id=? AND post_id IN (?,?)",
+            match, java.sql.Timestamp.from(start), java.sql.Timestamp.from(start.minusSeconds(1)),
+            viewer.id(), match, oldMatch);
+        String feed = "/posts?tag=" + tag;
+        assertThat(ids(get(feed + "&sort=HOT", null, 200))).containsExactly(match, oldMatch);
+        assertThat(ids(get(feed + "&sort=RECOMMENDED", viewer.token(), 200))).containsExactly(match, oldMatch);
+    }
+
+    @Test
+    void isolatedDemoBatchSupportsFortyPostsAndStableTagPagination() {
+        var accounts = new ArrayList<User>();
+        for (int index = 0; index < 12; index++) accounts.add(user("USER", "验收同学"));
+        var admin = user("ADMIN");
+        String batch = tag();
+        var expected = new ArrayList<Long>();
+        for (int index = 0; index < 40; index++) {
+            var author = accounts.get(index % accounts.size());
+            expected.add(publishText(author, "NORMAL", batch + " · 验收 " + index
+                + "\n校园生活🌟 " + "longEnglishWord".repeat(index + 1), batch, index % 2 == 0 ? "偶数样本" : "奇数样本"));
+        }
+        var pageOne = get("/posts?tag=" + batch + "&pageSize=20", null, 200);
+        var pageTwo = get("/posts?tag=" + batch + "&pageSize=20&page=2", null, 200);
+        assertThat(pageOne.path("total").asInt()).isEqualTo(40);
+        var combined = new ArrayList<>(ids(pageOne));
+        combined.addAll(ids(pageTwo));
+        assertThat(combined).containsExactlyElementsOf(expected.reversed());
+        assertThat(get("/admin/posts?tag=" + batch, admin.token(), 200).path("total").asInt()).isEqualTo(40);
+    }
+
+    @Test
     void adminListReturnsAppointmentSummaryWithoutChangingPublicPosts() {
         var author = user();
         var admin = user("ADMIN");
@@ -166,10 +258,14 @@ class WeekThreeFeedIntegrationTest {
     }
 
     private User user(String role) {
+        return user(role, null);
+    }
+
+    private User user(String role, String nickname) {
         String account = "m02_" + tag();
         String password = "WeekThree-fixture-1";
         var registered = http.postForEntity("/api/v1/auth/register",
-            Map.of("account", account, "nickname", account, "password", password), JsonNode.class);
+            Map.of("account", account, "nickname", nickname == null ? account : nickname, "password", password), JsonNode.class);
         assertThat(registered.getStatusCode().value()).isEqualTo(201);
         long id = registered.getBody().path("data").path("id").asLong();
         if ("ADMIN".equals(role)) db.update("UPDATE users SET role='ADMIN' WHERE id=?", id);
@@ -192,10 +288,14 @@ class WeekThreeFeedIntegrationTest {
     }
 
     private long publish(User user, String kind, String... tags) {
+        return publishText(user, kind, tags[0] + " 校园联调样例", tags);
+    }
+
+    private long publishText(User user, String kind, String text, String... tags) {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(user.token());
         var result = http.postForEntity("/api/v1/posts", new HttpEntity<>(
-            Map.of("text", tags[0] + " 校园联调样例", "tags", tags, "kind", kind), headers), JsonNode.class);
+            Map.of("text", text, "tags", tags, "kind", kind), headers), JsonNode.class);
         assertThat(result.getStatusCode().value()).withFailMessage("%s", result.getBody()).isEqualTo(200);
         return result.getBody().path("data").path("id").asLong();
     }

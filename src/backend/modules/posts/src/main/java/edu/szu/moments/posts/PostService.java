@@ -131,6 +131,12 @@ public class PostService {
 
     public PageView<PostView> feed(PostFilter filter, PublicPostQuery.Order order,
                                    boolean friendsOnly, boolean pending, boolean unresolved) {
+        return feed(filter, order, friendsOnly, pending, unresolved, null);
+    }
+
+    public PageView<PostView> feed(PostFilter filter, PublicPostQuery.Order order,
+                                   boolean friendsOnly, boolean pending, boolean unresolved, String businessStatus) {
+        String status = PublicPostQuery.parseBusinessStatus(filter.kind(), businessStatus);
         Long viewer = null;
         if (friendsOnly) {
             viewer = requireRole(Role.USER).id();
@@ -142,7 +148,7 @@ public class PostService {
                 if (failure.status() != 401) throw failure;
             }
         }
-        return publicPage(filter, new PublicPostQuery.Options(order, viewer, friendsOnly, pending, unresolved));
+        return publicPage(filter, new PublicPostQuery.Options(order, viewer, friendsOnly, pending, unresolved, status));
     }
 
     private PageView<PostView> publicPage(PostFilter filter, PublicPostQuery.Options options) {
@@ -162,7 +168,8 @@ public class PostService {
 
     private PostView withKind(PostView view, PostEntity.Kind kind) {
         return new PostView(view.id(), view.author(), view.text(), view.media(), view.tags(),
-            view.createdAt(), view.updatedAt(), view.rating(), view.interaction(), kind, view.aidStatus());
+            view.createdAt(), view.updatedAt(), view.rating(), view.interaction(), kind, view.aidStatus(),
+            view.visibilityStatus(), view.businessStatus());
     }
 
     public PageView<PostView> mine(int page, int pageSize) {
@@ -276,6 +283,8 @@ public class PostService {
         var authorMap = authors.findByIdInAndStatus(authorIds, "ACTIVE").stream()
             .collect(Collectors.toMap(AuthorRecord::getId, a -> new Author(a.getId(), a.getNickname(), a.getAvatarUrl())));
         var mediaMap = mediaFor(ids);
+        var appointments = publicQuery == null ? Map.<Long, PublicPostQuery.AppointmentSummary>of()
+            : publicQuery.appointmentSummaries(List.copyOf(ids));
         var interactions = ratings.interactions(ids);
         var ratingMap = ratings.summarize(ids);
         if (ratingMap == null || ids.stream().anyMatch(id -> ratingMap.get(id) == null)) {
@@ -289,11 +298,19 @@ public class PostService {
             if (author == null) {
                 throw PostFailure.missing();
             }
+            var appointment = appointments.get(post.getId());
+            String visibility = appointment == null
+                ? (post.getKind() == PostEntity.Kind.HELP_WANTED || post.getKind() == PostEntity.Kind.LOST_FOUND
+                    ? "SCHEDULED" : "PUBLIC")
+                : appointment.visibilityStatus();
+            String state = appointment == null
+                ? (post.getAidStatus() == null ? null : post.getAidStatus().name()) : appointment.businessStatus();
             return new PostView(post.getId(), author, post.getText(),
                 List.copyOf(mediaMap.get(post.getId())),
                 List.copyOf(tagMap.getOrDefault(post.getId(), List.of())),
                 post.getCreatedAt(), post.getUpdatedAt(), ratingMap.get(post.getId()),
-                interactions.getOrDefault(post.getId(), InteractionSummary.EMPTY), post.getKind(), post.getAidStatus());
+                interactions.getOrDefault(post.getId(), InteractionSummary.EMPTY), post.getKind(), post.getAidStatus(),
+                visibility, state);
         }).toList();
     }
 }

@@ -69,7 +69,8 @@ public final class AppointmentModels {
         int arrivedCount,
         int registrationGap,
         int arrivalGap,
-        GapStatus gapStatus
+        GapStatus gapStatus,
+        String registrationNotice
     ) {}
 
     public record RegistrationView(

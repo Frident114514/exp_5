@@ -1,8 +1,12 @@
 package edu.szu.moments.posts;
 
 import java.sql.Timestamp;
+import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -22,13 +26,24 @@ public class DatabasePublicPostQuery implements PublicPostQuery {
         """;
     private static final String FROM = " FROM posts p LEFT JOIN appointments a ON a.post_id=p.id WHERE ";
     private static final String KIND = "COALESCE(a.kind,p.kind)";
+    private static final ZoneId BEIJING = ZoneId.of("Asia/Shanghai");
+    private static final String BUSINESS = """
+        CASE WHEN a.id IS NULL THEN p.aid_status
+             WHEN a.business_status IN ('CLOSED','RESOLVED') THEN a.business_status
+             WHEN a.kind='LOST_FOUND' THEN 'OPEN'
+             WHEN a.deadline<=:now THEN 'DEADLINE_PASSED'
+             WHEN a.remaining_count<=0 OR a.approved_count>=a.capacity THEN 'FULL'
+             ELSE 'OPEN' END
+        """;
     private static final String NEWEST = "p.created_at DESC,p.id DESC";
     private static final int RECOMMEND_LIMIT = 200;
     private static final String HEAT = """
         ((SELECT COUNT(*) FROM ratings r JOIN users ru ON ru.id=r.user_id AND ru.status='ACTIVE'
-          WHERE r.post_id=p.id) +
+          WHERE r.post_id=p.id AND r.updated_at >= :weekStart AND r.updated_at < :weekEnd) +
          (SELECT COUNT(*) FROM comments c JOIN users cu ON cu.id=c.user_id AND cu.status='ACTIVE'
-          WHERE c.post_id=p.id AND c.status='ACTIVE'))
+          WHERE c.post_id=p.id AND c.status='ACTIVE' AND c.created_at >= :weekStart AND c.created_at < :weekEnd) +
+         (SELECT COUNT(*) FROM post_likes l JOIN users lu ON lu.id=l.user_id AND lu.status='ACTIVE'
+          WHERE l.post_id=p.id AND l.active AND l.active_since >= :weekStart AND l.active_since < :weekEnd))
         """;
     private static final String FRIEND = """
         EXISTS (SELECT 1 FROM friendships f
@@ -43,7 +58,8 @@ public class DatabasePublicPostQuery implements PublicPostQuery {
                (i.name='球类运动' AND t.name IN ('篮球','足球','羽毛球','乒乓球'))))
            OR EXISTS (SELECT 1 FROM posts own JOIN post_tags ot ON ot.post_id=own.id
                LEFT JOIN appointments oa ON oa.post_id=own.id
-               WHERE own.author_id=:viewer AND own.created_at>=:recent AND ot.tag_id=pt.tag_id AND
+               WHERE own.author_id=:viewer AND own.created_at>=:weekStart AND own.created_at<:weekEnd
+                 AND ot.tag_id=pt.tag_id AND
                %s)))
         """.formatted(VISIBILITY.replace("p.", "own.").replace("a.", "oa."));
 
@@ -66,15 +82,18 @@ public class DatabasePublicPostQuery implements PublicPostQuery {
     public Map<Long, AppointmentSummary> appointmentSummaries(List<Long> postIds) {
         if (postIds.isEmpty()) return Map.of();
         return db.query("""
-            SELECT post_id, publish_at, deadline, capacity, remaining_count
-            FROM appointments WHERE post_id IN (:postIds)
-            """, new MapSqlParameterSource("postIds", postIds), rows -> {
+            SELECT a.post_id, a.publish_at, a.deadline, a.capacity, a.remaining_count,
+                CASE WHEN a.visibility_status='HIDDEN' THEN 'HIDDEN'
+                     WHEN a.publish_at>:now THEN 'SCHEDULED' ELSE 'PUBLIC' END visibility,
+            """ + BUSINESS + " business FROM appointments a JOIN posts p ON p.id=a.post_id WHERE a.post_id IN (:postIds)",
+            new MapSqlParameterSource("postIds", postIds).addValue("now", Timestamp.from(clock.instant())), rows -> {
             Map<Long, AppointmentSummary> summaries = new HashMap<>();
             while (rows.next()) {
                 summaries.put(rows.getLong("post_id"), new AppointmentSummary(
                     rows.getObject("publish_at", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                     rows.getObject("deadline", LocalDateTime.class).toInstant(ZoneOffset.UTC),
-                    rows.getInt("capacity"), rows.getInt("remaining_count")));
+                    rows.getInt("capacity"), rows.getInt("remaining_count"),
+                    rows.getString("visibility"), rows.getString("business")));
             }
             return summaries;
         });
@@ -103,8 +122,18 @@ public class DatabasePublicPostQuery implements PublicPostQuery {
             where.append(" AND p.aid_status=:aid"); params.addValue("aid", filter.aidStatus().name());
         }
         if (options.unresolved()) where.append(" AND ").append(KIND).append("='HELP' AND p.aid_status='UNRESOLVED'");
+        if (options.businessStatus() != null) {
+            where.append(" AND (").append(BUSINESS).append(")");
+            if ("ENDED".equals(options.businessStatus())) {
+                where.append(" IN ('CLOSED','DEADLINE_PASSED')");
+            } else {
+                where.append("=:business");
+                params.addValue("business", options.businessStatus());
+            }
+        }
         if (options.pendingParticipation()) {
-            where.append(" AND a.deadline>:now AND a.business_status='OPEN' AND a.remaining_count>0 AND a.approved_count<a.capacity");
+            where.append(" AND a.deadline>:now AND (").append(BUSINESS)
+                .append(")='OPEN' AND a.remaining_count>0 AND a.approved_count<a.capacity");
         }
         if (options.viewer() != null) params.addValue("viewer", options.viewer());
         if (options.friendsOnly()) where.append(" AND ").append(FRIEND);
@@ -113,8 +142,12 @@ public class DatabasePublicPostQuery implements PublicPostQuery {
         String select = "SELECT p.id,p.author_id," + KIND + FROM + where + " ORDER BY ";
         boolean recommended = options.order() == Order.RECOMMENDED;
         String order = options.order() == Order.LATEST ? NEWEST : HEAT + " DESC," + NEWEST;
+        if (options.order() != Order.LATEST) {
+            var monday = now.atZone(BEIJING).toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            params.addValue("weekStart", Timestamp.from(monday.atStartOfDay(BEIJING).toInstant()))
+                .addValue("weekEnd", Timestamp.from(monday.plusWeeks(1).atStartOfDay(BEIJING).toInstant()));
+        }
         if (recommended && options.viewer() != null) {
-            params.addValue("recent", Timestamp.from(now.minus(java.time.Duration.ofDays(30))));
             order = MATCH + " DESC," + FRIEND + " DESC," + order;
         }
         params.addValue("limit", recommended ? RECOMMEND_LIMIT : filter.pageSize())

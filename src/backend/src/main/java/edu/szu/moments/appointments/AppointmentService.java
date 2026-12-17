@@ -493,7 +493,8 @@ public class AppointmentService {
         return new AppointmentView(a.getId(), a.getPostId(), a.getAuthorId(), a.getKind(), a.getPublishAt(),
             a.getDeadline(), a.getCapacity(), a.getApprovedCount(), a.getPendingCount(), a.getRemainingCount(),
             a.getVisibilityStatus(), a.getBusinessStatus(), a.conditions(), a.getCreatedAt(), a.getUpdatedAt(),
-            arrivedCount, registrationGap, arrivalGap, gapStatus(a, arrivedCount));
+            arrivedCount, registrationGap, arrivalGap, gapStatus(a, arrivedCount),
+            pendingHoldsSlot ? "提交报名后暂占名额" : "审核通过后才占名额");
     }
 
     private Map<Long, Integer> arrivedCounts(List<AppointmentEntity> rows) {

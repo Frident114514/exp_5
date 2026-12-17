@@ -355,7 +355,9 @@ public class MediaService implements MediaPort {
             result.get(entity.getPostId()).add(new MediaView(
                 entity.getId(),
                 entity.getType(),
-                properties.contentUrl(entity.getId())
+                properties.contentUrl(entity.getId()),
+                entity.getType() == MediaType.IMAGE
+                    ? properties.thumbnailUrl(entity.getId()) : properties.coverUrl(entity.getId())
             ));
         }
         return result;
