@@ -77,6 +77,64 @@ function client(fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>) {
 }
 
 describe('第三周业务字段契约', () => {
+  it('管理列表读取后端平铺预约字段，部分缺失不能被误当成无预约', async () => {
+    const { appointment, ...rest } = post
+    const item = {
+      ...rest,
+      ...appointment,
+      visibilityStatus: 'PUBLIC',
+      businessStatus: 'DEADLINE_PASSED',
+    }
+    const fetch = vi.fn<typeof globalThis.fetch>()
+    const page = (value: unknown) => envelope({ items: [value], page: 1, pageSize: 10, total: 1 })
+    fetch
+      .mockResolvedValueOnce(page(item))
+      .mockResolvedValueOnce(page({ ...item, deadline: null }))
+      .mockResolvedValueOnce(
+        page({ ...rest, publishAt: null, deadline: null, capacity: null, remainingCount: null }),
+      )
+    const api = client(fetch)
+    const query = { page: 1, pageSize: 10 }
+    expect((await api.listPosts(query)).items[0]).toMatchObject({
+      appointment,
+      visibilityStatus: 'PUBLIC',
+      businessStatus: 'DEADLINE_PASSED',
+    })
+    await expect(api.listPosts(query)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+    expect((await api.listPosts(query)).items[0]?.appointment).toBeNull()
+  })
+
+  it('周榜保留后端给出的分数，菜品与老师红黑榜按服务端分页查询', async () => {
+    const data = {
+      weekStart: '2026-12-14',
+      weekEnd: '2026-12-21',
+      items: [{ rank: 1, postId: 12, score: -1 }],
+    }
+    const row = {
+      rank: 11,
+      entity: { id: 21, name: '示例教师', type: 'TEACHER' },
+      contributionAverage: -0.2,
+      ratingAverage: 2.1,
+      ratingCount: 6,
+    }
+    const query = { type: 'TEACHER', direction: 'BLACK', page: 2, pageSize: 10 } as const
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(envelope(data))
+      .mockResolvedValueOnce(envelope({ items: [row], page: 2, pageSize: 10, total: 11 }))
+      .mockResolvedValueOnce(
+        envelope({ items: [{ ...row, ratingCount: 4 }], page: 2, pageSize: 10, total: 11 }),
+      )
+    const api = client(fetch)
+    expect(await api.getWeeklyRanking()).toEqual(data)
+    const list = await api.listCampusRanks(query)
+    expect(list.items[0]).toMatchObject({ rank: 11, name: '示例教师', ratingCount: 6 })
+    expect(fetch.mock.calls[1]?.[0]).toBe(
+      '/api/v1/rankings/campus?type=TEACHER&direction=BLACK&page=2&pageSize=10',
+    )
+    await expect(api.listCampusRanks(query)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
+
   it('动态列表接受类型、求助状态和预约字段，剩余库存超过名额时拒绝', async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
@@ -105,6 +163,37 @@ describe('第三周业务字段契约', () => {
     await expect(api.listPosts({ page: 1, pageSize: 10 })).rejects.toMatchObject({
       code: 'INVALID_RESPONSE',
     })
+  })
+
+  it('预约详情按动态解析预约 ID，区分物品库存和报名名额，拒绝串帖响应', async () => {
+    const link = { postId: 101, appointmentId: 77 }
+    const details = {
+      id: 77,
+      postId: 101,
+      approvedCount: 3,
+      pendingCount: 2,
+      remainingCount: 1,
+      itemInventory: 8,
+      conditionVersion: 4,
+      slotPolicyNotice: '审核通过后才占名额',
+    }
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(envelope(link))
+      .mockResolvedValueOnce(envelope(details))
+      .mockResolvedValueOnce(envelope(link))
+      .mockResolvedValueOnce(envelope({ ...details, postId: 102 }))
+    const api = client(fetch)
+    expect(await api.getAppointmentDetails(101)).toMatchObject({
+      remainingCount: 1,
+      itemInventory: 8,
+      pendingCount: 2,
+    })
+    expect(fetch.mock.calls.slice(0, 2).map((call) => call[0])).toEqual([
+      '/api/v1/mutual-aid/posts/101',
+      '/api/v1/appointments/77',
+    ])
+    await expect(api.getAppointmentDetails(101)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
   })
 
   it('求助状态只在类型为求助时发送', () => {

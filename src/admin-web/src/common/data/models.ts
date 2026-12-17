@@ -35,7 +35,22 @@ export interface PostAppointment {
   remainingCount: number
 }
 
+export type PostVisibility = 'PUBLIC' | 'SCHEDULED' | 'HIDDEN'
+export type BusinessStatus =
+  'OPEN' | 'FULL' | 'DEADLINE_PASSED' | 'CLOSED' | 'RESOLVED' | 'UNRESOLVED'
+
+export interface AppointmentDetails {
+  pendingCount: number
+  approvedCount: number
+  remainingCount: number
+  itemInventory: number
+  conditionVersion: number
+  slotPolicyNotice: string
+}
+
 export interface PostRow {
+  visibilityStatus?: PostVisibility
+  businessStatus?: BusinessStatus | null
   id: number
   author: { id: number; nickname: string }
   text: string
@@ -99,6 +114,8 @@ export interface CampusEntity {
 }
 
 export interface CampusEntityRow extends CampusEntity {
+  rankingEligible?: boolean
+  historicalRating?: { average: number | null; count: number }
   submittedBy: number
   createdAt: string
   updatedAt: string
@@ -110,6 +127,26 @@ export interface CampusEntityRow extends CampusEntity {
 export interface CampusEntityQuery extends PageQuery {
   type?: CampusEntityType
   status?: CampusEntityStatus
+}
+
+export interface CampusRankQuery extends PageQuery {
+  type: CampusEntityType
+  direction: 'RED' | 'BLACK'
+}
+
+export interface CampusRankRow {
+  rank: number
+  entityId: number
+  name: string
+  contributionAverage: number
+  ratingAverage: number
+  ratingCount: number
+}
+
+export interface WeeklyRanking {
+  weekStart: string
+  weekEnd: string
+  items: { rank: number; postId: number; score: number }[]
 }
 
 export interface StatisticsQuery {

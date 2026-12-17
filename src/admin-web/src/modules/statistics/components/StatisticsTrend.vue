@@ -31,7 +31,8 @@ function renderTrend(): void {
   const option: ComposeOption<
     LineSeriesOption | GridComponentOption | LegendComponentOption | TooltipComponentOption
   > = {
-    color: ['#307560', '#a9672e', '#496da4'],
+    backgroundColor: 'transparent',
+    color: ['#80cfb4', '#f5bb77', '#94baff'],
     grid: { top: 55, right: 22, bottom: 38, left: 42 },
     legend: { type: 'scroll', top: 6 },
     tooltip: { trigger: 'axis', confine: true },
@@ -67,7 +68,7 @@ onMounted(() => {
   if (!host.value) return
   // 没有 Canvas 上下文的环境（如不绘制图形的测试环境）只保留说明文字。
   if (!globalThis.document.createElement('canvas').getContext('2d')) return
-  chart = init(host.value)
+  chart = init(host.value, 'dark')
   renderTrend()
   observer = new globalThis.ResizeObserver(() => chart?.resize())
   observer.observe(host.value)

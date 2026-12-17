@@ -196,7 +196,7 @@ function resetStatistics(): void {
   font-size: 15px;
 }
 .statistics-card strong {
-  color: #1c5044;
+  color: var(--el-color-primary);
   font-size: 28px;
   overflow-wrap: anywhere;
 }
@@ -206,7 +206,7 @@ function resetStatistics(): void {
 }
 .statistics-data summary {
   cursor: pointer;
-  color: #286151;
+  color: var(--el-color-primary);
   padding: 12px 0;
 }
 </style>

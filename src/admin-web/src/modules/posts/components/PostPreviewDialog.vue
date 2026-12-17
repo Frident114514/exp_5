@@ -1,15 +1,46 @@
 <script setup lang="ts">
 import { ElDialog } from 'element-plus'
-import { onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
 
-import type { PostRow } from '../../../common/data/models'
+import { api } from '../../../app/services'
+import { getErrorMessage } from '../../../common/data/http'
+import type { AppointmentDetails, PostRow } from '../../../common/data/models'
 import { formatTime } from '../../../common/logic/query'
-import { postMediaUrl } from '../logic/postDisplay'
+import {
+  appointmentSummary,
+  businessStatusLabel,
+  postMediaUrl,
+  VISIBILITY_LABELS,
+} from '../logic/postDisplay'
 
-defineProps<{ post: PostRow; demo: boolean }>()
+const props = defineProps<{ post: PostRow; demo: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const failedIds = ref<number[]>([])
 const mediaContainer = useTemplateRef('mediaContainer')
+const booking = shallowRef<AppointmentDetails | null>(null)
+const bookingError = ref('')
+const bookingLoading = ref(false)
+let bookingRequest: InstanceType<typeof globalThis.AbortController> | undefined
+
+/** 行为：打开预约预览时读取当前人数和库存。实现：只查这一条，关闭弹窗即取消请求。 */
+async function loadBooking(): Promise<void> {
+  if (!props.post.appointment) return
+  bookingRequest?.abort()
+  const request = new globalThis.AbortController()
+  bookingRequest = request
+  bookingError.value = ''
+  bookingLoading.value = true
+  try {
+    const details = await api.getAppointmentDetails(props.post.id, request.signal)
+    if (!request.signal.aborted) booking.value = details
+  } catch (failure) {
+    if (!request.signal.aborted) bookingError.value = getErrorMessage(failure)
+  } finally {
+    if (bookingRequest === request) bookingLoading.value = false
+  }
+}
+onMounted(() => void loadBooking())
+onBeforeUnmount(() => bookingRequest?.abort())
 
 /*
 行为：关闭预览时中断视频播放与下载。
@@ -39,6 +70,38 @@ onBeforeUnmount(releaseVideo)
         <strong>{{ post.author.nickname }}</strong>
         <span>动态 #{{ post.id }} · {{ formatTime(post.createdAt) }}（北京时间）</span>
       </header>
+      <div v-if="post.visibilityStatus || businessStatusLabel(post)" class="tag-list">
+        <el-tag v-if="post.visibilityStatus" type="info">{{
+          VISIBILITY_LABELS[post.visibilityStatus]
+        }}</el-tag>
+        <el-tag v-if="businessStatusLabel(post)">{{ businessStatusLabel(post) }}</el-tag>
+      </div>
+      <p v-if="post.appointment" class="preview-note">
+        {{ appointmentSummary(post.appointment, post.kind) }}（北京时间）
+      </p>
+      <section
+        v-if="post.appointment"
+        class="booking-details"
+        aria-label="预约详情"
+        :aria-busy="bookingLoading"
+      >
+        <h3>预约详情</h3>
+        <p v-if="bookingLoading">正在读取预约详情…</p>
+        <div v-else-if="bookingError" role="alert">
+          <el-alert :title="bookingError" type="error" :closable="false" />
+          <el-button @click="loadBooking">重试预约详情</el-button>
+        </div>
+        <template v-else-if="booking">
+          <p v-if="post.kind === 'HELP_WANTED'">
+            待审核 {{ booking.pendingCount }} 人 · 已通过 {{ booking.approvedCount }} 人 · 剩余名额
+            {{ booking.remainingCount }}
+          </p>
+          <p>物品库存 {{ booking.itemInventory }} · 条件版本 {{ booking.conditionVersion }}</p>
+          <p v-if="post.kind === 'HELP_WANTED'" class="preview-note">
+            {{ booking.slotPolicyNotice }}
+          </p>
+        </template>
+      </section>
       <p v-if="post.text" class="preview-text">{{ post.text }}</p>
       <div v-if="post.tags.length" class="tag-list">
         <el-tag v-for="tag in post.tags" :key="tag" type="info" effect="plain" size="small">{{
@@ -95,6 +158,17 @@ onBeforeUnmount(releaseVideo)
   overflow-y: auto;
   overflow-wrap: anywhere;
   padding: 0 4px;
+}
+.booking-details {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: var(--el-fill-color-light);
+  border-radius: 8px;
+}
+.booking-details h3 {
+  margin: 0;
+  font-size: 14px;
 }
 .post-preview header {
   display: grid;

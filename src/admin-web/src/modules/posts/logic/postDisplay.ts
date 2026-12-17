@@ -28,6 +28,32 @@ export const AID_STATUS_LABELS: Record<AidStatus, string> = Object.fromEntries(
   AID_STATUS_OPTIONS.map((option) => [option.value, option.label]),
 ) as Record<AidStatus, string>
 
+export const VISIBILITY_LABELS = {
+  PUBLIC: '已公开',
+  SCHEDULED: '待公开',
+  HIDDEN: '已隐藏',
+} as const
+
+/** 行为：显示适用于当前动态类型的状态。实现：将服务端状态映射成用户使用的名称。 */
+export function businessStatusLabel(post: PostRow): string {
+  const state = post.businessStatus ?? post.aidStatus
+  if (!state) return ''
+  if (post.kind === 'HELP' && (state === 'RESOLVED' || state === 'UNRESOLVED'))
+    return AID_STATUS_LABELS[state]
+  if (post.kind === 'LOST_FOUND') {
+    if (state === 'OPEN') return '寻找中'
+    if (state === 'RESOLVED') return '已找回'
+    if (state === 'CLOSED') return '已关闭'
+  }
+  if (post.kind === 'HELP_WANTED') {
+    if (state === 'OPEN') return '招募中'
+    if (state === 'FULL') return '已满员'
+    if (state === 'DEADLINE_PASSED') return '已截止'
+    if (state === 'CLOSED' || state === 'RESOLVED') return '已结束'
+  }
+  return ''
+}
+
 export const POST_KIND_TAG_TYPES: Record<PostKind, 'info' | 'warning' | 'danger' | 'primary'> = {
   NORMAL: 'info',
   HELP: 'danger',
@@ -39,8 +65,9 @@ export const POST_KIND_TAG_TYPES: Record<PostKind, 'info' | 'warning' | 'danger'
 行为：把预约信息整理成列表中的一行文字。
 实现：时间按北京时间显示，名额和剩余库存直接使用服务端返回的数字。
 */
-export function appointmentSummary(appointment: PostRow['appointment']): string {
+export function appointmentSummary(appointment: PostRow['appointment'], kind?: PostKind): string {
   if (!appointment) return ''
+  if (kind === 'LOST_FOUND') return `公开 ${formatShortTime(appointment.publishAt)}`
   return `开放 ${formatShortTime(appointment.publishAt)} · 截止 ${formatShortTime(appointment.deadline)} · 名额 ${appointment.capacity} · 剩余 ${appointment.remainingCount}`
 }
 

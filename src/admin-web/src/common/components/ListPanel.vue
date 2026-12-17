@@ -67,7 +67,7 @@ defineEmits<{
     <div v-loading="loading" class="table-area" element-loading-text="正在查询…">
       <slot v-if="hasResult && rowCount > 0" />
       <el-empty
-        v-else-if="!loading && hasResult"
+        v-else-if="!error && !loading && hasResult"
         :description="emptyText || '没有找到符合条件的记录'"
         :image-size="100"
       />

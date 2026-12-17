@@ -104,7 +104,7 @@ export function createHttpClient(options: HttpOptions) {
     } catch (error) {
       if (requestOptions.signal?.aborted) throw error
       throw new ApiError(
-        response.status === 401 ? '登录已失效，请重新登录' : '服务返回格式异常，请联系接口负责人',
+        response.status === 401 ? '登录已失效，请重新登录' : '服务暂时无法返回结果，请稍后重试',
         response.status,
         'INVALID_RESPONSE',
         { cause: error },
@@ -112,7 +112,7 @@ export function createHttpClient(options: HttpOptions) {
     }
 
     if (!isRecord(payload) || typeof payload.code !== 'string') {
-      throw new ApiError('服务返回格式异常，请联系接口负责人', response.status, 'INVALID_RESPONSE')
+      throw new ApiError('服务暂时无法返回结果，请稍后重试', response.status, 'INVALID_RESPONSE')
     }
     if (!response.ok || payload.code !== 'OK') {
       const message =
@@ -136,11 +136,7 @@ export function createHttpClient(options: HttpOptions) {
       )
     }
     if (!('data' in payload)) {
-      throw new ApiError(
-        '响应缺少 data 字段，请联系接口负责人',
-        response.status,
-        'INVALID_RESPONSE',
-      )
+      throw new ApiError('暂时无法读取返回的数据，请刷新重试', response.status, 'INVALID_RESPONSE')
     }
     return payload.data
   }
