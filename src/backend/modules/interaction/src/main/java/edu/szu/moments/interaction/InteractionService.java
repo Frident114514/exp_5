@@ -34,6 +34,8 @@ import edu.szu.moments.posts.RatingPort;
 @Service
 @Transactional(readOnly = true)
 public class InteractionService implements RatingPort {
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CommentImages images;
     private final RatingRepository ratings;
     private final CommentRepository comments;
     private final AuthorRepository authors;
@@ -82,22 +84,50 @@ public class InteractionService implements RatingPort {
 
     @Transactional
     public CommentView addComment(long postId, String content) {
+        return addComment(postId, new CommentInput(content, List.of(), null));
+    }
+
+    @Transactional
+    public CommentView addComment(long postId, CommentInput input) {
         InteractionPage.requirePostId(postId);
-        String normalized = normalizeComment(content);
-        if (words != null) words.requireClean(normalized);
+        String normalized = input.content();
         Actor actor = requireUser();
         identity.lockActiveActor(actor);
         PostState post = posts.lockVisibleForInteraction(postId);
         rejectAuthor(actor, post);
 
+        // The actor row lock serializes retries. Use a current read after waiting for another writer.
+        if (images == null && (input.clientRequestId() != null || !input.imageIds().isEmpty())) {
+            throw PostFailure.dependency();
+        }
+        if (input.clientRequestId() != null) {
+            var ids = jdbc.queryForList("""
+                SELECT comment_id FROM comment_requests WHERE user_id=? AND request_key=? FOR UPDATE
+                """, Long.class, actor.id(), input.clientRequestId());
+            if (!ids.isEmpty()) {
+                var old = comments.findById(ids.getFirst()).orElseThrow(PostFailure::missing);
+                var attached = images.load(Set.of(old.getId())).getOrDefault(old.getId(), List.of());
+                if (old.getStatus() != CommentEntity.Status.ACTIVE || old.getPostId() != postId
+                        || !old.getContent().equals(normalized)
+                        || !attached.stream().map(CommentImage::id).toList().equals(input.imageIds()))
+                    throw PostFailure.conflict("该请求已使用，请刷新");
+                return new CommentView(old.getId(), author(actor.id()), normalized, old.getCreatedAt(), attached);
+            }
+        }
+        if (words != null) words.requireClean(normalized);
         CommentEntity saved = comments.saveAndFlush(
             new CommentEntity(postId, actor.id(), normalized, clock.instant()));
+        if (input.clientRequestId() != null)
+            jdbc.update("INSERT INTO comment_requests(user_id,request_key,comment_id) VALUES (?,?,?)",
+                actor.id(), input.clientRequestId(), saved.getId());
+        List<CommentImage> attached = input.imageIds().isEmpty() ? List.of()
+            : images.bind(actor.id(), saved.getId(), input.imageIds());
         Author author = author(actor.id());
         if (author == null) {
             throw PostFailure.dependency();
         }
         events.publishEvent(new edu.szu.moments.posts.UserActivity(actor.id()));
-        return new CommentView(saved.getId(), author, saved.getContent(), saved.getCreatedAt());
+        return new CommentView(saved.getId(), author, saved.getContent(), saved.getCreatedAt(), attached);
     }
 
     public PageView<CommentView> listComments(long postId, int page, int pageSize) {
@@ -108,12 +138,15 @@ public class InteractionService implements RatingPort {
             postId, CommentEntity.Status.ACTIVE, pageable);
         Map<Long, Author> authorMap = authorMap(result.getContent().stream()
             .map(CommentEntity::getUserId).collect(Collectors.toSet()));
+        Map<Long, List<CommentImage>> attached = images == null ? Map.of() : images.load(result.getContent()
+            .stream().map(CommentEntity::getId).collect(Collectors.toSet()));
         var items = result.getContent().stream().map(comment -> {
             Author author = authorMap.get(comment.getUserId());
             if (author == null) {
                 throw PostFailure.dependency();
             }
-            return new CommentView(comment.getId(), author, comment.getContent(), comment.getCreatedAt());
+            return new CommentView(comment.getId(), author, comment.getContent(), comment.getCreatedAt(),
+                attached.getOrDefault(comment.getId(), List.of()));
         }).toList();
         return new PageView<>(items, page, pageSize, result.getTotalElements());
     }
@@ -252,18 +285,6 @@ public class InteractionService implements RatingPort {
         return authors.findByIdInAndStatus(ids, "ACTIVE").stream()
             .collect(Collectors.toMap(AuthorRecord::getId,
                 author -> new Author(author.getId(), author.getNickname(), author.getAvatarUrl())));
-    }
-
-    private static String normalizeComment(String value) {
-        if (value == null) {
-            throw PostFailure.invalid("content 必须为字符串");
-        }
-        String normalized = value.strip();
-        int length = normalized.codePointCount(0, normalized.length());
-        if (length < 1 || length > 500) {
-            throw PostFailure.invalid("评论长度须为 1–500 字符");
-        }
-        return normalized;
     }
 
     private record CommentOwner(long userId, String status) {}

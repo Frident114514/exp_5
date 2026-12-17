@@ -59,3 +59,7 @@ erDiagram
 ## M04 第四周 V12
 
 campus_entity_ratings、campus_entity_likes 的主键为 (entity_id, month_start, user_id)。month_start 是北京时间自然月首日，旧行按 updated_at 推算。原表已覆盖的早期改分记录无法恢复。动态评分仍按动态和用户唯一。sensitive_words 以规范词 SHA-256 唯一，保存展示词、规范词、启用状态与创建/修改时间。迁移前备份，在维护窗口停止旧版本写入，启动新版由 Flyway 执行。共享主机由 M01 安排升级。
+
+## M04 评论媒体（V14）
+
+comments.content 保持非空 VARCHAR(500)，移除最少一字符的旧检查以容纳纯图，CommentInput 校验至少具备一种内容。comment_images 以 media_id 唯一绑定，(comment_id,position_no) 唯一，序号 0–2；已绑定图片为 ACTIVE 且 post_id 为空。comment_requests 按 (user_id,request_key) 去重。删除后保留请求映射，禁止旧请求复活。升级前停止旧服务并备份，先应用 V13 再由 Flyway 执行 V14，保留旧评论。成就按有效记录实时查询，无额外积分表。
