@@ -73,6 +73,10 @@ final class AuthLoadFilter extends OncePerRequestFilter {
     private static boolean identityPath(String path) {
         return path.equals("/api/v1/users/me") || path.equals("/api/v1/users/me/profile")
                 || path.equals("/api/v1/users/me/avatar") || path.matches("/api/v1/users/[0-9]+/profile")
+                || path.matches("/api/v1/users/[0-9]+/relationship")
+                || path.equals("/api/v1/users/me/interests") || path.equals("/api/v1/users/me/recommendation-settings")
+                || path.equals("/api/v1/friend-requests") || path.startsWith("/api/v1/friend-requests/")
+                || path.equals("/api/v1/friends") || path.matches("/api/v1/friends/[0-9]+")
                 || path.startsWith("/api/v1/avatars/") || path.startsWith("/api/v1/friends/recommendations");
     }
 

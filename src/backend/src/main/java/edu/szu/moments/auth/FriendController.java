@@ -16,6 +16,12 @@ class FriendController {
     private final FriendService friends;
     FriendController(FriendService friends) { this.friends=friends; }
 
+    @GetMapping("/users/{id}/relationship")
+    ApiResponse<FriendService.Relationship> relationship(@AuthenticationPrincipal UserProfile user,
+                                                        @PathVariable long id) {
+        return ApiResponse.ok(friends.relationship(user,id));
+    }
+
     @GetMapping("/users/search")
     ApiResponse<PageData<FriendService.SearchUser>> search(@AuthenticationPrincipal UserProfile user,
             @RequestParam(defaultValue="") String keyword, @RequestParam(defaultValue="1") int page,

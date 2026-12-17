@@ -59,3 +59,11 @@ erDiagram
 ## M04 第四周 V12
 
 campus_entity_ratings、campus_entity_likes 的主键为 (entity_id, month_start, user_id)。month_start 是北京时间自然月首日，旧行按 updated_at 推算。原表已覆盖的早期改分记录无法恢复。动态评分仍按动态和用户唯一。sensitive_words 以规范词 SHA-256 唯一，保存展示词、规范词、启用状态与创建/修改时间。迁移前备份，在维护窗口停止旧版本写入，启动新版由 Flyway 执行。共享主机由 M01 安排升级。
+
+
+## M01 第四周追加：V15
+
+- user_interest_state：user_id主键并引用users，保存version、updated_at、first_nonempty_at；兴趣变更与元数据同事务，同集合重复保存不加版本，首次非空时间之后不重置。
+- friend_recommendation_batches.interest_initialized：默认false；首次非空兴趣后的读取允许对旧批次做一次重建，完成后true，后续本周不再因兴趣保存重建；拒绝记录在同一事务保留。
+- friend_recommendations / friend_recommendation_pool.interest_similarity：默认0，约束0至1，与原tag_similarity含义分开，迁移不改旧候选状态或好友关系。
+- 旧user_interests导入状态版本1，时间记迁移时刻；没有选择的账号初始无状态行。迁移前备份，旧版停止写入后启动新版执行V15，不修改V1至V14。M02读取新版user_interests及版本信息接兴趣流；画像快照另由M02负责。

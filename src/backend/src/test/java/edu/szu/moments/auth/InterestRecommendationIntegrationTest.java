@@ -15,6 +15,76 @@ class InterestRecommendationIntegrationTest {
  record User(long id,String account,String token){UserProfile profile(){return new UserProfile(id,account,account,"USER");}}
  @Autowired TestRestTemplate http; @Autowired JdbcTemplate db; @Autowired AuthService auth;
  @Autowired InterestService interests; @Autowired FriendRecommendationService recommendations;
+ @Test void firstInterestSaveRefreshesAnExistingEmptyBatchAndPublishesRevision(){
+  var a=user();var b=user();interests.replace(b.profile(),0,List.of(40L));
+  assertThat(items(a).size()).isZero();
+  var saved=ok("PUT","/users/me/interests",a,Map.of("tagIds",List.of(40)),200);
+  assertThat(saved.path("version").asLong()).isEqualTo(1);
+  assertThat(saved.path("updatedAt").isTextual()).isTrue();
+  assertThat(saved.path("firstNonemptyAt").isTextual()).isTrue();
+  var result=items(a);
+  assertThat(result).anySatisfy(row->{
+   assertThat(row.path("user").path("id").asLong()).isEqualTo(b.id());
+   assertThat(row.path("interestSimilarity").asDouble()).isEqualTo(1);
+   assertThat(row.path("reasons").toString()).contains("共同兴趣");
+  });
+  var generated=ok("GET","/friends/recommendations",a,null,200);
+  var unchanged=ok("PUT","/users/me/interests",a,Map.of("tagIds",List.of(40)),200);
+  assertThat(unchanged).isEqualTo(saved);
+  var edited=ok("PUT","/users/me/interests",a,Map.of("tagIds",List.of(39)),200);
+  assertThat(edited.path("version").asLong()).isEqualTo(2);
+  assertThat(edited.path("firstNonemptyAt")).isEqualTo(saved.path("firstNonemptyAt"));
+  assertThat(ok("GET","/friends/recommendations",a,null,200)).isEqualTo(generated);
+  ok("PUT","/users/me/interests",a,Map.of("tagIds",List.of(999)),400);
+  assertThat(ok("GET","/users/me/interests",a,null,200)).isEqualTo(edited);
+ }
+ @Test void firstInterestRebuildKeepsRejectedCandidatesAndDoesNotRefillTheirSlots(){
+  var a=user();var middle=user();link(a,middle);for(int i=0;i<7;i++)link(middle,user());
+  var initial=items(a);long rejected=initial.get(0).path("user").path("id").asLong();
+  ok("DELETE","/friends/recommendations/"+rejected,a,null,200);
+  ok("PUT","/users/me/interests",a,Map.of("tagIds",List.of(38)),200);
+  var after=items(a);assertThat(after.size()).isEqualTo(4);
+  for(var row:after)assertThat(row.path("user").path("id").asLong()).isNotEqualTo(rejected);
+  ok("DELETE","/friends/recommendations/"+rejected,a,null,200);
+  assertThat(db.queryForObject("SELECT COUNT(*) FROM friend_recommendation_pool WHERE user_id=? AND candidate_id=? AND state='REJECTED'",Long.class,a.id(),rejected)).isEqualTo(1);
+ }
+ @Test void firstInterestWhileDisabledDoesNotGenerateUntilEnabled(){
+  var a=user();var b=user();interests.replace(b.profile(),0,List.of(37L));
+  items(a);configure(a,false,true);
+  interests.replace(a.profile(),0,List.of(37L));
+  assertThat(items(a).size()).isZero();
+  assertThat(db.queryForObject("SELECT interest_initialized FROM friend_recommendation_batches WHERE user_id=?",Boolean.class,a.id())).isFalse();
+  configure(a,true,true);
+  assertThat(items(a)).anySatisfy(row->assertThat(row.path("user").path("id").asLong()).isEqualTo(b.id()));
+  assertThat(db.queryForObject("SELECT interest_initialized FROM friend_recommendation_batches WHERE user_id=?",Boolean.class,a.id())).isTrue();
+ }
+ @Test void newInterestCandidatesRespectExclusionsAndAllRejectedRemainExhausted(){
+  var a=user();var valid=user();var friend=user();var pending=user();var disabled=user();var hidden=user();
+  for(var u:List.of(valid,friend,pending,disabled,hidden))interests.replace(u.profile(),0,List.of(35L));
+  link(a,friend);ok("POST","/friend-requests",a,Map.of("userId",pending.id()),201);
+  db.update("UPDATE users SET status='DISABLED',token_version=1 WHERE id=?",disabled.id());
+  configure(hidden,true,false);interests.replace(a.profile(),0,List.of(35L));
+  var initial=items(a);assertThat(initial.size()).isEqualTo(1);
+  assertThat(initial.get(0).path("user").path("id").asLong()).isEqualTo(valid.id());
+  ok("DELETE","/friends/recommendations/"+valid.id(),a,null,200);
+  interests.replace(a.profile(),0,List.of(34L));
+  var result=ok("GET","/friends/recommendations",a,null,200);
+  assertThat(result.path("items").size()).isZero();assertThat(result.path("exhausted").asBoolean()).isTrue();
+ }
+ @Test void concurrentFirstSaveAndReadsInitializeOnceAndDoNotExposeOtherUsers()throws Exception{
+  var a=user();var b=user();interests.replace(b.profile(),0,List.of(36L));items(a);
+  try(var pool=Executors.newFixedThreadPool(4)){
+   var gate=new CountDownLatch(1);var jobs=new ArrayList<Future<?>>();
+   jobs.add(pool.submit(()->{gate.await();return interests.replace(a.profile(),0,List.of(36L));}));
+   for(int i=0;i<3;i++)jobs.add(pool.submit(()->{gate.await();return recommendations.getAt(a.profile(),0,Instant.now());}));
+   gate.countDown();for(var job:jobs)job.get(30,TimeUnit.SECONDS);
+  }
+  var result=items(a);
+  assertThat(result).anySatisfy(row->assertThat(row.path("user").path("id").asLong()).isEqualTo(b.id()));
+  assertThat(db.queryForObject("SELECT COUNT(*) FROM friend_recommendation_batches WHERE user_id=?",Long.class,a.id())).isEqualTo(1);
+  assertThat(interests.interests(a.profile()).version()).isEqualTo(1);
+  assertThat(interests.interests(b.profile()).tagIds()).isEqualTo(List.of(36L));
+ }
  @Test void catalogReplacementValidationDefaultsAndPermissions(){
   var a=user(); assertThat(ok("GET","/interests",a,null,200).path("items").size()).isEqualTo(40);
   assertThat(ok("GET","/users/me/interests",a,null,200).path("tagIds").size()).isZero();
@@ -31,7 +101,7 @@ class InterestRecommendationIntegrationTest {
   ok("GET","/interests",null,null,401);
   String name="ad_"+UUID.randomUUID().toString().replace("-","").substring(0,14);auth.initializeAdmin(name,"Test-password-2026","管理员");
   var admin=login(db.queryForObject("SELECT id FROM users WHERE account=?",Long.class,name),name);
-  for(String path:List.of("/interests","/users/me/interests","/users/me/recommendation-settings","/friends/recommendations"))ok("GET",path,admin,null,403);
+  for(String path:List.of("/interests","/users/me/interests","/users/me/recommendation-settings","/friends/recommendations","/users/"+a.id()+"/relationship"))ok("GET",path,admin,null,403);
  }
  @Test void rankCommonFriendsBeforeTagsFreezeWeekAndRollover(){
   var a=user();var m=user();var b=user();var c=user();var d=user();link(a,m);link(m,b);

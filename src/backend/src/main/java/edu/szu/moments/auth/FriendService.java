@@ -19,12 +19,34 @@ import java.util.List;
 @Transactional(readOnly = true)
 class FriendService {
     record SearchUser(long id, String account, String nickname, String relationship, Long requestId) {}
+    record Relationship(long userId,String relationship,Long requestId) {}
     record RequestRow(long id, UserProfile requester, UserProfile recipient, String status,
                       Instant createdAt, Instant handledAt) {}
     private final JdbcTemplate db;
     private final UserRepository users;
 
     FriendService(JdbcTemplate db, UserRepository users) { this.db = db; this.users = users; }
+
+    Relationship relationship(UserProfile actor,long target) {
+        ordinary(actor);
+        if(target<1) throw missing();
+        // The target and both relationship projections share one database snapshot.
+        return db.query("""
+                SELECT u.id,
+                  EXISTS(SELECT 1 FROM friendships f WHERE f.user_low=LEAST(u.id,?)
+                    AND f.user_high=GREATEST(u.id,?)) is_friend,
+                  r.id request_id,r.requester_id
+                FROM users u LEFT JOIN friend_requests r ON r.user_low=LEAST(u.id,?)
+                  AND r.user_high=GREATEST(u.id,?) AND r.pending_key=1
+                WHERE u.id=? AND u.role='USER' AND u.status='ACTIVE'
+                """,(rs,n)->{
+            Long sender=rs.getObject("requester_id",Long.class);
+            String state=target==actor.id()?"SELF":rs.getBoolean("is_friend")?"FRIEND":
+                    sender==null?"NONE":sender.equals(actor.id())?"PENDING_SENT":"PENDING_RECEIVED";
+            return new Relationship(target,state,
+                    state.startsWith("PENDING_")?rs.getObject("request_id",Long.class):null);
+        },actor.id(),actor.id(),actor.id(),actor.id(),target).stream().findFirst().orElseThrow(FriendService::missing);
+    }
 
     static void page(int page, int size) {
         if (page < 1 || size < 1 || size > 50 || (long)(page-1)*size > Integer.MAX_VALUE)

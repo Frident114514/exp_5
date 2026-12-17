@@ -22,6 +22,94 @@ class ProfileIntegrationTest {
     @Autowired TestRestTemplate http;
     @Autowired JdbcTemplate db;
     @Autowired ProfileService profiles;
+    @Autowired FriendService friends;
+    @Test void authorRelationshipLifecycleAndPermissions(){
+        var a=user();var b=user();
+        String path="/users/"+b.id()+"/relationship";
+        assertThat(call(HttpMethod.GET,path,a,null,200).path("relationship").asText()).isEqualTo("NONE");
+        assertThat(call(HttpMethod.GET,"/users/"+a.id()+"/relationship",a,null,200).path("relationship").asText()).isEqualTo("SELF");
+        call(HttpMethod.GET,path,null,null,401);
+        long request=call(HttpMethod.POST,"/friend-requests",a,Map.of("userId",b.id()),201).path("id").asLong();
+        var sent=call(HttpMethod.GET,path,a,null,200);
+        assertThat(sent.path("relationship").asText()).isEqualTo("PENDING_SENT");
+        assertThat(sent.path("requestId").asLong()).isEqualTo(request);
+        assertThat(sent.has("account")).isFalse();
+        assertThat(call(HttpMethod.GET,"/users/"+a.id()+"/relationship",b,null,200).path("relationship").asText()).isEqualTo("PENDING_RECEIVED");
+        call(HttpMethod.PUT,"/friend-requests/"+request,b,Map.of("action","REJECT"),200);
+        assertThat(call(HttpMethod.GET,path,a,null,200).path("relationship").asText()).isEqualTo("NONE");
+        request=call(HttpMethod.POST,"/friend-requests",a,Map.of("userId",b.id()),201).path("id").asLong();
+        call(HttpMethod.PUT,"/friend-requests/"+request,b,Map.of("action","ACCEPT"),200);
+        var friend=call(HttpMethod.GET,path,a,null,200);
+        assertThat(friend.path("relationship").asText()).isEqualTo("FRIEND");assertThat(friend.path("requestId").isNull()).isTrue();
+        call(HttpMethod.PUT,"/friend-requests/"+request,b,Map.of("action","ACCEPT"),409);
+        call(HttpMethod.DELETE,"/friends/"+b.id(),a,null,200);
+        assertThat(call(HttpMethod.GET,path,a,null,200).path("relationship").asText()).isEqualTo("NONE");
+        call(HttpMethod.GET,"/users/0/relationship",a,null,404);
+        call(HttpMethod.GET,"/users/9223372036854775807/relationship",a,null,404);
+        db.update("UPDATE users SET status='DISABLED',token_version=1 WHERE id=?",b.id());
+        call(HttpMethod.GET,path,a,null,404);call(HttpMethod.GET,"/users/"+a.id()+"/relationship",b,null,401);
+    }
+    @Test void simultaneousOppositeRequestsAndRepeatedAcceptanceCreateOnlyOneFriendship()throws Exception{
+        var a=user();var b=user();
+        try(var pool=Executors.newFixedThreadPool(2)){
+            var gate=new CountDownLatch(1);var jobs=new ArrayList<Future<String>>();
+            for(var pair:List.of(List.of(a,b),List.of(b,a)))jobs.add(pool.submit(()->{
+                gate.await();
+                try{friends.send(pair.get(0).profile(),0,pair.get(1).id());return "OK";}
+                catch(edu.szu.moments.api.ApiFailure failure){return failure.code();}
+            }));
+            gate.countDown();
+            assertThat(List.of(jobs.get(0).get(20,TimeUnit.SECONDS),jobs.get(1).get(20,TimeUnit.SECONDS))).containsExactlyInAnyOrder("OK","CONFLICT");
+            var row=db.queryForMap("SELECT id,recipient_id FROM friend_requests WHERE user_low=? AND user_high=?",Math.min(a.id(),b.id()),Math.max(a.id(),b.id()));
+            long request=((Number)row.get("id")).longValue();
+            var recipient=((Number)row.get("recipient_id")).longValue()==a.id()?a:b;
+            var accept=new CountDownLatch(1);var accepts=new ArrayList<Future<String>>();
+            for(int i=0;i<2;i++)accepts.add(pool.submit(()->{
+                accept.await();
+                try{friends.decide(recipient.profile(),0,request,"ACCEPT");return "OK";}
+                catch(edu.szu.moments.api.ApiFailure failure){return failure.code();}
+            }));
+            accept.countDown();
+            assertThat(List.of(accepts.get(0).get(20,TimeUnit.SECONDS),accepts.get(1).get(20,TimeUnit.SECONDS))).containsExactlyInAnyOrder("OK","CONFLICT");
+        }
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM friendships WHERE user_low=? AND user_high=?",Long.class,Math.min(a.id(),b.id()),Math.max(a.id(),b.id()))).isEqualTo(1);
+    }
+    @Test void disabledTargetAndStaleCallerCannotSendOrAccept(){
+        var a=user();var b=user();
+        long request=friends.send(a.profile(),0,b.id()).id();
+        db.update("UPDATE users SET status='DISABLED',token_version=1 WHERE id=?",a.id());
+        assertThatThrownBy(()->friends.decide(b.profile(),0,request,"ACCEPT"))
+                .isInstanceOfSatisfying(edu.szu.moments.api.ApiFailure.class,e->assertThat(e.status()).isEqualTo(HttpStatus.NOT_FOUND));
+        var c=user();
+        assertThatThrownBy(()->friends.send(c.profile(),0,a.id()))
+                .isInstanceOfSatisfying(edu.szu.moments.api.ApiFailure.class,e->assertThat(e.status()).isEqualTo(HttpStatus.NOT_FOUND));
+        db.update("UPDATE users SET token_version=1 WHERE id=?",c.id());
+        assertThatThrownBy(()->friends.send(c.profile(),0,b.id()))
+                .isInstanceOfSatisfying(edu.szu.moments.api.ApiFailure.class,e->assertThat(e.status()).isEqualTo(HttpStatus.UNAUTHORIZED));
+    }
+    @Test void parallelAuthorRelationshipsKeepCallerDirectionWithoutRetries()throws Exception{
+        var a=user();var b=user();
+        long request=friends.send(a.profile(),0,b.id()).id();
+        var durations=new ArrayList<Long>();
+        try(var pool=Executors.newFixedThreadPool(32)){
+            var gate=new CountDownLatch(1);var jobs=new ArrayList<Future<Long>>();
+            for(int i=0;i<256;i++){
+                var caller=i%2==0?a:b;var target=i%2==0?b:a;
+                String expected=i%2==0?"PENDING_SENT":"PENDING_RECEIVED";
+                jobs.add(pool.submit(()->{
+                    gate.await();long start=System.nanoTime();
+                    var row=call(HttpMethod.GET,"/users/"+target.id()+"/relationship",caller,null,200);
+                    assertThat(row.path("userId").asLong()).isEqualTo(target.id());
+                    assertThat(row.path("relationship").asText()).isEqualTo(expected);
+                    assertThat(row.path("requestId").asLong()).isEqualTo(request);
+                    return System.nanoTime()-start;
+                }));
+            }
+            gate.countDown();for(var job:jobs)durations.add(job.get(30,TimeUnit.SECONDS));
+        }
+        durations.sort(Long::compare);
+        System.out.printf("M01 relationship HTTP: requests=256 workers=32 success=256 wrongDirection=0 retries=0 p95Ms=%.3f%n",durations.get(243)/1e6);
+    }
     record User(long id,String account,String token){UserProfile profile(){return new UserProfile(id,account,account,"USER");}}
     @Test void renameAllowsDuplicatesUnicodeAndRejectsBadNames() {
         var a=user();var b=user();

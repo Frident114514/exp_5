@@ -8,6 +8,7 @@
 
 | 方法及路径 | 输入 | data |
 | --- | --- | --- |
+| GET /users/{id}/relationship | 目标用户ID；登录ACTIVE USER | userId/relationship/requestId；含SELF，详见[m01-profile.md](m01-profile.md) |
 | GET /users/search | keyword 必填，去首尾空白 1–64 字符；page/pageSize | 分页；每项 id/account/nickname/relationship/requestId |
 | POST /friend-requests | {"userId":7} | id/requester/recipient/status/createdAt/handledAt；HTTP 201 |
 | GET /friend-requests | direction=incoming 或 outgoing（默认 incoming）；page/pageSize | 本人的待处理申请分页，最新 ID 在前 |
