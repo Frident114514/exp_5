@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.*;
 
 import edu.szu.moments.api.ApiFailure;
+import edu.szu.moments.appointments.AidStatusText;
 import edu.szu.moments.appointments.AppointmentModels;
 import edu.szu.moments.mutualaid.MutualAidModels.*;
 import edu.szu.moments.posts.PostAccess;
@@ -124,6 +125,8 @@ public class HelpRequestService {
 
     private HelpRequestView view(HelpRequestEntity entity) {
         return new HelpRequestView(entity.getPostId(), entity.getStatus(), entity.getResolvedAt(),
-            entity.getResolvedBy(), entity.getCreatedAt(), entity.getUpdatedAt());
+            entity.getResolvedBy(), entity.getCreatedAt(), entity.getUpdatedAt(),
+            AidStatusText.help(entity.getStatus() == HelpStatus.UNRESOLVED
+                ? PostEntity.AidStatus.UNRESOLVED : PostEntity.AidStatus.RESOLVED));
     }
 }

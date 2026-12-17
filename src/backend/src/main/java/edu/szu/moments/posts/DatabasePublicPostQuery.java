@@ -121,11 +121,27 @@ public class DatabasePublicPostQuery implements PublicPostQuery {
         if (filter.aidStatus() != null) {
             where.append(" AND p.aid_status=:aid"); params.addValue("aid", filter.aidStatus().name());
         }
-        if (options.unresolved()) where.append(" AND ").append(KIND).append("='HELP' AND p.aid_status='UNRESOLVED'");
+        if (options.unresolved() && (filter.kind() == null || filter.kind() == PostEntity.Kind.HELP)) {
+            where.append(" AND ").append(KIND).append("='HELP' AND p.aid_status='UNRESOLVED'");
+        }
+        if (filter.status() != null) {
+            switch (filter.status()) {
+                case RECRUITING -> where.append(" AND (").append(BUSINESS).append(")='OPEN'");
+                case FULL -> where.append(" AND (").append(BUSINESS).append(")='FULL'");
+                case ENDED -> where.append(" AND (").append(BUSINESS)
+                    .append(") IN ('CLOSED','DEADLINE_PASSED','RESOLVED')");
+                case SEARCHING -> where.append(" AND (").append(BUSINESS).append(")='OPEN'");
+                case FOUND -> where.append(" AND (").append(BUSINESS).append(")='RESOLVED'");
+                case CLOSED -> where.append(" AND (").append(BUSINESS).append(")='CLOSED'");
+                case UNRESOLVED, RESOLVED -> {
+                    // 求助状态已通过 aidStatus 条件应用，这里避免重复过滤。
+                }
+            }
+        }
         if (options.businessStatus() != null) {
             where.append(" AND (").append(BUSINESS).append(")");
             if ("ENDED".equals(options.businessStatus())) {
-                where.append(" IN ('CLOSED','DEADLINE_PASSED')");
+                where.append(" IN ('CLOSED','DEADLINE_PASSED','RESOLVED')");
             } else {
                 where.append("=:business");
                 params.addValue("business", options.businessStatus());

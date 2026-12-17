@@ -1,0 +1,57 @@
+{
+  "account": {
+    "id": 7,
+    "account": "m07_wangyu",
+    "nickname": "王誉M07",
+    "role": "USER"
+  },
+  "posts": [
+    {
+      "id": 3,
+      "kind": "NORMAL",
+      "text": "M07 第4周实测动态：今天在图书馆三楼自习，安静适合复习。",
+      "tags": ["M07实测", "图书馆"]
+    },
+    {
+      "id": 4,
+      "kind": "NORMAL",
+      "text": "M07 第4周实测动态：食堂二楼的黄焖鸡米饭味道不错，排队时间也不长。",
+      "tags": ["M07实测", "食堂"]
+    },
+    {
+      "id": 5,
+      "kind": "NORMAL",
+      "text": "M07 第4周实测动态：傍晚在操场夜跑三公里，风很舒服。",
+      "tags": ["M07实测", "操场"]
+    },
+    {
+      "id": 6,
+      "kind": "HELP",
+      "aidStatus": "RESOLVED",
+      "text": "M07 第4周实测求助：周六下午需要两位同学帮忙搬宿舍箱子，有空的同学请留言。",
+      "tags": ["M07实测", "校内求助"]
+    }
+  ],
+  "helpFlow": {
+    "postId": 6,
+    "beforeResolve": {
+      "aidStatusUnresolvedIncludes": true,
+      "unresolvedFlagIncludes": true
+    },
+    "resolve": { "httpStatus": 200, "status": "RESOLVED" },
+    "repeatResolve": { "httpStatus": 409 },
+    "afterResolve": {
+      "aidStatusResolvedIncludes": true,
+      "aidStatusUnresolvedIncludes": false
+    }
+  },
+  "searches": [
+    { "keyword": "图书馆", "targetTypes": ["POST"], "ownPostIds": [3] },
+    { "keyword": "食堂", "targetTypes": ["POST"], "ownPostIds": [4] },
+    { "keyword": "操场", "targetTypes": ["POST"], "ownPostIds": [5] }
+  ],
+  "ratings": {
+    "status": "blocked",
+    "reason": "共享环境没有已批准的菜品/老师条目（DISH total=0, TEACHER total=0），无法提交 3 个菜品和 3 个老师评分。"
+  }
+}

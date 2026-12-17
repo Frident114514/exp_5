@@ -1,10 +1,13 @@
 package edu.szu.moments.mutualaid;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.*;
 
 import edu.szu.moments.api.ApiFailure;
 import edu.szu.moments.api.PageData;
+import edu.szu.moments.appointments.AidStatusText;
 import edu.szu.moments.appointments.AppointmentEntity;
 import edu.szu.moments.appointments.AppointmentModels.*;
 import edu.szu.moments.appointments.AppointmentRepository;
@@ -14,6 +17,8 @@ import edu.szu.moments.mutualaid.MutualAidModels.*;
 import edu.szu.moments.posts.PostAccess;
 import edu.szu.moments.posts.PostEntity;
 import edu.szu.moments.posts.PostFailure;
+import edu.szu.moments.posts.PostFilter;
+import edu.szu.moments.posts.PostStatus;
 import edu.szu.moments.posts.PostModels.PostSnapshot;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
@@ -134,18 +139,57 @@ public class MutualAidQueryService {
         if (page < 1 || pageSize < 1 || pageSize > 50) {
             throw new ApiFailure(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "页码从 1 开始，每页 1–50 条");
         }
+        PostFilter.StatusFilter filter = PostFilter.status(kind, status);
+        PostEntity.Kind parsedKind = filter.kind();
+        PostStatus parsedStatus = filter.status();
+        if (parsedKind == PostEntity.Kind.NORMAL) {
+            throw new ApiFailure(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "管理列表只支持互助类动态");
+        }
+        Instant now = clock.instant();
+        java.sql.Timestamp nowSql = java.sql.Timestamp.from(now);
         StringBuilder where = new StringBuilder(" where ")
             .append(edu.szu.moments.posts.DatabasePublicPostQuery.VISIBILITY.replace(":now", "?"))
             .append(" and coalesce(a.kind,p.kind) <> 'NORMAL' ");
         List<Object> args = new ArrayList<>();
-        args.add(java.sql.Timestamp.from(clock.instant()));
-        if (kind != null && !kind.isBlank()) {
+        args.add(nowSql);
+        if (parsedKind != null) {
             where.append(" and coalesce(a.kind,p.kind) = ? ");
-            args.add(kind.strip().toUpperCase(Locale.ROOT));
+            args.add(parsedKind.name());
         }
-        if (status != null && !status.isBlank()) {
-            where.append(" and coalesce(h.status, a.business_status) = ? ");
-            args.add(status.strip().toUpperCase(Locale.ROOT));
+        if (parsedStatus != null) {
+            switch (parsedKind) {
+                case HELP -> {
+                    where.append(" and coalesce(h.status, p.aid_status) = ? ");
+                    args.add(parsedStatus == PostStatus.UNRESOLVED ? "UNRESOLVED" : "RESOLVED");
+                }
+                case HELP_WANTED -> {
+                    if (parsedStatus == PostStatus.RECRUITING) {
+                        where.append(" and a.business_status not in ('CLOSED','RESOLVED','DEADLINE_PASSED')")
+                            .append(" and a.deadline > ? and a.approved_count < a.capacity ");
+                        args.add(nowSql);
+                    } else if (parsedStatus == PostStatus.FULL) {
+                        where.append(" and a.business_status not in ('CLOSED','RESOLVED','DEADLINE_PASSED')")
+                            .append(" and a.deadline > ? and a.approved_count >= a.capacity ");
+                        args.add(nowSql);
+                    } else if (parsedStatus == PostStatus.ENDED) {
+                        where.append(" and (a.business_status in ('CLOSED','RESOLVED','DEADLINE_PASSED')")
+                            .append(" or a.deadline <= ?) ");
+                        args.add(nowSql);
+                    }
+                }
+                case LOST_FOUND -> {
+                    String target = switch (parsedStatus) {
+                        case SEARCHING -> "OPEN";
+                        case FOUND -> "RESOLVED";
+                        case CLOSED -> "CLOSED";
+                        default -> throw new ApiFailure(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                            "失物状态只支持 寻找中、已找回、已关闭");
+                    };
+                    where.append(" and a.business_status = ? ");
+                    args.add(target);
+                }
+                default -> throw new ApiFailure(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "status 不适用于当前 kind");
+            }
         }
         String from = " from posts p left join help_requests h on h.post_id = p.id "
             + "left join appointments a on a.post_id = p.id " + where;
@@ -155,7 +199,7 @@ public class MutualAidQueryService {
         pageArgs.add((long) (page - 1) * pageSize);
         List<AdminPostView> items = jdbc.query(
             "select p.id, p.author_id, coalesce(a.kind,p.kind) kind, p.aid_status, p.created_at, p.updated_at, "
-                + "h.status help_status, a.id appointment_id, a.business_status, a.capacity, a.approved_count, "
+                + "h.status help_status, a.id appointment_id, a.business_status, a.capacity, a.approved_count, a.deadline, "
                 + "(select count(*) from appointment_attendance aa where aa.appointment_id = a.id) arrived_count"
                 + from + " order by p.created_at desc, p.id desc limit ? offset ?",
             (rs, rowNum) -> {
@@ -165,15 +209,29 @@ public class MutualAidQueryService {
                 BusinessStatus business = rs.getString("business_status") == null ? null
                     : BusinessStatus.valueOf(rs.getString("business_status"));
                 String helpStatus = rs.getString("help_status");
+                PostEntity.Kind kindValue = PostEntity.Kind.valueOf(rs.getString("kind"));
                 int registrationGap = capacity == null ? 0 : Math.max(0, capacity - approved);
                 int arrivalGap = capacity == null ? 0 : Math.max(0, capacity - arrived);
+                LocalDateTime deadline = rs.getObject("deadline", LocalDateTime.class);
+                String statusText;
+                if (kindValue == PostEntity.Kind.HELP) {
+                    String aid = rs.getString("aid_status");
+                    statusText = aid != null || helpStatus == null ? AidStatusText.help(
+                        aid == null ? null : PostEntity.AidStatus.valueOf(aid))
+                        : AidStatusText.help(HelpStatus.valueOf(helpStatus) == HelpStatus.UNRESOLVED
+                            ? PostEntity.AidStatus.UNRESOLVED : PostEntity.AidStatus.RESOLVED);
+                } else {
+                    statusText = AidStatusText.appointment(kindValue, business, approved, capacity,
+                        deadline == null ? null : deadline.toInstant(ZoneOffset.UTC), now);
+                }
                 return new AdminPostView(rs.getLong("id"), rs.getLong("author_id"),
-                    PostEntity.Kind.valueOf(rs.getString("kind")),
+                    kindValue,
                     helpStatus == null ? null : HelpStatus.valueOf(helpStatus),
                     rs.getString("aid_status"),
                     (Long) rs.getObject("appointment_id"), business, capacity, approved, arrived,
                     registrationGap, arrivalGap, gapStatus(business, capacity, approved, arrived),
-                    rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant());
+                    rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant(),
+                    statusText);
             }, pageArgs.toArray());
         return new PageData<>(items, page, pageSize, total == null ? 0 : total);
     }
@@ -192,7 +250,22 @@ public class MutualAidQueryService {
         return new MutualAidPostView(post.id(), post.authorId(), post.kind(), helpStatus,
             helpStatus == null ? null : helpStatus.name(), appointment == null ? null : appointment.getId(),
             business, capacity, approved, arrived, registrationGap, arrivalGap,
-            gapStatus(business, capacity, approved, arrived), actions(post.kind(), helpStatus, business, owner));
+            gapStatus(business, capacity, approved, arrived), actions(post.kind(), helpStatus, business, owner),
+            statusText(post, helpStatus, appointment));
+    }
+
+    private String statusText(PostSnapshot post, HelpStatus helpStatus, AppointmentEntity appointment) {
+        if (post.kind() == PostEntity.Kind.HELP) {
+            PostEntity.AidStatus aid = helpStatus == null ? post.aidStatus()
+                : helpStatus == HelpStatus.UNRESOLVED
+                    ? PostEntity.AidStatus.UNRESOLVED : PostEntity.AidStatus.RESOLVED;
+            return AidStatusText.help(aid);
+        }
+        if (appointment == null) {
+            return null;
+        }
+        return AidStatusText.appointment(post.kind(), appointment.getBusinessStatus(),
+            appointment.getApprovedCount(), appointment.getCapacity(), appointment.getDeadline(), clock.instant());
     }
 
     private List<String> actions(PostEntity.Kind kind, HelpStatus helpStatus, BusinessStatus business, boolean owner) {

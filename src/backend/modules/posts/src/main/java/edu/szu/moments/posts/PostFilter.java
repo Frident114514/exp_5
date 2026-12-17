@@ -9,10 +9,12 @@ import java.util.Locale;
 /**
  * 公开/管理列表过滤条件。
  * kind 与 aidStatus 由 M07 第三周新增：aidStatus 只在 kind=HELP 时生效，避免误筛缺人、失物和普通动态。
+ * status 由 M07 第 4 周新增：统一的对外中文状态筛选（未解决 / 招募中 / 寻找中等），
+ * 中文状态可推断 kind；内部枚举值需显式提供 kind。
  */
 public record PostFilter(Instant from, Instant until, String tag, String keyword,
                          Long authorId, PostEntity.Kind kind, PostEntity.AidStatus aidStatus,
-                         int page, int pageSize) {
+                         PostStatus status, int page, int pageSize) {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("uuuu-MM-dd")
         .withResolverStyle(ResolverStyle.STRICT);
@@ -20,11 +22,17 @@ public record PostFilter(Instant from, Instant until, String tag, String keyword
     /** 兼容旧调用方：不带分类条件。 */
     public static PostFilter parse(String from, String to, String tag, String keyword,
                                    Long authorId, int page, int pageSize) {
-        return parse(from, to, tag, keyword, authorId, null, null, page, pageSize);
+        return parse(from, to, tag, keyword, authorId, null, null, null, page, pageSize);
     }
 
     public static PostFilter parse(String from, String to, String tag, String keyword,
                                    Long authorId, String kind, String aidStatus,
+                                   int page, int pageSize) {
+        return parse(from, to, tag, keyword, authorId, kind, aidStatus, null, page, pageSize);
+    }
+
+    public static PostFilter parse(String from, String to, String tag, String keyword,
+                                   Long authorId, String kind, String aidStatus, String status,
                                    int page, int pageSize) {
         if (page < 1 || pageSize < 1 || pageSize > 50
                 || (long) (page - 1) * pageSize > Integer.MAX_VALUE) {
@@ -40,11 +48,38 @@ public record PostFilter(Instant from, Instant until, String tag, String keyword
         }
         tag = clean(tag, 20, "标签");
         keyword = clean(keyword, 100, "关键词");
-        PostEntity.Kind parsedKind = kind(kind);
+        StatusFilter parsed = status(kind, status);
+        PostEntity.Kind parsedKind = parsed.kind();
         PostEntity.AidStatus parsedStatus = aidStatus(aidStatus, parsedKind);
+        if (parsed.status() != null && parsedKind == PostEntity.Kind.HELP) {
+            PostEntity.AidStatus derived = parsed.status() == PostStatus.UNRESOLVED
+                ? PostEntity.AidStatus.UNRESOLVED : PostEntity.AidStatus.RESOLVED;
+            if (parsedStatus != null && parsedStatus != derived) {
+                throw PostFailure.invalid("aidStatus 与 status 冲突");
+            }
+            parsedStatus = derived;
+        }
         return new PostFilter(start == null ? null : start.atStartOfDay(ZONE).toInstant(),
             end == null ? null : end.plusDays(1).atStartOfDay(ZONE).toInstant(),
-            tag, keyword, authorId, parsedKind, parsedStatus, page, pageSize);
+            tag, keyword, authorId, parsedKind, parsedStatus, parsed.status(), page, pageSize);
+    }
+
+    /** 解析后的类型与业务状态；中文状态可推断 kind，未提供 kind 时内部状态值无法消歧。 */
+    public record StatusFilter(PostEntity.Kind kind, PostStatus status) {}
+
+    public static StatusFilter status(String kind, String status) {
+        PostEntity.Kind parsedKind = kind(kind);
+        if (status == null || status.isBlank()) {
+            return new StatusFilter(parsedKind, null);
+        }
+        PostStatus byLabel = PostStatus.fromLabel(status);
+        if (byLabel != null && parsedKind == null) {
+            parsedKind = byLabel.kind();
+        }
+        if (parsedKind == PostEntity.Kind.NORMAL) {
+            throw PostFailure.invalid("普通动态没有互助状态");
+        }
+        return new StatusFilter(parsedKind, PostStatus.parse(status, parsedKind));
     }
 
     private static PostEntity.Kind kind(String value) {

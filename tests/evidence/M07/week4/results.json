@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-17",
+  "branch": "feature/wy-week4-mutual-aid",
+  "baseCommit": "5f38470",
+  "mergedMain": "5f38470",
+  "mergeNote": "rebase 到最新 main，合并 M02/M03/M04/M06 第四周改动后重新运行测试；M02 的 businessStatus/visibilityStatus/interaction 字段与 M07 statusText 对齐，M06 的新预约字段与状态映射兼容。",
+  "mainTests": {
+    "command": ".\\mvnw.cmd -o -B -ntp \"-DargLine=-javaagent:$env:USERPROFILE\\.m2\\repository\\org\\mockito\\mockito-core\\5.17.0\\mockito-core-5.17.0.jar\" \"-Dtest=Appointment*Test,MutualAid*Test,HelpRequestServiceTest,PostFilterKindTest\" test",
+    "total": 49,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "byClass": {
+      "AppointmentMutualAidTest": 6,
+      "AppointmentPersistenceIntegrationTest": 6,
+      "AppointmentServiceTest": 8,
+      "AppointmentWorkflowTest": 6,
+      "HelpRequestServiceTest": 5,
+      "MutualAidContextTest": 1,
+      "MutualAidPersistenceTest": 4,
+      "MutualAidWeek4IntegrationTest": 5,
+      "PostFilterKindTest": 8
+    },
+    "environment": "JDK 25 compile-release 21, H2 for full-context integration test, Maven offline"
+  },
+  "postsModuleTests": {
+    "PostInputTest": { "total": 24, "failures": 0, "errors": 0, "skipped": 0 },
+    "PostIntegrationTest": {
+      "status": "blocked",
+      "total": 24,
+      "errors": 24,
+      "reason": "本机没有独立临时 MySQL 8.4 测试环境；测试提示使用 python3 scripts/run_mysql_tests.py。未记为通过。"
+    }
+  },
+  "sharedEnvironment": {
+    "api": "http://10.168.72.228:8080/api/v1",
+    "account": "m07_wangyu",
+    "userId": 7,
+    "posts": [3, 4, 5],
+    "helpPostId": 6,
+    "helpResolved": true,
+    "repeatResolveStatus": 409,
+    "searchKeywords": [
+      { "keyword": "图书馆", "postId": 3 },
+      { "keyword": "食堂", "postId": 4 },
+      { "keyword": "操场", "postId": 5 }
+    ],
+    "ratings": {
+      "status": "blocked",
+      "reason": "GET /campus-entities?type=DISH 与 type=TEACHER 均 total=0，没有已批准条目，无法提交 3 个菜品 + 3 个老师评分。"
+    },
+    "newCodeDeployed": false,
+    "note": "共享后端运行的是本轮推送前的版本；statusText/status 的共享环境复验待部署。"
+  },
+  "notVerified": [
+    "共享环境部署后的 status/statusText 实时复验",
+    "MySQL 8.4 上 Flyway V1-V12 迁移与约束复验",
+    "跨机/换网访问记录",
+    "M05 页面人工验收"
+  ]
+}

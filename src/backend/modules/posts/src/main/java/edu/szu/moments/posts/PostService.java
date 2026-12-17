@@ -169,7 +169,7 @@ public class PostService {
     private PostView withKind(PostView view, PostEntity.Kind kind) {
         return new PostView(view.id(), view.author(), view.text(), view.media(), view.tags(),
             view.createdAt(), view.updatedAt(), view.rating(), view.interaction(), kind, view.aidStatus(),
-            view.visibilityStatus(), view.businessStatus());
+            view.visibilityStatus(), view.businessStatus(), view.statusText());
     }
 
     public PageView<PostView> mine(int page, int pageSize) {
@@ -192,6 +192,10 @@ public class PostService {
     }
 
     private PageView<PostView> list(PostFilter filter) {
+        if (filter.status() != null && filter.kind() != PostEntity.Kind.HELP) {
+            // 缺人/失物的状态来自 appointments，M02 独立工程没有该数据；主工程走 PublicPostQuery。
+            throw PostFailure.dependency();
+        }
         var pageable = PageRequest.of(filter.page() - 1, filter.pageSize(),
             Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
         var page = posts.findAll(PostSpecifications.visible(filter), pageable);
@@ -305,13 +309,13 @@ public class PostService {
                 : appointment.visibilityStatus();
             String state = appointment == null
                 ? (post.getAidStatus() == null ? null : post.getAidStatus().name()) : appointment.businessStatus();
+            String statusText = PostStatus.label(post.getKind(), state);
             return new PostView(post.getId(), author, post.getText(),
                 List.copyOf(mediaMap.get(post.getId())),
                 List.copyOf(tagMap.getOrDefault(post.getId(), List.of())),
                 post.getCreatedAt(), post.getUpdatedAt(), ratingMap.get(post.getId()),
                 interactions.getOrDefault(post.getId(), InteractionSummary.EMPTY), post.getKind(), post.getAidStatus(),
-                visibility, state);
+                visibility, state, statusText);
         }).toList();
     }
 }
-

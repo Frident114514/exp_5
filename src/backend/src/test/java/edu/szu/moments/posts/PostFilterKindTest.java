@@ -59,4 +59,70 @@ class PostFilterKindTest {
         assertNull(filter.kind());
         assertNull(filter.aidStatus());
     }
+
+    @Test
+    void chineseStatusInfersKindAndMapsToInternalState() {
+        PostFilter help = PostFilter.parse(null, null, null, null, null,
+            null, null, "未解决", 1, 10);
+        assertEquals(PostEntity.Kind.HELP, help.kind());
+        assertEquals(PostEntity.AidStatus.UNRESOLVED, help.aidStatus());
+        assertEquals(PostStatus.UNRESOLVED, help.status());
+
+        PostFilter wanted = PostFilter.parse(null, null, null, null, null,
+            null, null, "已满员", 1, 10);
+        assertEquals(PostEntity.Kind.HELP_WANTED, wanted.kind());
+        assertNull(wanted.aidStatus());
+        assertEquals(PostStatus.FULL, wanted.status());
+
+        PostFilter lost = PostFilter.parse(null, null, null, null, null,
+            null, null, "已找回", 1, 10);
+        assertEquals(PostEntity.Kind.LOST_FOUND, lost.kind());
+        assertNull(lost.aidStatus());
+        assertEquals(PostStatus.FOUND, lost.status());
+    }
+
+    @Test
+    void statusAcceptsInternalEnumAndChineseUnderExplicitKind() {
+        assertEquals(PostStatus.RECRUITING, PostFilter.parse(null, null, null, null, null,
+            "HELP_WANTED", null, "OPEN", 1, 10).status());
+        assertEquals(PostStatus.FULL, PostFilter.parse(null, null, null, null, null,
+            "HELP_WANTED", null, "FULL", 1, 10).status());
+        assertEquals(PostStatus.ENDED, PostFilter.parse(null, null, null, null, null,
+            "HELP_WANTED", null, "DEADLINE_PASSED", 1, 10).status());
+        assertEquals(PostStatus.ENDED, PostFilter.parse(null, null, null, null, null,
+            "HELP_WANTED", null, "CLOSED", 1, 10).status());
+        assertEquals(PostStatus.ENDED, PostFilter.parse(null, null, null, null, null,
+            "HELP_WANTED", null, "RESOLVED", 1, 10).status());
+        assertEquals(PostStatus.SEARCHING, PostFilter.parse(null, null, null, null, null,
+            "LOST_FOUND", null, "OPEN", 1, 10).status());
+        assertEquals(PostStatus.FOUND, PostFilter.parse(null, null, null, null, null,
+            "LOST_FOUND", null, "RESOLVED", 1, 10).status());
+        assertEquals(PostStatus.CLOSED, PostFilter.parse(null, null, null, null, null,
+            "LOST_FOUND", null, "CLOSED", 1, 10).status());
+        PostFilter help = PostFilter.parse(null, null, null, null, null,
+            "HELP", null, "已解决", 1, 10);
+        assertEquals(PostEntity.AidStatus.RESOLVED, help.aidStatus());
+        assertEquals(PostStatus.RESOLVED, help.status());
+    }
+
+    @Test
+    void statusKindMismatchAndLegacyAidStatusConflictAreRejected() {
+        PostFailure mismatch = assertThrows(PostFailure.class,
+            () -> PostFilter.parse(null, null, null, null, null, "HELP_WANTED", null, "未解决", 1, 10));
+        assertEquals(400, mismatch.status());
+        assertTrue(mismatch.getMessage().contains("status"));
+
+        PostFailure normal = assertThrows(PostFailure.class,
+            () -> PostFilter.parse(null, null, null, null, null, "NORMAL", null, "未解决", 1, 10));
+        assertEquals(400, normal.status());
+
+        PostFailure internalWithoutKind = assertThrows(PostFailure.class,
+            () -> PostFilter.parse(null, null, null, null, null, null, null, "OPEN", 1, 10));
+        assertEquals(400, internalWithoutKind.status());
+
+        PostFailure conflict = assertThrows(PostFailure.class,
+            () -> PostFilter.parse(null, null, null, null, null, "HELP", "UNRESOLVED", "已解决", 1, 10));
+        assertEquals(400, conflict.status());
+        assertTrue(conflict.getMessage().contains("冲突"));
+    }
 }

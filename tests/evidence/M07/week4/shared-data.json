@@ -1,0 +1,224 @@
+{
+  "environment": {
+    "api": "http://10.168.72.228:8080/api/v1",
+    "host": "10.168.72.228 (组长电脑共享环境，ZeroTier 08752e18b15004a8)",
+    "time": "2026-12-17T04:22:57.372Z",
+    "account": "m07_wangyu",
+    "note": "共享后端在本轮代码推送前运行；第4周 status/statusText 新代码尚未部署到共享主机，相关验证以本地 H2 测试为准。",
+    "user": {
+      "id": 7,
+      "account": "m07_wangyu",
+      "nickname": "王誉M07",
+      "role": "USER",
+      "avatarUrl": null
+    }
+  },
+  "ratings": {
+    "blocked": true,
+    "detail": [
+      "DISH: 共享环境仅 0 个已批准条目，无法提交 3 个评分",
+      "TEACHER: 共享环境仅 0 个已批准条目，无法提交 3 个评分"
+    ],
+    "dish": {
+      "availableApproved": 0,
+      "ids": []
+    },
+    "teacher": {
+      "availableApproved": 0,
+      "ids": []
+    }
+  },
+  "posts": [
+    {
+      "kind": "NORMAL",
+      "text": "M07 第4周实测动态：今天在图书馆三楼自习，安静适合复习。",
+      "tags": [
+        "M07实测",
+        "图书馆"
+      ],
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "data": {
+          "id": 3
+        },
+        "message": ""
+      }
+    },
+    {
+      "kind": "NORMAL",
+      "text": "M07 第4周实测动态：食堂二楼的黄焖鸡米饭味道不错，排队时间也不长。",
+      "tags": [
+        "M07实测",
+        "食堂"
+      ],
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "data": {
+          "id": 4
+        },
+        "message": ""
+      }
+    },
+    {
+      "kind": "NORMAL",
+      "text": "M07 第4周实测动态：傍晚在操场夜跑三公里，风很舒服。",
+      "tags": [
+        "M07实测",
+        "操场"
+      ],
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "data": {
+          "id": 5
+        },
+        "message": ""
+      }
+    },
+    {
+      "kind": "HELP",
+      "text": "M07 第4周实测求助：周六下午需要两位同学帮忙搬宿舍箱子，有空的同学请留言。",
+      "tags": [
+        "M07实测",
+        "校内求助"
+      ],
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "data": {
+          "id": 6
+        },
+        "message": ""
+      }
+    }
+  ],
+  "helpFlow": {
+    "postId": 6,
+    "createStatus": 200,
+    "beforeResolve": {
+      "aidStatusUnresolvedIds": [
+        6
+      ],
+      "unresolvedFlagIds": [
+        6
+      ]
+    },
+    "resolve": {
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "data": {
+          "postId": 6,
+          "status": "RESOLVED",
+          "resolvedAt": "2026-12-17T04:22:57.509480400Z",
+          "resolvedBy": 7,
+          "createdAt": "2026-12-17T04:22:56.723233Z",
+          "updatedAt": "2026-12-17T04:22:57.509480400Z"
+        },
+        "message": ""
+      }
+    },
+    "repeatResolve": {
+      "status": 409,
+      "response": {
+        "code": "CONFLICT",
+        "data": null,
+        "message": "求助已解决，不能重新打开；请发布新动态"
+      }
+    },
+    "afterResolve": {
+      "aidStatusResolvedIds": [
+        6
+      ],
+      "aidStatusUnresolvedIds": []
+    },
+    "detail": {
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "data": {
+          "postId": 6,
+          "status": "RESOLVED",
+          "resolvedAt": "2026-12-17T04:22:57.509480Z",
+          "resolvedBy": 7,
+          "createdAt": "2026-12-17T04:22:56.723233Z",
+          "updatedAt": "2026-12-17T04:22:57.509480Z"
+        },
+        "message": ""
+      }
+    }
+  },
+  "searches": [
+    {
+      "keyword": "图书馆",
+      "status": 200,
+      "code": "OK",
+      "total": 1,
+      "engine": null,
+      "itemIds": [
+        3
+      ],
+      "ownPostIds": [
+        3
+      ]
+    },
+    {
+      "keyword": "食堂",
+      "status": 200,
+      "code": "OK",
+      "total": 1,
+      "engine": null,
+      "itemIds": [
+        4
+      ],
+      "ownPostIds": [
+        4
+      ]
+    },
+    {
+      "keyword": "操场",
+      "status": 200,
+      "code": "OK",
+      "total": 1,
+      "engine": null,
+      "itemIds": [
+        5
+      ],
+      "ownPostIds": [
+        5
+      ]
+    }
+  ],
+  "notes": [],
+  "myPosts": {
+    "status": 200,
+    "ids": [
+      {
+        "id": 6,
+        "kind": "HELP",
+        "aidStatus": "RESOLVED",
+        "text": "M07 第4周实测求助：周六下午需要两位同学帮忙搬宿舍箱子，有空的同学请留言。"
+      },
+      {
+        "id": 5,
+        "kind": "NORMAL",
+        "aidStatus": null,
+        "text": "M07 第4周实测动态：傍晚在操场夜跑三公里，风很舒服。"
+      },
+      {
+        "id": 4,
+        "kind": "NORMAL",
+        "aidStatus": null,
+        "text": "M07 第4周实测动态：食堂二楼的黄焖鸡米饭味道不错，排队时间也不长。"
+      },
+      {
+        "id": 3,
+        "kind": "NORMAL",
+        "aidStatus": null,
+        "text": "M07 第4周实测动态：今天在图书馆三楼自习，安静适合复习。"
+      }
+    ]
+  }
+}

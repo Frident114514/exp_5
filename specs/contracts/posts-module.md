@@ -83,10 +83,17 @@ GET /api/v1/posts?from=2026-11-18&to=2026-11-18&tag=校园&kind=HELP&aidStatus=U
 - `aidStatus`：`UNRESOLVED`、`RESOLVED`；**只在 `kind=HELP` 时生效**，其它情况忽略，保证“未解决”筛选不会误伤缺人、失物和普通动态。
 - 列表与详情响应末尾新增 `kind`、`aidStatus` 两个只读字段；不带新参数时行为与原来完全一致，分页 `total` 与过滤条件一致。
 
+第四周新增（M07，详细语义见 [mutual-aid-module.md](mutual-aid-module.md)）：
+
+- `status`：可选中文对外状态筛选。求助 `未解决/已解决`；缺人 `招募中/已满员/已结束`；失物 `寻找中/已找回/已关闭`。中文状态省略 `kind` 时可推断类型；也可在 `kind` 明确时使用对应内部枚举值。取值非法、类型不匹配或与 `aidStatus` 矛盾时返回 400。
+- 列表/详情/本人动态/管理动态的 `PostView` 末尾追加只读 `statusText`（普通动态为 `null`）；`statusText` 由服务端按互助状态机计算，内部 `aidStatus` 等字段保留。
+- `unresolved` 仅对求助生效：不指定 `kind` 时只返回未解决求助；显式 `kind=HELP_WANTED/LOST_FOUND/NORMAL` 时忽略，不误伤其他类型。
+- M02 第四周已在 `PostView` 增加 `interaction`、`visibilityStatus`、`businessStatus` 字段及 `media.previewUrl`（详见 [m02-week4-6.md](m02-week4-6.md)）；M07 的 `statusText` 追加在这些字段之后。`GET /users/{authorId}/posts` 同样支持 `kind`、`businessStatus` 与 `status`，其中 `status` 与 `businessStatus` 同时出现时取交集。
+
 ### 后台筛选与删除
 
 ```http
-GET /api/v1/admin/posts?keyword=校园&authorId=7&from=2026-11-18&kind=HELP&page=1
+GET /api/v1/admin/posts?keyword=校园&authorId=7&from=2026-11-18&kind=HELP&status=未解决&page=1
 DELETE /api/v1/admin/posts/101
 ```
 
@@ -100,4 +107,3 @@ DELETE /api/v1/admin/posts/101
 - 媒体绑定冲突：HTTP 409，`{"code":"CONFLICT","data":null,"message":"媒体已绑定其他动态"}`。
 
 示例用于联调，均为虚构数据；测试实际结果见 `tests/evidence/M02/`。
-

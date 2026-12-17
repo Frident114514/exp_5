@@ -125,6 +125,11 @@
 - 非法时间、空原因、超长申请资料或不支持的状态：400。
 - 取消已通过报名重复请求返回同一 `CANCELLED` 记录，不再增加名额。
 
+## 第 4 周对外中文状态（M07）
+
+- `AppointmentView` 在 `registrationNotice` 之后追加只读 `statusText`：缺人为 `招募中/已满员/已结束`（到期或 `businessStatus` 为 `CLOSED/RESOLVED/DEADLINE_PASSED` 即已结束；未到期且 `approvedCount >= capacity` 为已满员；其余为招募中），失物为 `寻找中/已找回/已关闭`。内部 `businessStatus` 枚举保留，映射口径与 [mutual-aid-module.md](mutual-aid-module.md) 一致。
+- 待审核不占名额，因此待审核人数不参与“已满员”判断。
+
 ## 交接给 M05/M08
 
 - M05 页面展示 `slotPolicyNotice`，报名表单提交 `applicantNote`，审核页展示 `submittedConditions` 与 `applicantNote`；物品库存使用新 `item-inventory-adjustments` 接口，不再把名额调整当物品库存。

@@ -36,7 +36,17 @@ public final class PostModels {
                            List<String> tags, Instant createdAt, Instant updatedAt,
                            RatingSummary rating, @JsonUnwrapped InteractionSummary interaction,
                            PostEntity.Kind kind, PostEntity.AidStatus aidStatus,
-                           String visibilityStatus, String businessStatus) {}
+                           String visibilityStatus, String businessStatus, String statusText) {
+        /** 兼容 M02 既有调用方：未提供中文状态时 statusText 为 null。 */
+        public PostView(long id, Author author, String text, List<MediaView> media,
+                        List<String> tags, Instant createdAt, Instant updatedAt,
+                        RatingSummary rating, InteractionSummary interaction,
+                        PostEntity.Kind kind, PostEntity.AidStatus aidStatus,
+                        String visibilityStatus, String businessStatus) {
+            this(id, author, text, media, tags, createdAt, updatedAt, rating, interaction,
+                kind, aidStatus, visibilityStatus, businessStatus, null);
+        }
+    }
     public record AdminPostView(@JsonUnwrapped PostView post, Instant publishAt,
                                 Instant deadline, Integer capacity, Integer remainingCount) {}
     public record PageView<T>(List<T> items, int page, int pageSize, long total) {}

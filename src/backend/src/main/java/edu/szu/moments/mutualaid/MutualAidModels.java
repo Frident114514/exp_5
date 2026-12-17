@@ -15,7 +15,7 @@ public final class MutualAidModels {
     public enum HelpStatus { UNRESOLVED, RESOLVED }
 
     public record HelpRequestView(long postId, HelpStatus status, Instant resolvedAt, Long resolvedBy,
-                                  Instant createdAt, Instant updatedAt) {}
+                                  Instant createdAt, Instant updatedAt, String statusText) {}
 
     /** 求助状态动作；只接受 RESOLVE，没有 REOPEN。 */
     public record HelpStatusRequest(String action) {}
@@ -29,7 +29,7 @@ public final class MutualAidModels {
                                     String aidStatus, Long appointmentId, BusinessStatus businessStatus,
                                     Integer capacity, Integer approvedCount, Integer arrivedCount,
                                     Integer registrationGap, Integer arrivalGap, GapStatus gapStatus,
-                                    List<String> actions) {}
+                                    List<String> actions, String statusText) {}
 
     public record OperationLogView(long id, long postId, long actorId, String action, String fromStatus,
                                    String toStatus, String detail, Instant createdAt) {}
@@ -38,5 +38,5 @@ public final class MutualAidModels {
                                 String aidStatus, Long appointmentId, BusinessStatus businessStatus,
                                 Integer capacity, Integer approvedCount, Integer arrivedCount,
                                 Integer registrationGap, Integer arrivalGap, GapStatus gapStatus,
-                                Instant createdAt, Instant updatedAt) {}
+                                Instant createdAt, Instant updatedAt, String statusText) {}
 }
