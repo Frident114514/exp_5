@@ -4,6 +4,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -96,7 +98,58 @@ public class LlmGatewayClient {
             return LlmOutcome.success(parsed);
         } catch (Exception ex) {
             LOG.warn("LLM 查询理解调用失败，已回退普通检索: {}", ex.getClass().getSimpleName());
-            return LlmOutcome.fallback("模型调用超时或不可用（" + ex.getClass().getSimpleName() + "），已自动回退普通检索");
+            if (isTimeoutException(ex)) {
+                return LlmOutcome.timeoutFallback("智能搜索响应超时，已自动切换为普通关键词检索");
+            }
+            return LlmOutcome.fallback("智能搜索暂时不可用，已自动切换为普通关键词检索");
+        }
+    }
+
+    public LlmOutcome<PostSuggestionPayload> suggestPostDraftAndTags(String text,
+                                                                     List<String> existingTags,
+                                                                     int maxTags,
+                                                                     Long actorUserId) {
+        QuotaDecision gate = checkAndConsumeQuota(actorUserId);
+        if (!gate.allowed()) {
+            return LlmOutcome.fallback(gate.reason());
+        }
+        String systemPrompt = """
+            你是校园动态发布辅助助手。请根据用户已输入的草稿，提供1条润色文案建议（不超过150字，保持原意不编造事实）和最多 %d 个简洁校园标签（每个2-10字，不含#）。
+            只允许返回 JSON：{"suggestedText":"...","suggestedTags":["..."],"reason":"建议理由"}
+            """.formatted(maxTags);
+        String userPrompt = "当前正文：" + text + "\n已有标签：" + (existingTags == null ? List.of() : existingTags);
+        try {
+            String rawContent = transport.chatCompletion(
+                systemPrompt,
+                userPrompt,
+                Duration.ofMillis(Math.max(300L, properties.getLlmTimeoutMs()))
+            );
+            String jsonText = extractJsonObject(rawContent);
+            JsonNode node = json.readTree(jsonText);
+            String suggestedText = sanitizeText(node.path("suggestedText").asText(null), 180);
+            List<String> tags = new ArrayList<>();
+            for (JsonNode t : node.path("suggestedTags")) {
+                String clean = sanitizeText(t.asText(""), 20);
+                if (clean != null) {
+                    if (clean.startsWith("#")) {
+                        clean = clean.substring(1).trim();
+                    }
+                    if (!clean.isEmpty() && !tags.contains(clean) && tags.size() < maxTags) {
+                        tags.add(clean);
+                    }
+                }
+            }
+            String reason = sanitizeText(node.path("reason").asText(null), 120);
+            if (reason == null) {
+                reason = "根据当前正文提炼的表达与标签建议，请确认后再采用";
+            }
+            return LlmOutcome.success(new PostSuggestionPayload(suggestedText, List.copyOf(tags), reason));
+        } catch (Exception ex) {
+            LOG.warn("LLM 文案与标签建议调用失败，已回退规则建议: {}", ex.getClass().getSimpleName());
+            if (isTimeoutException(ex)) {
+                return LlmOutcome.timeoutFallback("智能建议响应超时，已切换为本地标签推荐");
+            }
+            return LlmOutcome.fallback("智能建议暂时不可用，已切换为本地标签推荐");
         }
     }
 
@@ -355,6 +408,17 @@ public class LlmGatewayClient {
         return set.isEmpty() ? List.of(TargetType.POST) : List.copyOf(set);
     }
 
+    private static boolean isTimeoutException(Throwable ex) {
+        Throwable cur = ex;
+        while (cur != null) {
+            if (cur instanceof TimeoutException || cur instanceof HttpTimeoutException) {
+                return true;
+            }
+            cur = cur.getCause();
+        }
+        return false;
+    }
+
     @FunctionalInterface
     public interface LlmTransport {
         String chatCompletion(String systemPrompt, String userPrompt, Duration timeout) throws Exception;
@@ -362,13 +426,19 @@ public class LlmGatewayClient {
 
     private record QuotaDecision(boolean allowed, String reason) {}
 
-    public record LlmOutcome<T>(boolean succeeded, T value, String fallbackReason) {
+    public record PostSuggestionPayload(String suggestedText, List<String> suggestedTags, String reason) {}
+
+    public record LlmOutcome<T>(boolean succeeded, T value, String fallbackReason, boolean timedOut) {
         public static <T> LlmOutcome<T> success(T value) {
-            return new LlmOutcome<>(true, value, null);
+            return new LlmOutcome<>(true, value, null, false);
         }
 
         public static <T> LlmOutcome<T> fallback(String reason) {
-            return new LlmOutcome<>(false, null, reason);
+            return new LlmOutcome<>(false, null, reason, false);
+        }
+
+        public static <T> LlmOutcome<T> timeoutFallback(String reason) {
+            return new LlmOutcome<>(false, null, reason, true);
         }
     }
 }

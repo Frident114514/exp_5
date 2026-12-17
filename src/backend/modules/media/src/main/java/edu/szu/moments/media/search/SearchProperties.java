@@ -11,7 +11,7 @@ public class SearchProperties {
     private boolean llmEnabled = true;
     private String llmBaseUrl = "";
     private String llmApiKey = "";
-    private String llmModel = "gpt-4o-mini";
+    private String llmModel = "glm-5.3-flash";
     private long llmTimeoutMs = 3000L;
     private int llmDailyGlobalQuota = 200;
     private int llmDailyUserQuota = 20;

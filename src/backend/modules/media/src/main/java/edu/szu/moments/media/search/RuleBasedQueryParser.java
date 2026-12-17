@@ -77,17 +77,18 @@ public class RuleBasedQueryParser {
         String hotTerm = buildHotTerm(keyword, tag, text);
 
         StringBuilder summary = new StringBuilder("普通关键词检索");
-        if (contentType != ContentFilterType.ALL) {
-            summary.append(" · 类型=").append(contentType.name());
-        }
-        if (dateFrom != null) {
-            summary.append(" · 时间=").append(dateFrom).append("~").append(dateTo);
+        if (keyword != null) {
+            summary.append("：").append(keyword);
         }
         if (tag != null) {
-            summary.append(" · 标签=#").append(tag);
+            summary.append(" #").append(tag);
         }
-        if (keyword != null) {
-            summary.append(" · 关键词=").append(keyword);
+        if (contentType == ContentFilterType.VIDEO) {
+            summary.append("（仅看视频）");
+        } else if (contentType == ContentFilterType.IMAGE) {
+            summary.append("（仅看图片）");
+        } else if (contentType == ContentFilterType.TEXT) {
+            summary.append("（仅看纯文字）");
         }
 
         return new ParsedSearchIntent(
