@@ -77,6 +77,11 @@ public class MediaEntity {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
+    public void bindToComment(Instant now) {
+        this.status = MediaStatus.ACTIVE;
+        this.updatedAt = now;
+    }
+
     public void bindToPost(long postId, int sortOrder, Instant now) {
         this.postId = postId;
         this.status = MediaStatus.ACTIVE;

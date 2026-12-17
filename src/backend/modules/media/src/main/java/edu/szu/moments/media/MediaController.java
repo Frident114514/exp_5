@@ -123,7 +123,7 @@ public class MediaController {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType(thumb.mimeType()));
         headers.add(HttpHeaders.CONTENT_DISPOSITION, "inline");
-        headers.setCacheControl("public, max-age=300");
+        headers.setCacheControl("private, no-store");
         headers.setContentLength(thumb.content().length);
         return new ResponseEntity<>(thumb.content(), headers, HttpStatus.OK);
     }
@@ -175,7 +175,7 @@ public class MediaController {
         headers.add(HttpHeaders.ACCEPT_RANGES, "bytes");
         headers.add(HttpHeaders.CONTENT_DISPOSITION, "inline");
         headers.setETag(desc.etag());
-        headers.setCacheControl("public, max-age=60");
+        headers.setCacheControl("private, no-store");
         headers.setContentLength(desc.range().length());
         if (desc.partial()) {
             headers.add(HttpHeaders.CONTENT_RANGE, desc.range().contentRangeHeader());

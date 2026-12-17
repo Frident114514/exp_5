@@ -36,7 +36,7 @@ public class InteractionController {
     @PostMapping("/posts/{postId}/comments")
     public ApiResponse<CommentView> addComment(
             @PathVariable long postId, @RequestBody JsonNode body) {
-        return ApiResponse.ok(service.addComment(postId, parser.parseComment(body)));
+        return ApiResponse.ok(service.addComment(postId, parser.parseCommentInput(body)));
     }
 
     @DeleteMapping("/posts/{postId}/comments/{commentId}")

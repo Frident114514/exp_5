@@ -67,3 +67,7 @@ campus_entity_ratings、campus_entity_likes 的主键为 (entity_id, month_start
 - friend_recommendation_batches.interest_initialized：默认false；首次非空兴趣后的读取允许对旧批次做一次重建，完成后true，后续本周不再因兴趣保存重建；拒绝记录在同一事务保留。
 - friend_recommendations / friend_recommendation_pool.interest_similarity：默认0，约束0至1，与原tag_similarity含义分开，迁移不改旧候选状态或好友关系。
 - 旧user_interests导入状态版本1，时间记迁移时刻；没有选择的账号初始无状态行。迁移前备份，旧版停止写入后启动新版执行V15，不修改V1至V14。M02读取新版user_interests及版本信息接兴趣流；画像快照另由M02负责。
+
+## M04 评论媒体（V14）
+
+comments.content 保持非空 VARCHAR(500)，移除最少一字符的旧检查以容纳纯图，CommentInput 校验至少具备一种内容。comment_images 以 media_id 唯一绑定，(comment_id,position_no) 唯一，序号 0–2；已绑定图片为 ACTIVE 且 post_id 为空。comment_requests 按 (user_id,request_key) 去重。删除后保留请求映射，禁止旧请求复活。升级前停止旧服务并备份，先应用 V13 再由 Flyway 执行 V14，保留旧评论。成就按有效记录实时查询，无额外积分表。
