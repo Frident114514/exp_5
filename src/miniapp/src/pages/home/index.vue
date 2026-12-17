@@ -10,7 +10,7 @@
  */
 import { computed } from 'vue'
 import AppButton from '@/components/AppButton.vue'
-import { resolveApiBaseUrl } from '@/config/env'
+import Avatar from '@/components/Avatar.vue'
 import { ROUTES, type RouteName } from '@/config/routes'
 import { authStore } from '@/stores/auth'
 import { confirmAction, toastInfo } from '@/utils/feedback'
@@ -19,8 +19,6 @@ import { openRoute, requireLogin } from '@/utils/navigate'
 const isLoggedIn = computed(() => authStore.isLoggedIn)
 const currentUser = computed(() => authStore.user)
 const roleText = computed(() => (authStore.isAdmin ? '管理员' : '普通用户'))
-
-const apiBaseUrl = resolveApiBaseUrl()
 
 const ENTRY_TEXT: Record<string, { title: string; desc: string }> = {
   square: { title: '看广场', desc: '浏览大家发的图文与视频，可按标签和日期筛选' },
@@ -73,9 +71,7 @@ async function logout(): Promise<void> {
 
       <view class="hero__status">
         <template v-if="isLoggedIn">
-          <view class="hero__avatar">
-            <text class="hero__avatar-text">{{ (currentUser?.nickname ?? '?').slice(0, 1) }}</text>
-          </view>
+          <Avatar :url="currentUser?.avatarUrl" :name="currentUser?.nickname" :size="80" />
           <view class="hero__who">
             <text class="hero__name">{{ currentUser?.nickname }}</text>
             <text class="hero__meta">{{ roleText }} · {{ currentUser?.account }}</text>
@@ -121,17 +117,8 @@ async function logout(): Promise<void> {
       </view>
     </view>
 
-    <!-- 运行环境（联调用，产品上可隐藏） -->
-    <view class="section">
-      <text class="section__title">运行环境</text>
-      <view class="env-row">
-        <text class="env-row__label">API 地址</text>
-        <text class="env-row__value">{{ apiBaseUrl }}</text>
-      </view>
-    </view>
-
     <view class="footer">
-      <text class="text-caption">M05 · 账号与公共层已就绪，发布/广场/详情由 M06、M07 实现</text>
+      <text class="text-caption">拾光圈 · 记录校园里的每一刻</text>
     </view>
   </view>
 </template>

@@ -39,6 +39,8 @@ export interface AuthUser {
   role: UserRole
   status?: UserStatus
   createdAt?: string
+  /** 站内相对路径，如 /api/v1/avatars/{uuid}；可为空。 */
+  avatarUrl?: string | null
 }
 
 /** `POST /auth/login` 请求体。 */
@@ -89,6 +91,7 @@ export const AUTH_SESSION_COMPAT_KEY = 'moments.auth.session'
 export interface Author {
   id: number
   nickname: string
+  avatarUrl?: string | null
 }
 
 /** M06 对作者摘要的历史命名。 */
@@ -101,6 +104,8 @@ export interface MediaItem {
   id: number
   type: MediaType
   url: string
+  /** 列表封面/缩略图：图片为缩略图，视频为封面；缺省时回退 url。 */
+  previewUrl?: string | null
 }
 
 /** M06 对媒体项的历史命名。 */
@@ -130,6 +135,16 @@ export interface PostSummary {
   kind?: PostKind
   /** 仅 kind=HELP 时有值。 */
   aidStatus?: AidStatus | null
+  /** 互动摘要（M02 week4 统一批量返回）；旧服务端缺省时按 0/false 处理。 */
+  likeCount?: number
+  commentCount?: number
+  liked?: boolean
+  /** 当前用户对该动态的评分（1–5），未评分或未登录为 null。 */
+  myRating?: number | null
+  /** PUBLIC / SCHEDULED / HIDDEN；旧服务端缺省。 */
+  visibilityStatus?: 'PUBLIC' | 'SCHEDULED' | 'HIDDEN'
+  /** 业务状态（求助/失物/缺人/预约），已公开普通动态为 null。 */
+  businessStatus?: string | null
 }
 
 /** 详情（`GET /posts/{postId}`），当前与列表项同形状。 */
@@ -228,6 +243,37 @@ export interface MediaUploadResult {
   mediaId: number
   type: MediaType
   url: string
+  mimeType?: string
+  size?: number
+  status?: string
+  createdAt?: string
+}
+
+/* ------------------------------------------------------------------ 资料与作者（M01 week4） */
+
+/** `GET /users/{id}/profile` 返回的作者公开资料，不含账号等敏感字段。 */
+export interface PublicProfile {
+  id: number
+  nickname: string
+  avatarUrl?: string | null
+}
+
+/* ------------------------------------------------------------------ 帖子互动（M04 week4） */
+
+/** `PUT /posts/{postId}/rating` 成功返回：本人评分与最新评分摘要。 */
+export interface PostRatingResult {
+  score: number
+  rating: RatingSummary
+}
+
+/** `POST /search/post-suggestions` 返回：仅建议、不自动采用。 */
+export interface PostSuggestionResult {
+  engineMode?: string
+  fallbackReason?: string | null
+  autoApplied: boolean
+  suggestedText?: string | null
+  suggestedTags: string[]
+  reason?: string
 }
 
 /* ------------------------------------------------------------------ 错误 */
@@ -518,4 +564,7 @@ export interface FriendRecommendationResult {
   weekStart: string
   generatedAt: string | null
   items: FriendRecommendation[]
+  /** 本周剩余候选全部处理完；系统不自动关闭“接收好友推荐”。 */
+  exhausted?: boolean
+  message?: string | null
 }

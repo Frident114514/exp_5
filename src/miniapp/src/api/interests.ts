@@ -11,7 +11,7 @@
  * 关闭“接收好友推荐”时服务端返回空列表且 generatedAt 为 null，不触发生成。
  */
 
-import { get, put } from './http.ts'
+import { del, get, put } from './http.ts'
 import type {
   FriendRecommendationResult,
   InterestCatalog,
@@ -60,4 +60,9 @@ export function saveRecommendationSettings(settings: RecommendationSettings): Pr
 /** 本周好友推荐名单；关闭接收时 items 为空、generatedAt 为 null。 */
 export function getFriendRecommendations(): Promise<FriendRecommendationResult> {
   return get<FriendRecommendationResult>(INTEREST_ENDPOINTS.recommendations)
+}
+
+/** 拒绝本周已展示的候选：本周不再出现，且不立即补位。 */
+export function rejectRecommendation(userId: number): Promise<null> {
+  return del<null>(`${INTEREST_ENDPOINTS.recommendations}/${userId}`)
 }

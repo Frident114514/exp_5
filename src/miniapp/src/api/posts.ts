@@ -29,6 +29,8 @@ export interface PostListQuery {
   sort?: FeedSort
   kind?: PostKind
   aidStatus?: AidStatus
+  /** 预约/互助业务状态；须与 kind 匹配，不匹配由服务端返回 400。 */
+  businessStatus?: string
   friendsOnly?: boolean
   pendingParticipation?: boolean
   unresolved?: boolean
@@ -69,6 +71,7 @@ export function createPostsApi(client: ApiClient): PostsApi {
           sort: query.sort,
           kind: query.kind,
           aidStatus: query.aidStatus,
+          businessStatus: query.businessStatus,
           friendsOnly: flag(query.friendsOnly),
           pendingParticipation: flag(query.pendingParticipation),
           unresolved: flag(query.unresolved),

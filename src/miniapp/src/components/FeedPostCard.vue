@@ -1,165 +1,278 @@
 <template>
-  <view class="card" hover-class="card--active" :hover-stay-time="80" @tap="onTap">
-    <view class="card__head">
-      <view class="card__avatar">{{ avatarText }}</view>
-      <view class="card__head-main">
-        <text class="card__author">{{ authorName }}</text>
-        <text class="card__time">{{ timeText }}</text>
+  <view class="card" hover-class="card--active" :hover-stay-time="80" @tap="onOpen">
+    <!-- 左媒体：首图缩略图 / 视频封面 / 纯文字默认背景 -->
+    <view class="card__media">
+      <MediaPlaceholder v-if="hasMedia" :media="post.media" variant="card" />
+      <view v-else class="card__media-default">
+        <text class="card__media-glyph">✎</text>
+        <text class="card__media-caption">日常分享</text>
       </view>
-      <text v-if="kindLabel" class="card__kind" :class="kindClass">{{ kindLabel }}</text>
-      <text class="card__rating">{{ ratingText }}</text>
     </view>
 
-    <text v-if="excerpt" class="card__text">{{ excerpt }}</text>
-    <text v-else class="card__text card__text--muted">（无正文，仅媒体内容）</text>
+    <!-- 右信息区 -->
+    <view class="card__body">
+      <view class="card__head">
+        <view class="card__author-wrap" @tap.stop="onAuthor">
+          <Avatar :url="post.author?.avatarUrl" :name="authorName" :size="52" />
+          <text class="card__author">{{ authorName }}</text>
+        </view>
+        <text class="card__time">{{ timeText }}</text>
+      </view>
 
-    <MediaPlaceholder v-if="hasMedia" :media="post.media" variant="card" />
-    <TagRow v-if="post.tags && post.tags.length" :tags="post.tags" />
+      <text class="card__text">{{ excerpt || '分享了一段媒体内容' }}</text>
+
+      <TagRow v-if="post.tags && post.tags.length" :tags="post.tags" />
+      <text v-if="businessLabel" class="card__business" :class="businessClass">{{ businessLabel }}</text>
+
+      <view class="card__actions">
+        <view class="card-action" :class="{ 'card-action--active': post.liked }" @tap.stop="onLike">
+          <text class="card-action__icon">{{ post.liked ? '♥' : '♡' }}</text>
+          <text class="card-action__text">{{ likeCount }}</text>
+        </view>
+        <view class="card-action" @tap.stop="onRate">
+          <text class="card-action__icon">★</text>
+          <text class="card-action__text">{{ ratingLabel }}</text>
+        </view>
+        <view class="card-action" @tap.stop="onComment">
+          <text class="card-action__icon">💬</text>
+          <text class="card-action__text">{{ commentCount }}</text>
+        </view>
+      </view>
+    </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { PostSummary } from '@/api/types.ts'
+import Avatar from '@/components/Avatar.vue'
 import MediaPlaceholder from '@/components/MediaPlaceholder.vue'
 import TagRow from '@/components/TagRow.vue'
-import { formatRelativeTime, ratingBadge } from '@/utils/format.ts'
+import { formatRelativeTime } from '@/utils/format.ts'
 import { postExcerpt } from '@/utils/post.ts'
 
 const props = defineProps<{ post: PostSummary }>()
 
-const emit = defineEmits<{ (event: 'select', id: number): void }>()
+const emit = defineEmits<{
+  (event: 'open', id: number): void
+  (event: 'author', id: number): void
+  (event: 'like', post: PostSummary): void
+  (event: 'rate', post: PostSummary): void
+  (event: 'comment', post: PostSummary): void
+}>()
 
 const authorName = computed(() => props.post.author?.nickname || '匿名用户')
-const avatarText = computed(() => Array.from(authorName.value)[0] || '?')
 const timeText = computed(() => formatRelativeTime(props.post.createdAt) || '')
-const excerpt = computed(() => postExcerpt(props.post.text, 70))
-const ratingText = computed(() => ratingBadge(props.post.rating))
+const excerpt = computed(() => postExcerpt(props.post.text, 80))
 const hasMedia = computed(() => Array.isArray(props.post.media) && props.post.media.length > 0)
 
-/**
- * 业务类型徽标：M02 week3 起列表项带 `kind`；求助在已解决时显示终态。
- * 缺人/失物的报名与缺口状态由详情页的互助聚合接口提供，卡片不重复计算。
- */
-const kindLabel = computed(() => {
-  const kind = props.post.kind
-  if (kind === 'HELP') {
-    return props.post.aidStatus === 'RESOLVED' ? '求助 · 已解决' : '求助'
+const likeCount = computed(() => props.post.likeCount ?? 0)
+const commentCount = computed(() => props.post.commentCount ?? 0)
+
+/** 平均分 + 评分人数；无人评分显示“暂无评分”，不显示误导性的 0 分。 */
+const ratingLabel = computed(() => {
+  const rating = props.post.rating
+  if (!rating || rating.average === null || rating.average === undefined || rating.count <= 0) {
+    return '暂无评分'
   }
-  if (kind === 'HELP_WANTED') return '缺人'
-  if (kind === 'LOST_FOUND') return '失物'
+  return `${Number(rating.average).toFixed(1)}分·${rating.count}人`
+})
+
+/** 业务状态徽标：求助按已解决/未解决，失物、缺人、预约按 businessStatus。 */
+const businessLabel = computed(() => {
+  const kind = props.post.kind ?? 'NORMAL'
+  if (kind === 'HELP') return props.post.aidStatus === 'RESOLVED' ? '求助 · 已解决' : '求助'
+  if (kind === 'LOST_FOUND') {
+    const map: Record<string, string> = { OPEN: '失物 · 寻找中', RESOLVED: '失物 · 已找回', CLOSED: '失物 · 已关闭' }
+    return map[props.post.businessStatus ?? ''] ?? '失物'
+  }
+  if (kind === 'HELP_WANTED') {
+    const map: Record<string, string> = {
+      OPEN: '缺人 · 招募中',
+      FULL: '缺人 · 已满员',
+      DEADLINE_PASSED: '缺人 · 已截止',
+      CLOSED: '缺人 · 已关闭',
+      ENDED: '缺人 · 已结束',
+    }
+    return map[props.post.businessStatus ?? ''] ?? '缺人'
+  }
   return ''
 })
 
-const kindClass = computed(() => {
-  if (props.post.kind === 'HELP') {
-    return props.post.aidStatus === 'RESOLVED' ? 'card__kind--done' : 'card__kind--help'
+const businessClass = computed(() => {
+  const label = businessLabel.value
+  if (label.includes('已解决') || label.includes('已关闭') || label.includes('已截止') || label.includes('已结束')) {
+    return 'card__business--done'
   }
-  if (props.post.kind === 'HELP_WANTED') return 'card__kind--wanted'
-  return 'card__kind--lost'
+  if (label.includes('已满员')) return 'card__business--warn'
+  return 'card__business--open'
 })
 
-function onTap(): void {
-  emit('select', props.post.id)
+function onOpen(): void {
+  emit('open', props.post.id)
+}
+
+function onAuthor(): void {
+  emit('author', props.post.author?.id ?? 0)
+}
+
+function onLike(): void {
+  emit('like', props.post)
+}
+
+function onRate(): void {
+  emit('rate', props.post)
+}
+
+function onComment(): void {
+  emit('comment', props.post)
 }
 </script>
 
 <style scoped>
 .card {
-  padding: 28rpx;
+  display: flex;
+  gap: 20rpx;
+  padding: 20rpx;
   background-color: #ffffff;
-  border-radius: 20rpx;
+  border-radius: 22rpx;
   box-shadow: 0 2rpx 12rpx rgba(23, 30, 45, 0.04);
+  box-sizing: border-box;
 }
 
 .card--active {
   background-color: #fafbfd;
 }
 
-.card__head {
-  display: flex;
-  align-items: center;
-}
-
-.card__avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 76rpx;
-  height: 76rpx;
-  border-radius: 50%;
-  background-color: #ffe9f2;
-  color: #e75480;
-  font-size: 30rpx;
-  font-weight: 600;
-}
-
-.card__head-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  margin-left: 18rpx;
+.card__media {
+  flex: 0 0 210rpx;
+  width: 210rpx;
+  height: 250rpx;
+  border-radius: 16rpx;
   overflow: hidden;
 }
 
+.card__media-default {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #ffd9e6, #ffeef4 55%, #e8f1ff);
+  color: #e75480;
+}
+
+.card__media-glyph {
+  font-size: 44rpx;
+  line-height: 1.2;
+}
+
+.card__media-caption {
+  margin-top: 8rpx;
+  font-size: 20rpx;
+  color: #b86786;
+}
+
+.card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.card__author-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  min-width: 0;
+}
+
 .card__author {
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: 600;
   color: #23293a;
+  max-width: 220rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .card__time {
-  margin-top: 4rpx;
-  font-size: 22rpx;
+  flex-shrink: 0;
+  font-size: 20rpx;
   color: #9aa2b1;
 }
 
-.card__rating {
-  flex-shrink: 0;
-  font-size: 22rpx;
-  color: #f5a623;
+.card__text {
+  display: -webkit-box;
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  line-height: 1.55;
+  color: #39404f;
+  word-break: break-all;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
-.card__kind {
-  flex-shrink: 0;
-  margin-right: 12rpx;
+.card__business {
+  margin-top: 10rpx;
+  align-self: flex-start;
   padding: 2rpx 12rpx;
   border-radius: 8rpx;
   font-size: 20rpx;
   line-height: 1.6;
 }
 
-.card__kind--help {
-  color: #b26a00;
-  background: #fff4e0;
-}
-
-.card__kind--wanted {
+.card__business--open {
   color: #0f7a9c;
   background: #e5f5fb;
 }
 
-.card__kind--lost {
-  color: #6a5acd;
-  background: #efecff;
+.card__business--warn {
+  color: #b26a00;
+  background: #fff4e0;
 }
 
-.card__kind--done {
+.card__business--done {
   color: #7b8496;
   background: #eef0f4;
 }
 
-.card__text {
-  display: block;
-  margin-top: 20rpx;
-  font-size: 28rpx;
-  line-height: 1.65;
-  color: #39404f;
-  word-break: break-all;
+.card__actions {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  margin-top: auto;
+  padding-top: 12rpx;
 }
 
-.card__text--muted {
-  color: #a0a7b6;
-  font-style: italic;
+.card-action {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 6rpx 4rpx;
+  font-size: 22rpx;
+  color: #7b8496;
+}
+
+.card-action--active {
+  color: #e75480;
+}
+
+.card-action__icon {
+  font-size: 24rpx;
+}
+
+.card-action__text {
+  white-space: nowrap;
 }
 </style>

@@ -125,6 +125,12 @@
                       "style":  {
                                     "navigationBarTitleText":  "提交条目"
                                 }
+                  },
+                  {
+                      "path":  "pages/author/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "作者主页"
+                                }
                   }
               ],
     "tabBar":  {

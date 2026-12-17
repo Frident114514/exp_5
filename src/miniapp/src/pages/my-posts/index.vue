@@ -1,9 +1,9 @@
 <template>
   <view class="page-shell">
     <AppHeader
-      eyebrow="M06 · 我的动态"
-      title="作者工作台"
-      description="查看本人发布的动态，核对动态 ID、正文和作者字段，并进入编辑或删除流程。"
+      eyebrow="我的动态"
+      title="我的动态"
+      description="查看本人在校园里发布的动态，可进入编辑或删除。"
     />
 
     <view class="page-content">
@@ -11,12 +11,12 @@
         <view class="summary-card">
           <text class="summary-card__label">当前作者</text>
           <text class="summary-card__value">{{ currentUser?.nickname ?? '未登录' }}</text>
-          <text class="summary-card__hint">作者 ID {{ currentUser?.id ?? '—' }}</text>
+          <text class="summary-card__hint">当前登录账号</text>
         </view>
         <view class="summary-card summary-card--accent">
           <text class="summary-card__label">本人动态</text>
           <text class="summary-card__value">{{ total }} 条</text>
-          <text class="summary-card__hint">GET /users/me/posts</text>
+          <text class="summary-card__hint">按发布时间倒序</text>
         </view>
       </view>
 
@@ -28,7 +28,7 @@
       <view class="list-heading">
         <view>
           <text class="list-heading__title">动态列表</text>
-          <text class="list-heading__hint">按发布时间倒序，pageSize = {{ PAGE_SIZE }}</text>
+          <text class="list-heading__hint">按发布时间倒序</text>
         </view>
         <button class="refresh-button" :disabled="loading" @tap="loadPosts(page)">
           {{ loading ? '刷新中…' : '刷新' }}
@@ -57,7 +57,7 @@
       <view v-else-if="!loading && posts.length === 0" class="empty-state">
         <view class="empty-state__mark">文</view>
         <text class="empty-state__title">还没有发布动态</text>
-        <text class="empty-state__hint">发布第一条纯文本动态后，它会出现在这里。</text>
+        <text class="empty-state__hint">发布第一条动态后，它会出现在这里。</text>
         <button class="empty-state__button" @tap="openPublish">发布第一条动态</button>
       </view>
 
@@ -89,12 +89,6 @@
         </button>
       </view>
 
-      <view class="contract-footer">
-        <text class="contract-footer__title">第一周边界</text>
-        <text class="contract-footer__text">
-          当前仅演示纯文本动态。图片、视频、上传进度和标签将在第二周继续实现。
-        </text>
-      </view>
     </view>
   </view>
 </template>
@@ -169,7 +163,7 @@ function confirmDelete(post: PostView): void {
 
   uni.showModal({
     title: '确认删除动态',
-    content: `将删除动态 #${post.id}。删除后列表和详情都不再显示。`,
+    content: '删除后列表和详情都不再显示，且不能恢复。',
     confirmText: '删除',
     confirmColor: '#c4323d',
     success: async (result) => {

@@ -88,11 +88,11 @@ async function addFriend(item: SearchUserItem): Promise<void> {
 }
 
 function goRequests(): void {
-  openRoute('friendRequests')
+  openRoute('friendRequests', {}, { replace: true })
 }
 
 function goFriends(): void {
-  openRoute('friends')
+  openRoute('friends', {}, { replace: true })
 }
 </script>
 

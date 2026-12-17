@@ -2,9 +2,7 @@
   <view class="post-card">
     <view class="post-card__meta">
       <view class="post-card__identity">
-        <text class="post-card__id">#{{ post.id }}</text>
         <text class="post-card__author">{{ post.author.nickname }}</text>
-        <text class="post-card__author-id">作者 ID {{ post.author.id }}</text>
       </view>
       <text class="post-card__time">{{ formatDateTime(post.createdAt) }}</text>
     </view>
@@ -13,7 +11,12 @@
 
     <view class="post-card__footer">
       <view class="post-card__labels">
-        <text class="post-card__label">纯文本</text>
+        <text v-if="post.media && post.media.length" class="post-card__label">
+          图片/视频 {{ post.media.length }} 个
+        </text>
+        <text v-if="post.tags && post.tags.length" class="post-card__label">
+          {{ post.tags.map((tag) => '#' + tag).join(' ') }}
+        </text>
         <text v-if="post.updatedAt !== post.createdAt" class="post-card__label post-card__label--edited">
           已编辑
         </text>

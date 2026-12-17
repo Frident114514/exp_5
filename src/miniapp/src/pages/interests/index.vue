@@ -72,16 +72,23 @@
         <text v-if="recsLoading" class="section__hint">正在加载推荐…</text>
         <text v-else-if="recsError" class="section__hint section__hint--warn">{{ recsError }}</text>
         <template v-else>
-          <text v-if="recs.length === 0" class="section__hint">
+          <view v-if="exhausted && recs.length === 0" class="rec-exhausted">
+            <text class="section__hint">{{ recMessage || '本周推荐已处理完，可在设置中关闭好友推荐' }}</text>
+            <text class="rec-exhausted__link" @tap="disableRecommendations">关闭好友推荐</text>
+          </view>
+          <text v-else-if="recs.length === 0" class="section__hint">
             {{ settings.receiveRecommendations ? '本周暂时没有合适的推荐' : '已关闭接收好友推荐' }}
           </text>
           <view v-for="rec in recs" :key="rec.user.id" class="rec">
-            <view class="rec__avatar">{{ rec.user.nickname.slice(0, 1) || '?' }}</view>
+            <Avatar :url="rec.user.avatarUrl" :name="rec.user.nickname" :size="72" />
             <view class="rec__body">
               <text class="rec__name">{{ rec.user.nickname }}</text>
               <text class="rec__reason">{{ rec.reasons.join('；') || '兴趣相近' }}</text>
             </view>
-            <view class="rec__add" @tap="addFriend(rec.user.id)">加好友</view>
+            <view class="rec__actions">
+              <view class="rec__add" @tap="addFriend(rec.user.id)">加好友</view>
+              <view class="rec__reject" @tap="rejectFriend(rec.user.id)">不感兴趣</view>
+            </view>
           </view>
         </template>
       </view>
@@ -104,12 +111,14 @@
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import AppButton from '@/components/AppButton.vue'
+import Avatar from '@/components/Avatar.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import {
   getFriendRecommendations,
   getInterestCatalog,
   getMyInterests,
   getRecommendationSettings,
+  rejectRecommendation,
   saveMyInterests,
   saveRecommendationSettings,
 } from '@/api/interests.ts'
@@ -134,6 +143,8 @@ const settings = ref<RecommendationSettings>({
   allowBeingRecommended: true,
 })
 const recs = ref<FriendRecommendation[]>([])
+const exhausted = ref(false)
+const recMessage = ref('')
 const recsLoading = ref(false)
 const recsError = ref('')
 const savingInterests = ref(false)
@@ -178,6 +189,8 @@ async function loadRecommendations(): Promise<void> {
   try {
     const result = await getFriendRecommendations()
     recs.value = result.items
+    exhausted.value = !!result.exhausted
+    recMessage.value = result.message ?? ''
   } catch (error) {
     recsError.value = describeError(error)
   } finally {
@@ -244,9 +257,23 @@ async function addFriend(userId: number): Promise<void> {
   try {
     await sendFriendRequest(userId)
     toastSuccess('好友申请已发送')
+    await loadRecommendations()
   } catch (error) {
     toastError(describeError(error))
   }
+}
+
+async function rejectFriend(userId: number): Promise<void> {
+  try {
+    await rejectRecommendation(userId)
+    await loadRecommendations()
+  } catch (error) {
+    toastError(describeError(error))
+  }
+}
+
+async function disableRecommendations(): Promise<void> {
+  await persistSettings({ ...settings.value, receiveRecommendations: false })
 }
 
 onShow(() => {
@@ -410,5 +437,31 @@ onShow(() => {
   background: #fff0f5;
   color: #e75480;
   font-size: 23rpx;
+}
+
+.rec__actions {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8rpx;
+}
+
+.rec__reject {
+  font-size: 21rpx;
+  color: #9aa2b1;
+}
+
+.rec-exhausted {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10rpx;
+}
+
+.rec-exhausted__link {
+  font-size: 23rpx;
+  font-weight: 600;
+  color: #e75480;
 }
 </style>

@@ -13,7 +13,7 @@
           <view class="card__rating">
             <text class="card__avg">{{ entity.rating?.average ?? '—' }}</text>
             <text class="card__count">{{ entity.ratingCount ?? entity.rating?.count ?? 0 }} 人评分</text>
-            <text v-if="entity.rankingEligible === false" class="card__warn">评价不足，暂不进入正式榜</text>
+            <text v-if="entity.rankingEligible === false" class="card__warn">评价人数不足，暂未入榜</text>
           </view>
         </view>
       </view>

@@ -18,16 +18,28 @@
     <view v-if="intentHint" class="hint">{{ intentHint }}</view>
     <view v-if="fallbackHint" class="hint hint--warn">{{ fallbackHint }}</view>
 
-    <!-- 吉祥物：固定悬浮，可拖动改变位置（位置会记住） -->
+    <!-- 吉祥物：固定悬浮，可拖动改变位置（位置会记住）；轻点展示搜索示例，选中示例只填入搜索框 -->
     <view
       class="chick"
-      :class="['chick--' + mascotState, { 'chick--dragging': dragging }]"
+      :class="['chick--' + mascotState, { 'chick--dragging': dragging, 'chick--pressed': pressed }]"
       :style="chickStyle"
       @touchstart="onChickTouchStart"
       @touchmove.stop="onChickTouchMove"
       @touchend="onChickTouchEnd"
       @touchcancel="onChickTouchEnd"
     >
+      <view v-if="showExamples" class="chick__examples" @tap.stop>
+        <text class="chick__examples-title">试试这样问</text>
+        <view
+          v-for="example in EXAMPLES"
+          :key="example"
+          class="chick__example"
+          @tap.stop="pickExample(example)"
+        >
+          {{ example }}
+        </view>
+        <text class="chick__examples-hint">选好后点“搜索”再查询</text>
+      </view>
       <view class="chick__bubble"><text class="chick__msg">{{ mascotMessage }}</text></view>
       <view class="chick__egg">
         <view class="chick__wing chick__wing--l" />
@@ -104,8 +116,8 @@
     <!-- 未搜索时展示热搜与吉祥物 -->
     <view v-if="showHot" class="hot">
       <view class="hot__head">
-        <text class="hot__title">十大热搜</text>
-        <text class="hot__window">近 {{ hot?.windowDays || 7 }} 天</text>
+        <text class="hot__title">本周热搜</text>
+        <text class="hot__window">{{ hotWeekText }}</text>
       </view>
 
       <view
@@ -122,7 +134,7 @@
 
       <text v-if="hotStatus === 'loading'" class="hot__empty">正在加载热搜…</text>
       <text v-else-if="hotStatus === 'error'" class="hot__empty">热搜加载失败，搜索不受影响</text>
-      <text v-else-if="hot && hot.items.length === 0" class="hot__empty">近 7 天还没有人搜索过内容</text>
+      <text v-else-if="hot && hot.items.length === 0" class="hot__empty">本周还没有人搜索过内容</text>
     </view>
   </view>
 </template>
@@ -141,7 +153,7 @@
  * 菜品/老师目录要等 M02/M04 的共享对象表合入，当前只有 POST 结果可跳转详情。
  */
 import { computed, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import StatePanel from '@/components/StatePanel.vue'
 import TagRow from '@/components/TagRow.vue'
 import { describeError } from '@/api/errors.ts'
@@ -160,7 +172,25 @@ const result = ref<SearchResult | null>(null)
 const hot = ref<HotSearchResult | null>(null)
 const hotStatus = ref<PanelStatus>('idle')
 
+/** 吉祥物示例问题：只填入搜索框，用户点“搜索”后才请求。 */
+const EXAMPLES = [
+  '今天食堂有什么好吃的',
+  '最近有什么需要帮忙的求助',
+  '这周大家都在聊什么',
+  '有哪些老师被推荐了',
+]
+const showExamples = ref(false)
+const pressed = ref(false)
+const PENDING_SEARCH_KEY = 'moments.pendingSearch'
 let searchToken = 0
+
+const hotWeekText = computed(() => {
+  const current = hot.value
+  if (!current) return '本周'
+  const start = (current.windowStartDate ?? '').slice(5)
+  const end = (current.windowEndDate ?? '').slice(5)
+  return start && end ? `${start} ~ ${end}` : '本周'
+})
 
 const showHot = computed(() => status.value === 'idle' || status.value === 'error')
 
@@ -202,7 +232,7 @@ const mascotMessage = computed(() => {
     case 'happy':
       return `找到 ${result.value?.total ?? 0} 条真实内容`
     default:
-      return '想找点什么？说一句话也可以'
+      return showExamples.value ? '点一个示例，填好后点“搜索”' : '想找点什么？点我看看示例'
   }
 })
 
@@ -216,6 +246,7 @@ const MASCOT_SIZE = 110 // 约为吉祥物最大边长（px），用于边界收
 const chickPos = ref<{ x: number; y: number } | null>(null)
 const dragging = ref(false)
 let dragStart = { x: 0, y: 0, left: 0, top: 0 }
+let movedDistance = 0
 
 const chickStyle = computed(() => {
   if (!chickPos.value) return ''
@@ -247,7 +278,9 @@ function firstTouch(event: Event): { clientX: number; clientY: number } | null {
 function onChickTouchStart(event: Event): void {
   const touch = firstTouch(event)
   if (!touch) return
+  pressed.value = true
   dragging.value = true
+  movedDistance = 0
   const size = windowSize()
   const current = chickPos.value ?? { x: 14, y: size.height - 250 }
   dragStart = { x: touch.clientX, y: touch.clientY, left: current.x, top: current.y }
@@ -257,20 +290,33 @@ function onChickTouchMove(event: Event): void {
   if (!dragging.value) return
   const touch = firstTouch(event)
   if (!touch) return
-  chickPos.value = clampPosition(
-    dragStart.left + (touch.clientX - dragStart.x),
-    dragStart.top + (touch.clientY - dragStart.y),
-  )
+  const dx = touch.clientX - dragStart.x
+  const dy = touch.clientY - dragStart.y
+  movedDistance = Math.max(movedDistance, Math.sqrt(dx * dx + dy * dy))
+  if (movedDistance < 8) return
+  chickPos.value = clampPosition(dragStart.left + dx, dragStart.top + dy)
 }
 
 function onChickTouchEnd(): void {
   if (!dragging.value) return
+  pressed.value = false
   dragging.value = false
+  if (movedDistance < 8) {
+    // 轻点：展示示例问题，不触发搜索也不调用模型
+    showExamples.value = !showExamples.value
+    return
+  }
   try {
     uni.setStorageSync(MASCOT_POS_KEY, chickPos.value)
   } catch {
     // 存储失败只影响下次记忆，不影响本次拖动
   }
+}
+
+/** 选中示例只填入搜索框，由用户点“搜索”确认后才发起检索。 */
+function pickExample(example: string): void {
+  keyword.value = example
+  showExamples.value = false
 }
 
 function restoreChickPosition(): void {
@@ -363,11 +409,10 @@ function openItem(item: SearchItem): void {
     uni.navigateTo({ url: '/pages/detail/index?id=' + item.targetId })
     return
   }
-  toastInfo(typeText(item.targetType) + '详情页待 M02/M04 目录接口合入后开放')
+  uni.navigateTo({ url: '/pages/entity/index?id=' + item.targetId })
 }
 
 onLoad((query) => {
-  console.log('[search] mascot-draggable build 2026-12-10')
   restoreChickPosition()
   void loadHot()
   const initial = typeof query?.q === 'string' ? query.q : ''
@@ -376,11 +421,31 @@ onLoad((query) => {
     void runSearch(initial)
   }
 })
+
+onShow(() => {
+  // 从榜单/其他入口带过来的待搜索词（tab 页无法通过 query 传参）
+  let pending = ''
+  try {
+    pending = String(uni.getStorageSync(PENDING_SEARCH_KEY) || '')
+  } catch {
+    pending = ''
+  }
+  if (!pending) return
+  try {
+    uni.removeStorageSync(PENDING_SEARCH_KEY)
+  } catch {
+    // 忽略清理失败
+  }
+  keyword.value = pending
+  void runSearch(pending)
+})
 </script>
 
 <style scoped>
 .search {
   min-height: 100vh;
+  max-width: 960px;
+  margin: 0 auto;
   padding: 24rpx 28rpx 60rpx;
   background:
     radial-gradient(circle at 12% 0%, rgba(255, 143, 184, 0.18), transparent 42%),
@@ -653,6 +718,47 @@ onLoad((query) => {
   font-size: 20rpx;
   line-height: 1.45;
   color: #7b6a72;
+}
+
+.chick--pressed .chick__egg {
+  transform: scale(0.94);
+  transition: transform 120ms ease;
+}
+
+.chick__examples {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8rpx);
+  width: 420rpx;
+  padding: 16rpx 18rpx;
+  border-radius: 16rpx;
+  background: #ffffff;
+  border: 1rpx solid #f7e3ea;
+  box-shadow: 0 10rpx 28rpx rgba(214, 51, 108, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  z-index: 30;
+}
+
+.chick__examples-title {
+  font-size: 21rpx;
+  font-weight: 600;
+  color: #7b6a72;
+}
+
+.chick__example {
+  padding: 10rpx 14rpx;
+  border-radius: 12rpx;
+  background: #fff6f9;
+  font-size: 22rpx;
+  color: #4e5969;
+  line-height: 1.4;
+}
+
+.chick__examples-hint {
+  font-size: 19rpx;
+  color: #b0a0a6;
 }
 
 .chick__egg {

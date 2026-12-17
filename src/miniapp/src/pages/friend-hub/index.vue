@@ -83,20 +83,28 @@
         <text class="tips__link" @tap="openInterests">推荐设置 ›</text>
       </view>
 
+      <view v-if="exhausted && recommendations.length === 0" class="exhausted">
+        <text class="exhausted__msg">{{ recommendationMessage || '本周推荐已处理完，可在设置中关闭好友推荐' }}</text>
+        <text class="exhausted__link" @tap="disableRecommendations">关闭好友推荐</text>
+      </view>
+
       <StatePanel
-        v-if="recommendations.length === 0"
+        v-else-if="recommendations.length === 0"
         variant="empty"
         title="本周暂无推荐"
         description="多发布动态、完善兴趣，会更容易匹配到方向相近的同学"
       />
       <view v-else class="list">
         <view v-for="rec in recommendations" :key="rec.user.id" class="row">
-          <view class="row__avatar">{{ rec.user.nickname.slice(0, 1) || '?' }}</view>
+          <Avatar :url="rec.user.avatarUrl" :name="rec.user.nickname" :size="72" />
           <view class="row__body">
             <text class="row__name">{{ rec.user.nickname }}</text>
             <text class="row__sub">{{ rec.reasons.join('；') || '兴趣相近' }}</text>
           </view>
-          <view class="pill pill--add" @tap="add(rec.user.id)">加好友</view>
+          <view class="row__actions">
+            <view class="pill pill--add" @tap="add(rec.user.id)">加好友</view>
+            <view class="pill pill--no" @tap="reject(rec.user.id)">不感兴趣</view>
+          </view>
         </view>
       </view>
     </template>
@@ -118,6 +126,7 @@
  */
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
+import Avatar from '@/components/Avatar.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import {
   handleFriendRequest,
@@ -127,7 +136,12 @@ import {
   sendFriendRequest,
 } from '@/api/friends.ts'
 import type { FriendRequestView, FriendUser } from '@/api/friends.ts'
-import { getFriendRecommendations } from '@/api/interests.ts'
+import {
+  getFriendRecommendations,
+  getRecommendationSettings,
+  rejectRecommendation,
+  saveRecommendationSettings,
+} from '@/api/interests.ts'
 import type { FriendRecommendation } from '@/api/types.ts'
 import { describeError } from '@/api/errors.ts'
 import { confirmAction, toastError, toastSuccess } from '@/utils/feedback.ts'
@@ -146,6 +160,8 @@ const tab = ref<FriendTab>('friends')
 const friends = ref<FriendUser[]>([])
 const requests = ref<FriendRequestView[]>([])
 const recommendations = ref<FriendRecommendation[]>([])
+const exhausted = ref(false)
+const recommendationMessage = ref('')
 const loading = ref(false)
 const errorMessage = ref('')
 const acting = ref(false)
@@ -163,6 +179,8 @@ async function loadRequests(): Promise<void> {
 async function loadRecommendations(): Promise<void> {
   const result = await getFriendRecommendations()
   recommendations.value = result.items
+  exhausted.value = !!result.exhausted
+  recommendationMessage.value = result.message ?? ''
 }
 
 async function loadCurrent(): Promise<void> {
@@ -209,7 +227,11 @@ async function handle(request: FriendRequestView, action: 'ACCEPT' | 'REJECT'): 
     await handleFriendRequest(request.id, action)
     toastSuccess(action === 'ACCEPT' ? '已添加好友' : '已拒绝申请')
     requests.value = requests.value.filter((item) => item.id !== request.id)
-    if (action === 'ACCEPT') void loadFriends()
+    if (action === 'ACCEPT') {
+      void loadFriends()
+      // 成功成为好友后，服务端下次 GET 会补充一个候选
+      void loadRecommendations()
+    }
   } catch (error) {
     toastError(describeError(error))
     void loadBadges()
@@ -225,6 +247,37 @@ async function add(userId: number): Promise<void> {
     await sendFriendRequest(userId)
     toastSuccess('好友申请已发送')
     recommendations.value = recommendations.value.filter((item) => item.user.id !== userId)
+    await loadRecommendations()
+  } catch (error) {
+    toastError(describeError(error))
+  } finally {
+    acting.value = false
+  }
+}
+
+async function reject(userId: number): Promise<void> {
+  if (acting.value) return
+  acting.value = true
+  try {
+    await rejectRecommendation(userId)
+    recommendations.value = recommendations.value.filter((item) => item.user.id !== userId)
+    await loadRecommendations()
+  } catch (error) {
+    toastError(describeError(error))
+  } finally {
+    acting.value = false
+  }
+}
+
+/** 全部拒绝后只提供关闭入口，用户确认关闭后才修改设置。 */
+async function disableRecommendations(): Promise<void> {
+  if (acting.value) return
+  acting.value = true
+  try {
+    const settings = await getRecommendationSettings()
+    await saveRecommendationSettings({ ...settings, receiveRecommendations: false })
+    toastSuccess('已关闭好友推荐')
+    await loadRecommendations()
   } catch (error) {
     toastError(describeError(error))
   } finally {
@@ -384,6 +437,30 @@ onShow(() => {
 .tips__link {
   flex: 0 0 auto;
   font-size: 22rpx;
+  color: #e75480;
+}
+
+.exhausted {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12rpx;
+  margin-top: 20rpx;
+  padding: 24rpx;
+  border-radius: 18rpx;
+  background: #ffffff;
+  box-shadow: 0 4rpx 16rpx rgba(214, 51, 108, 0.05);
+}
+
+.exhausted__msg {
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #5a6477;
+}
+
+.exhausted__link {
+  font-size: 24rpx;
+  font-weight: 600;
   color: #e75480;
 }
 

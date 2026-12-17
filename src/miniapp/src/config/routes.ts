@@ -195,6 +195,15 @@ export const ROUTES = {
     requiredParams: [],
     optionalParams: [],
   },
+  author: {
+    path: '/pages/author/index',
+    title: '作者主页',
+    owner: 'M05',
+    // 第 4 周（M01）：作者公开资料 + 作者公开动态，公开只读。
+    requiresAuth: false,
+    requiredParams: ['userId'],
+    optionalParams: [],
+  },
 } as const satisfies Record<string, RouteDefinition>
 
 export type RouteName = keyof typeof ROUTES

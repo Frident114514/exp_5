@@ -81,7 +81,7 @@ async function handle(request: FriendRequestView, action: FriendRequestAction): 
 }
 
 function goFriends(): void {
-  openRoute('friends')
+  openRoute('friends', {}, { replace: true })
 }
 </script>
 

@@ -86,7 +86,7 @@ function browseWithoutLogin(): void {
         <FormField
           v-model="form.account"
           label="账号"
-          placeholder="4–20 位字母、数字或下划线"
+          placeholder="3–32 位字母、数字或下划线"
           required
           :maxlength="20"
           :error="errors.account"
@@ -121,10 +121,9 @@ function browseWithoutLogin(): void {
     </view>
 
     <view class="section">
-      <text class="section__title">接口说明</text>
+      <text class="section__title">登录说明</text>
       <text class="section__desc">
-        登录调用 POST /api/v1/auth/login，返回 accessToken、expiresAt 与用户资料；
-        令牌有效期 12 小时，过期后受保护操作会引导重新登录。
+        登录有效期 12 小时，过期后需要重新登录；未注册过请先注册普通用户账号。
       </text>
     </view>
   </view>

@@ -101,11 +101,12 @@ async function onRemove(friend: FriendUser): Promise<void> {
 }
 
 function goSearch(): void {
-  openRoute('userSearch')
+  // 用替换而非压栈：避免好友→搜索→申请→好友反复叠加同一页面
+  openRoute('userSearch', {}, { replace: true })
 }
 
 function goRequests(): void {
-  openRoute('friendRequests')
+  openRoute('friendRequests', {}, { replace: true })
 }
 </script>
 

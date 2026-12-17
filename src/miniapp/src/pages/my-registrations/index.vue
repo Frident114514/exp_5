@@ -30,7 +30,8 @@
           名额 {{ item.capacity }} · 已通过 {{ item.approvedCount }} · 待审核 {{ item.pendingCount }} · 剩余
           {{ item.remainingCount }}
         </text>
-        <text class="card__meta">动态 #{{ item.postId }} · 截止 {{ timeText(item.deadline) }}</text>
+        <text class="card__meta">截止 {{ timeText(item.deadline) }}</text>
+        <text class="card__link" @tap="openPost(item.postId)">查看对应动态 ›</text>
 
         <view class="card__actions">
           <AppButton
@@ -46,7 +47,7 @@
           <text v-else-if="regs.length === 0" class="regs__hint">还没有人报名</text>
           <view v-for="reg in regs" :key="reg.id" class="reg">
             <view class="reg__main">
-              <text class="reg__user">用户 #{{ reg.applicantId }}</text>
+              <text class="reg__user">{{ userLabel(reg.applicantId) }}</text>
               <text class="reg__status">{{ registrationText(reg.status) }}</text>
             </view>
             <view v-if="reg.status === 'PENDING'" class="reg__actions">
@@ -88,6 +89,7 @@ import {
 } from '@/api/appointments.ts'
 import type { RegistrationReviewAction } from '@/api/appointments.ts'
 import { describeError } from '@/api/errors.ts'
+import { getPublicProfile } from '@/api/profile.ts'
 import type { AppointmentView, RegistrationView } from '@/api/types.ts'
 import { formatDateTime } from '@/utils/format.ts'
 import { toastError, toastSuccess } from '@/utils/feedback.ts'
@@ -104,6 +106,31 @@ const expandedId = ref(0)
 const regs = ref<RegistrationView[]>([])
 const regsLoading = ref(false)
 const actingId = ref(0)
+const profileNames = ref<Record<number, string>>({})
+
+function userLabel(userId: number): string {
+  return profileNames.value[userId] || '报名用户'
+}
+
+/** 报名人昵称来自公开资料接口；读不到时退回“报名用户”。 */
+async function resolveProfileNames(list: RegistrationView[]): Promise<void> {
+  const unknown = Array.from(new Set(list.map((reg) => reg.applicantId))).filter(
+    (id) => !profileNames.value[id],
+  )
+  for (const id of unknown) {
+    try {
+      const profile = await getPublicProfile(id)
+      profileNames.value = { ...profileNames.value, [id]: profile.nickname }
+    } catch {
+      // 单个资料读取失败不影响报名列表
+    }
+  }
+}
+
+function openPost(postId: number): void {
+  if (!postId) return
+  uni.navigateTo({ url: '/pages/detail/index?id=' + postId })
+}
 
 function kindText(kind: AppointmentView['kind']): string {
   return kind === 'HELP_WANTED' ? '缺人招募' : '失物招领'
@@ -177,6 +204,7 @@ async function toggle(item: AppointmentView): Promise<void> {
   try {
     const result = await listRegistrations(item.id, 'PENDING', { page: 1, pageSize: 50 })
     regs.value = result.items
+    void resolveProfileNames(regs.value)
   } catch (error) {
     toastError(describeError(error))
   } finally {
@@ -194,6 +222,7 @@ async function review(appointmentId: number, registrationId: number, action: Reg
     if (target && expandedId.value === appointmentId) {
       const result = await listRegistrations(appointmentId, 'PENDING', { page: 1, pageSize: 50 })
       regs.value = result.items
+      void resolveProfileNames(regs.value)
       await loadPage(1)
     }
   } catch (error) {
@@ -291,6 +320,13 @@ onLoad((query) => {
   margin-top: 14rpx;
   font-size: 23rpx;
   color: #6b7688;
+}
+
+.card__link {
+  display: inline-block;
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: #e75480;
 }
 
 .card__actions {

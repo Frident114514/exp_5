@@ -68,6 +68,20 @@
           未解决
         </view>
       </view>
+
+      <!-- 业务状态：求助/失物/缺人各自的合法状态，随类型切换 -->
+      <view v-if="businessOptions.length > 1" class="filters__row">
+        <text class="filters__label">状态</text>
+        <view
+          v-for="option in businessOptions"
+          :key="option.value"
+          class="chip"
+          :class="{ 'chip--active': businessStatus === option.value }"
+          @tap="selectBusiness(option.value)"
+        >
+          {{ option.label }}
+        </view>
+      </view>
     </view>
 
     <!-- 首次加载：骨架屏 -->
@@ -105,7 +119,16 @@
     />
 
     <view v-else class="list">
-      <FeedPostCard v-for="post in items" :key="post.id" :post="post" @select="openDetail" />
+      <FeedPostCard
+        v-for="post in items"
+        :key="post.id"
+        :post="post"
+        @open="openDetail"
+        @author="openAuthor"
+        @like="onLike"
+        @rate="openRate"
+        @comment="openComment"
+      />
 
       <view class="list__footer">
         <text v-if="loadingMore" class="list__footer-text">正在加载更多…</text>
@@ -116,6 +139,16 @@
         <text v-else class="list__footer-text">上拉加载更多</text>
       </view>
     </view>
+
+    <PostActionSheet
+      :visible="sheetVisible"
+      :mode="sheetMode"
+      :post-id="sheetPostId"
+      :initial-rating="sheetRating"
+      @update:visible="sheetVisible = $event"
+      @comment-created="onCommentCreated"
+      @rating-updated="onRatingUpdated"
+    />
   </view>
 </template>
 
@@ -134,11 +167,13 @@
 import { computed, ref } from 'vue'
 import { onLoad, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
 import FeedPostCard from '@/components/FeedPostCard.vue'
+import PostActionSheet from '@/components/PostActionSheet.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import { usePostList } from '@/composables/usePostList.ts'
+import { usePostInteractions } from '@/composables/usePostInteractions.ts'
 import { openRoute } from '@/utils/navigate.ts'
 import type { PostListQuery } from '@/api/posts.ts'
-import type { FeedSort, PostKind } from '@/api/types.ts'
+import type { FeedSort, PostKind, PostSummary } from '@/api/types.ts'
 
 const SORT_OPTIONS: Array<{ label: string; value: FeedSort }> = [
   { label: '推荐', value: 'RECOMMENDED' },
@@ -153,6 +188,27 @@ const KIND_OPTIONS: Array<{ label: string; value: PostKind | 'ALL' }> = [
   { label: '缺人', value: 'HELP_WANTED' },
   { label: '失物', value: 'LOST_FOUND' },
 ]
+
+/** 各业务类型可用的状态筛选项（value 为接口 businessStatus）。 */
+const BUSINESS_OPTIONS: Record<string, Array<{ label: string; value: string }>> = {
+  HELP: [
+    { label: '全部', value: '' },
+    { label: '未解决', value: 'UNRESOLVED' },
+    { label: '已解决', value: 'RESOLVED' },
+  ],
+  LOST_FOUND: [
+    { label: '全部', value: '' },
+    { label: '寻找中', value: 'OPEN' },
+    { label: '已找回', value: 'RESOLVED' },
+    { label: '已关闭', value: 'CLOSED' },
+  ],
+  HELP_WANTED: [
+    { label: '全部', value: '' },
+    { label: '招募中', value: 'OPEN' },
+    { label: '已满员', value: 'FULL' },
+    { label: '已结束', value: 'ENDED' },
+  ],
+}
 
 const {
   status,
@@ -172,6 +228,8 @@ const sort = ref<FeedSort>('LATEST')
 const kind = ref<PostKind | 'ALL'>('ALL')
 const pendingParticipation = ref(false)
 const unresolved = ref(false)
+const businessStatus = ref('')
+const businessOptions = computed(() => BUSINESS_OPTIONS[kind.value] ?? [])
 
 /** 待参与：只对预约类（缺人/失物）开放；全部类型下也允许，服务端只匹配有开放预约的动态。 */
 const pendingAvailable = computed(() => kind.value === 'HELP_WANTED' || kind.value === 'LOST_FOUND' || kind.value === 'ALL')
@@ -180,13 +238,19 @@ const unresolvedAvailable = computed(() => kind.value === 'HELP' || kind.value =
 const showConditionRow = computed(() => pendingAvailable.value || unresolvedAvailable.value)
 
 const hasActiveFilter = computed(
-  () => sort.value !== 'LATEST' || kind.value !== 'ALL' || pendingParticipation.value || unresolved.value,
+  () =>
+    sort.value !== 'LATEST' ||
+    kind.value !== 'ALL' ||
+    pendingParticipation.value ||
+    unresolved.value ||
+    businessStatus.value !== '',
 )
 
 function buildQuery(): PostListQuery {
   return {
     sort: sort.value,
     kind: kind.value === 'ALL' ? undefined : kind.value,
+    businessStatus: businessStatus.value || undefined,
     pendingParticipation: pendingAvailable.value && pendingParticipation.value ? true : undefined,
     unresolved: unresolvedAvailable.value && unresolved.value ? true : undefined,
   }
@@ -208,6 +272,13 @@ function selectKind(value: PostKind | 'ALL'): void {
   // 切到不适用的类型时清理对应条件，避免把无效参数发给服务端
   if (!pendingAvailable.value) pendingParticipation.value = false
   if (!unresolvedAvailable.value) unresolved.value = false
+  businessStatus.value = ''
+  reload()
+}
+
+function selectBusiness(value: string): void {
+  if (businessStatus.value === value) return
+  businessStatus.value = value
   reload()
 }
 
@@ -226,8 +297,27 @@ function resetFilters(): void {
   kind.value = 'ALL'
   pendingParticipation.value = false
   unresolved.value = false
+  businessStatus.value = ''
   reload()
 }
+
+/* ---------- 卡片互动（第 4 周） ---------- */
+function findPost(id: number): PostSummary | undefined {
+  return items.value.find((item) => item.id === id)
+}
+
+const {
+  sheetVisible,
+  sheetMode,
+  sheetPostId,
+  sheetRating,
+  onLike,
+  openComment,
+  openRate,
+  onCommentCreated,
+  onRatingUpdated,
+  openAuthor,
+} = usePostInteractions(findPost)
 
 onLoad(() => {
   void loadFirstPage(buildQuery())
@@ -267,6 +357,8 @@ function openSearch(): void {
 <style scoped>
 .page {
   min-height: 100vh;
+  max-width: 1200px;
+  margin: 0 auto;
   padding: 24rpx 28rpx 48rpx;
   background:
     radial-gradient(circle at 0% 0%, rgba(255, 143, 184, 0.18), transparent 40%),
@@ -462,5 +554,17 @@ function openSearch(): void {
   height: 220rpx;
   border-radius: 12rpx;
   background-color: #f2f4f8;
+}
+
+@media (min-width: 900px) {
+  .list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .list__footer {
+    grid-column: 1 / -1;
+  }
 }
 </style>

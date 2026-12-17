@@ -15,6 +15,7 @@ import { get, post } from './http.ts'
 import type {
   EntitySuggestionResult,
   HotSearchResult,
+  PostSuggestionResult,
   SearchContentType,
   SearchResult,
   SearchTargetType,
@@ -25,6 +26,7 @@ export const SEARCH_ENDPOINTS = {
   natural: '/search/natural',
   hot: '/search/hot',
   entitySuggestions: '/search/entity-suggestions',
+  postSuggestions: '/search/post-suggestions',
 } as const
 
 export interface NaturalSearchInput {
@@ -72,6 +74,26 @@ export function searchKeyword(query: string, page = 1, pageSize = PAGE_QUERY_DEF
 /** 十大热搜：公开接口，游客也可读取（但游客搜索不计入热度）。 */
 export function getHotSearch(): Promise<HotSearchResult> {
   return get<HotSearchResult>(SEARCH_ENDPOINTS.hot)
+}
+
+/**
+ * 文案润色与标签建议（只读、不自动采用）。
+ * 模型不可用时服务端回退规则推荐；页面只展示建议，由用户点“采用”后才改动草稿。
+ */
+export function suggestPostText(
+  text: string,
+  existingTags: string[] = [],
+  maxTags = 4,
+): Promise<PostSuggestionResult> {
+  const trimmed = text.trim()
+  if (trimmed.length === 0) {
+    throw new Error('请先填写动态正文')
+  }
+  return post<PostSuggestionResult>(SEARCH_ENDPOINTS.postSuggestions, {
+    text: trimmed,
+    existingTags,
+    maxTags,
+  })
 }
 
 /** 菜品/老师关联候选；必须由用户确认后随发帖/编辑提交，此处不做写入。 */

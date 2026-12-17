@@ -11,6 +11,9 @@ import { defineConfig } from 'vitest/config'
  */
 export default defineConfig({
   plugins: [vue()],
+  // 不从项目根加载 .env.local：测试环境需要稳定的默认地址，
+  // 本地联调用的共享环境地址由 test.env 固定为 127.0.0.1:8080。
+  envDir: fileURLToPath(new URL('./tests', import.meta.url)),
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

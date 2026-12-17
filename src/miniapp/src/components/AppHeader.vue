@@ -2,10 +2,6 @@
   <view class="hero">
     <view class="hero__topline">
       <text class="hero__eyebrow">{{ eyebrow }}</text>
-      <view class="hero__mode">
-        <view class="hero__dot" />
-        <text>{{ isUsingMock ? 'Mock 契约演示' : '真实接口模式' }}</text>
-      </view>
     </view>
     <text class="hero__title">{{ title }}</text>
     <text class="hero__description">{{ description }}</text>
@@ -13,8 +9,6 @@
 </template>
 
 <script setup lang="ts">
-import { isUsingMock } from '@/api/runtime'
-
 defineProps<{
   eyebrow: string
   title: string

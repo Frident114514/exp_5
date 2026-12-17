@@ -54,9 +54,9 @@ describe('路由表与 pages.json 一致性', () => {
     expect(owners.has('M07')).toBe(true)
   })
 
-  it('合并后共 20 个页面（第 3 周新增搜索、好友主页、兴趣与推荐、我的报名）', () => {
-    expect(routeEntries).toHaveLength(20)
-    expect(pagesConfig.pages).toHaveLength(20)
+  it('合并后共 21 个页面（第 4 周新增作者主页）', () => {
+    expect(routeEntries).toHaveLength(21)
+    expect(pagesConfig.pages).toHaveLength(21)
   })
 })
 
