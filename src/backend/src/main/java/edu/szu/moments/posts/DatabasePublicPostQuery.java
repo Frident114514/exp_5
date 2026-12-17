@@ -28,7 +28,7 @@ public class DatabasePublicPostQuery implements PublicPostQuery {
     private static final String KIND = "COALESCE(a.kind,p.kind)";
     private static final ZoneId BEIJING = ZoneId.of("Asia/Shanghai");
     private static final String BUSINESS = """
-        CASE WHEN a.id IS NULL THEN p.aid_status
+        CASE WHEN a.id IS NULL THEN CAST(p.aid_status AS CHAR)
              WHEN a.business_status IN ('CLOSED','RESOLVED') THEN a.business_status
              WHEN a.kind='LOST_FOUND' THEN 'OPEN'
              WHEN a.deadline<=:now THEN 'DEADLINE_PASSED'

@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-17",
+  "command": ".\\mvnw.cmd -Dtest=AppointmentMediaSearchRegressionTest test",
+  "environment": {"java": "21.0.4", "mavenWrapper": "3.9.9", "database": "H2 2.3.232 full Spring context"},
+  "summary": {"tests": 1, "failures": 0, "errors": 0, "skipped": 0},
+  "verified": [
+    "scheduled appointment with media is not visible through public query, author page, search candidates, media summary or content read",
+    "after publish time the post, author page, media summary and content bytes become readable",
+    "failed appointment edit preserves existing media binding and ACTIVE status",
+    "M02 pendingParticipation hard filter returns only OPEN/idle-capacity sample"
+  ],
+  "externalFollowUp": [
+    "M03 must map natural-language 还能报名/可以报名 to pendingParticipation=true",
+    "M04 must count unpublished appointments as invisible and keep ended business content counted under normal public visibility rules"
+  ]
+}
