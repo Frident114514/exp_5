@@ -12,11 +12,13 @@
  */
 
 import { get, post } from './http.ts'
+import { SEARCH_TIMEOUT } from '../config/env.ts'
 import type {
   EntitySuggestionResult,
   HotSearchResult,
   PostSuggestionResult,
   SearchContentType,
+  SearchMode,
   SearchResult,
   SearchTargetType,
 } from './types.ts'
@@ -35,6 +37,8 @@ export interface NaturalSearchInput {
   contentType?: SearchContentType
   page?: number
   pageSize?: number
+  /** AUTO：模型理解 + 有界回退；KEYWORD：零模型调用，只做真实关键词检索。 */
+  mode?: SearchMode
 }
 
 /** 查询串去首尾空白；空串不发请求（页面负责提示）。 */
@@ -53,22 +57,31 @@ export function searchNatural(input: NaturalSearchInput): Promise<SearchResult> 
     ? Math.min(PAGE_QUERY_DEFAULTS.maxPageSize, Math.max(1, Math.floor(input.pageSize)))
     : PAGE_QUERY_DEFAULTS.pageSize
 
-  return post<SearchResult>(SEARCH_ENDPOINTS.natural, {
-    query,
-    targetTypes: input.targetTypes ?? ['POST', 'DISH', 'TEACHER'],
-    contentType: input.contentType ?? 'ALL',
-    page,
-    pageSize,
-  })
+  return post<SearchResult>(
+    SEARCH_ENDPOINTS.natural,
+    {
+      query,
+      targetTypes: input.targetTypes ?? ['POST', 'DISH', 'TEACHER'],
+      contentType: input.contentType ?? 'ALL',
+      page,
+      pageSize,
+      ...(input.mode ? { mode: input.mode } : {}),
+    },
+    { timeout: SEARCH_TIMEOUT },
+  )
 }
 
-/** 普通关键词检索（GET 形式），供热搜词点击与失败回退使用。 */
+/** 纯关键词检索：明确传 mode=KEYWORD，保证零模型调用。 */
 export function searchKeyword(query: string, page = 1, pageSize = PAGE_QUERY_DEFAULTS.pageSize): Promise<SearchResult> {
   const trimmed = normalizeSearchQuery(query)
   if (trimmed.length === 0) {
     throw new Error('请输入搜索内容')
   }
-  return get<SearchResult>(SEARCH_ENDPOINTS.natural, { q: trimmed, page, pageSize })
+  return get<SearchResult>(
+    SEARCH_ENDPOINTS.natural,
+    { q: trimmed, page, pageSize, mode: 'KEYWORD' },
+    { timeout: SEARCH_TIMEOUT },
+  )
 }
 
 /** 十大热搜：公开接口，游客也可读取（但游客搜索不计入热度）。 */

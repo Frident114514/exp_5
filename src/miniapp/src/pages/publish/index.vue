@@ -287,6 +287,7 @@ import { describeError } from '@/api/errors'
 import { authStore } from '@/stores/auth'
 import { redirectToLogin } from '@/utils/navigate'
 import { countCodePoints, POST_TEXT_MAX_LENGTH, validateEditedText } from '@/utils/postRules'
+import { chosenMediaFormatError } from '@/utils/mediaRules'
 import { toastError } from '@/utils/feedback'
 import type { AppointmentKind, PostKind, PostSuggestionResult } from '@/api/types'
 
@@ -318,10 +319,10 @@ interface ChosenMedia {
   path: string
   kind: MediaKind
   size: number
+  name?: string
+  mime?: string
 }
 
-const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'webp']
-const VIDEO_EXTS = ['mp4']
 const MAX_IMAGES = 9
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024
@@ -490,11 +491,6 @@ function appointmentPayload(postId: number): {
   }
 }
 
-function extOf(path: string): string {
-  const match = /\.([A-Za-z0-9]+)(?:\?.*)?$/.exec(path)
-  return (match?.[1] ?? '').toLowerCase()
-}
-
 function onTextInput(): void {
   if (status.value === 'error') {
     status.value = 'idle'
@@ -510,13 +506,14 @@ function toastAndStop(message: string): boolean {
 
 function validateChosen(item: ChosenMedia): boolean {
   if (!item.path) return false
-  const ext = extOf(item.path)
+  // 临时路径（H5 blob:、部分微信临时路径）可能没有扩展名，不能按路径扩展名误判；
+  // 优先用 MIME/原始文件名判断，无法判断时交给后端按文件内容校验。
+  const formatError = chosenMediaFormatError(item)
+  if (formatError) return toastAndStop(formatError)
   if (item.kind === 'image') {
-    if (!IMAGE_EXTS.includes(ext)) return toastAndStop('图片仅支持 JPG、PNG、WebP 格式')
     if (item.size > MAX_IMAGE_BYTES) return toastAndStop('单张图片不能超过 10MB')
     return true
   }
-  if (!VIDEO_EXTS.includes(ext)) return toastAndStop('视频仅支持 MP4 格式')
   if (item.size > MAX_VIDEO_BYTES) return toastAndStop('单个视频不能超过 50MB')
   return true
 }
@@ -577,11 +574,19 @@ function chooseMedia(): void {
       sizeType: ['original', 'compressed'],
       success: (res) => {
         const files = (res.tempFiles ?? []).map((file) => {
-          const record = file as { tempFilePath?: string; fileType?: string; size?: number }
+          const record = file as {
+            tempFilePath?: string
+            fileType?: string
+            size?: number
+            name?: string
+            type?: string
+          }
           return {
             path: record.tempFilePath ?? '',
             kind: (record.fileType === 'video' ? 'video' : 'image') as MediaKind,
             size: Number(record.size ?? 0),
+            name: typeof record.name === 'string' ? record.name : undefined,
+            mime: typeof record.type === 'string' ? record.type : undefined,
           }
         })
         addChosen(files)
@@ -595,11 +600,16 @@ function chooseMedia(): void {
     sourceType: ['album', 'camera'],
     success: (res) => {
       const rawFiles = res.tempFiles
-      const files = (Array.isArray(rawFiles) ? rawFiles : [rawFiles]).map((file) => ({
-        path: (file as { path?: string }).path ?? '',
-        kind: 'image' as MediaKind,
-        size: Number((file as { size?: number }).size ?? 0),
-      }))
+      const files = (Array.isArray(rawFiles) ? rawFiles : [rawFiles]).map((file) => {
+        const record = file as { path?: string; size?: number; name?: string; type?: string }
+        return {
+          path: record.path ?? '',
+          kind: 'image' as MediaKind,
+          size: Number(record.size ?? 0),
+          name: typeof record.name === 'string' ? record.name : undefined,
+          mime: typeof record.type === 'string' ? record.type : undefined,
+        }
+      })
       addChosen(files)
     },
   })

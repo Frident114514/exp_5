@@ -50,7 +50,8 @@
                       "path":  "pages/my-posts/index",
                       "style":  {
                                     "navigationBarTitleText":  "我的动态",
-                                    "navigationBarBackgroundColor":  "#fff7fa"
+                                    "navigationBarBackgroundColor":  "#fff7fa",
+                                    "enablePullDownRefresh":  true
                                 }
                   },
                   {

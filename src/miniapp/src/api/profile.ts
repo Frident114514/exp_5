@@ -6,7 +6,14 @@
  *   GET   /users/{id}/profile      作者公开资料（id/nickname/avatarUrl）
  *   GET   /users/{id}/posts        作者公开动态（参数同广场）
  */
-import { apiErrorFromResponse, createApiError, fallbackMessage, get, patch } from './http.ts'
+import {
+  apiErrorFromResponse,
+  createApiError,
+  fallbackMessage,
+  get,
+  notifyUnauthorized,
+  patch,
+} from './http.ts'
 import { buildApiUrl } from '../config/env.ts'
 import { authStore } from '../stores/auth.ts'
 import type { AuthUser, PageResult, PostSummary, PublicProfile } from './types.ts'
@@ -79,7 +86,11 @@ export function uploadAvatar(filePath: string): Promise<AuthUser> {
           resolve(envelope.data)
           return
         }
-        reject(apiErrorFromResponse(res.statusCode, body))
+        const error = apiErrorFromResponse(res.statusCode, body)
+        if (res.statusCode === 401 || error.code === 'UNAUTHENTICATED') {
+          notifyUnauthorized('/users/me/avatar', token ?? '')
+        }
+        reject(error)
       },
       fail: () => {
         reject(createApiError(0, 'NETWORK_ERROR', fallbackMessage(0)))

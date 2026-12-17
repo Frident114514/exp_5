@@ -10,6 +10,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import AppButton from '@/components/AppButton.vue'
 import StateView from '@/components/StateView.vue'
+import { describeError } from '@/api/errors'
 import { isApiError } from '@/api/http'
 import {
   handleFriendRequest,
@@ -47,7 +48,7 @@ async function load(): Promise<void> {
     if (!authStore.isLoggedIn) {
       return
     }
-    loadError.value = isApiError(error) ? error.message : '加载申请失败，请稍后重试'
+    loadError.value = describeError(error)
   } finally {
     loading.value = false
   }
@@ -70,7 +71,7 @@ async function handle(request: FriendRequestView, action: FriendRequestAction): 
     if (!authStore.isLoggedIn) {
       return
     }
-    toastError(isApiError(error) ? error.message : '操作失败，请稍后重试')
+    toastError(describeError(error))
     // 409（已被处理/取消）时刷新列表，避免界面停留在过期数据上。
     if (isApiError(error) && error.status === 409) {
       await load()

@@ -28,6 +28,53 @@
         </view>
       </view>
 
+      <view v-if="showFriendBar" class="friend-bar">
+        <template v-if="relationshipLoading">
+          <text class="friend-bar__hint">正在加载好友状态…</text>
+        </template>
+        <template v-else-if="relationshipError">
+          <text class="friend-bar__hint friend-bar__hint--error">{{ relationshipError }}</text>
+          <text class="friend-bar__link" @tap="loadRelationship">重试</text>
+        </template>
+        <template v-else-if="relationship === 'NONE'">
+          <text class="friend-bar__hint">还不是好友</text>
+          <view
+            class="friend-bar__button friend-bar__button--primary"
+            :class="{ 'friend-bar__button--disabled': friendActing }"
+            @tap="applyFriend"
+          >
+            申请好友
+          </view>
+        </template>
+        <template v-else-if="relationship === 'PENDING_SENT'">
+          <text class="friend-bar__hint">等待对方通过</text>
+          <view class="friend-bar__button friend-bar__button--disabled">等待通过</view>
+        </template>
+        <template v-else-if="relationship === 'PENDING_RECEIVED'">
+          <text class="friend-bar__hint">对方申请加你为好友</text>
+          <view
+            class="friend-bar__button friend-bar__button--primary"
+            :class="{ 'friend-bar__button--disabled': friendActing }"
+            @tap="acceptRequest"
+          >
+            接受
+          </view>
+          <view
+            class="friend-bar__button friend-bar__button--ghost"
+            :class="{ 'friend-bar__button--disabled': friendActing }"
+            @tap="rejectRequest"
+          >
+            拒绝
+          </view>
+        </template>
+        <template v-else-if="relationship === 'FRIEND'">
+          <text class="friend-bar__hint">已是好友</text>
+          <view class="friend-bar__button friend-bar__button--ghost" @tap="openFriendFeed">
+            好友动态
+          </view>
+        </template>
+      </view>
+
       <view v-if="firstLoading" class="list__state">
         <text class="list__hint">正在加载公开动态…</text>
       </view>
@@ -81,7 +128,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { onLoad, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
 import Avatar from '@/components/Avatar.vue'
 import FeedPostCard from '@/components/FeedPostCard.vue'
@@ -89,7 +136,16 @@ import PostActionSheet from '@/components/PostActionSheet.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import { getAuthorPosts, getPublicProfile } from '@/api/profile.ts'
 import { describeError, isNotFound } from '@/api/errors.ts'
+import {
+  getAuthorRelationship,
+  handleFriendRequest,
+  sendFriendRequest,
+  type AuthorRelationship,
+} from '@/api/friends.ts'
 import { usePostInteractions } from '@/composables/usePostInteractions.ts'
+import { authStore } from '@/stores/auth.ts'
+import { toastError, toastSuccess } from '@/utils/feedback.ts'
+import { requireLogin } from '@/utils/navigate.ts'
 import type { PostSummary, PublicProfile } from '@/api/types.ts'
 
 type PageStatus = 'loading' | 'ready' | 'error' | 'notfound'
@@ -98,6 +154,18 @@ const userId = ref(0)
 const profile = ref<PublicProfile | null>(null)
 const status = ref<PageStatus>('loading')
 const errorMessage = ref('')
+
+/* 与作者的好友关系：复用既有好友申请/接受接口，不新增关注关系。 */
+const relationship = ref<AuthorRelationship>('NONE')
+const relationshipRequestId = ref<number | null>(null)
+const relationshipLoading = ref(false)
+const relationshipError = ref('')
+const friendActing = ref(false)
+
+const showFriendBar = computed(() => {
+  if (!profile.value || authStore.isAdmin) return false
+  return relationship.value !== 'SELF'
+})
 
 const posts = ref<PostSummary[]>([])
 const total = ref(0)
@@ -132,6 +200,85 @@ async function loadProfile(): Promise<boolean> {
     }
     return false
   }
+}
+
+async function loadRelationship(): Promise<void> {
+  if (!profile.value) return
+  if (authStore.isAdmin) {
+    relationship.value = 'SELF'
+    relationshipRequestId.value = null
+    relationshipError.value = ''
+    return
+  }
+  relationshipLoading.value = true
+  relationshipError.value = ''
+  try {
+    const result = await getAuthorRelationship(profile.value.id)
+    relationship.value = result.relationship
+    relationshipRequestId.value = result.requestId
+  } catch (error) {
+    relationshipError.value = isNotFound(error) ? '作者已不可用' : '好友状态暂时无法获取'
+  } finally {
+    relationshipLoading.value = false
+  }
+}
+
+async function applyFriend(): Promise<void> {
+  if (friendActing.value || !profile.value) return
+  if (!requireLogin()) return
+  friendActing.value = true
+  relationshipError.value = ''
+  try {
+    await sendFriendRequest(profile.value.id)
+    toastSuccess('好友申请已发送')
+    await loadRelationship()
+  } catch (error) {
+    // 重复申请/关系已变化时重新读取，按钮按真实关系恢复。
+    toastError(describeError(error))
+    await loadRelationship()
+  } finally {
+    friendActing.value = false
+  }
+}
+
+async function handleIncoming(action: 'ACCEPT' | 'REJECT'): Promise<void> {
+  if (friendActing.value) return
+  const requestId = relationshipRequestId.value
+  if (!requestId) {
+    await loadRelationship()
+    return
+  }
+  friendActing.value = true
+  relationshipError.value = ''
+  try {
+    await handleFriendRequest(requestId, action)
+    toastSuccess(action === 'ACCEPT' ? '已添加好友' : '已拒绝申请')
+    await loadRelationship()
+  } catch (error) {
+    toastError(describeError(error))
+    await loadRelationship()
+  } finally {
+    friendActing.value = false
+  }
+}
+
+function acceptRequest(): void {
+  void handleIncoming('ACCEPT')
+}
+
+function rejectRequest(): void {
+  void handleIncoming('REJECT')
+}
+
+/** 复用广场的“好友动态”筛选，不另建关注列表。 */
+function openFriendFeed(): void {
+  if (!requireLogin()) return
+  try {
+    uni.setStorageSync('moments.pendingFriendFeed', '1')
+  } catch {
+    // 存储失败时仍进入广场，用户可自行切换好友动态。
+  }
+  uni.switchTab({ url: '/pages/square/index' })
 }
 
 async function loadPosts(reset: boolean): Promise<void> {
@@ -169,7 +316,9 @@ async function loadPosts(reset: boolean): Promise<void> {
 
 async function reload(): Promise<void> {
   const ok = await loadProfile()
-  if (ok) await loadPosts(true)
+  if (ok) {
+    await Promise.all([loadRelationship(), loadPosts(true)])
+  }
 }
 
 function loadMorePosts(): void {
@@ -255,6 +404,56 @@ onReachBottom(() => {
 .profile__sub {
   font-size: 23rpx;
   color: #8a93a5;
+}
+
+.friend-bar {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 18rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 20rpx;
+  background: #ffffff;
+  box-shadow: 0 4rpx 18rpx rgba(28, 44, 76, 0.04);
+}
+
+.friend-bar__hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 24rpx;
+  color: #5a6477;
+}
+
+.friend-bar__hint--error {
+  color: #b26a00;
+}
+
+.friend-bar__link {
+  flex: 0 0 auto;
+  font-size: 24rpx;
+  color: #e75480;
+}
+
+.friend-bar__button {
+  flex: 0 0 auto;
+  padding: 12rpx 28rpx;
+  border-radius: 999rpx;
+  font-size: 25rpx;
+  font-weight: 600;
+}
+
+.friend-bar__button--primary {
+  color: #ffffff;
+  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+}
+
+.friend-bar__button--ghost {
+  color: #b04a6b;
+  background: #fff0f5;
+}
+
+.friend-bar__button--disabled {
+  opacity: 0.55;
 }
 
 .list {

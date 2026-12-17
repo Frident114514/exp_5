@@ -3,6 +3,7 @@ import { installUniStub, type UniStub } from './helpers/uni-stub'
 import { resetUnauthorizedThrottle } from '../src/api/http'
 import {
   FRIEND_ENDPOINTS,
+  getAuthorRelationship,
   handleFriendRequest,
   listFriendRequests,
   listFriends,
@@ -11,7 +12,7 @@ import {
   searchUsers,
   sendFriendRequest,
 } from '../src/api/friends'
-import { resetAuthStoreForTest } from '../src/stores/auth'
+import { authStore, resetAuthStoreForTest } from '../src/stores/auth'
 
 /**
  * 好友接口层：路径、方法、查询参数与请求体必须与
@@ -146,6 +147,44 @@ describe('listFriends / removeFriend', () => {
     })
 
     await expect(listFriends()).rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' })
+  })
+})
+
+describe('getAuthorRelationship', () => {
+  function loginAs(id: number): void {
+    authStore.setSession({
+      accessToken: 'token',
+      expiresAt: '2099-01-01T00:00:00Z',
+      user: { id, account: 'tester', nickname: '测试', role: 'USER' },
+    })
+  }
+
+  it('本人主页返回 SELF，不发关系请求', async () => {
+    loginAs(7)
+    await expect(getAuthorRelationship(7)).resolves.toEqual({
+      relationship: 'SELF',
+      requestId: null,
+    })
+    expect(stub.calls.requests).toHaveLength(0)
+  })
+
+  it('未登录只返回 NONE，不替用户发关系请求', async () => {
+    await expect(getAuthorRelationship(7)).resolves.toEqual({
+      relationship: 'NONE',
+      requestId: null,
+    })
+    expect(stub.calls.requests).toHaveLength(0)
+  })
+
+  it('登录后读取权威关系接口，保留收到申请的 requestId', async () => {
+    loginAs(9)
+    respondOk({ userId: 7, relationship: 'PENDING_RECEIVED', requestId: 33 })
+
+    await expect(getAuthorRelationship(7)).resolves.toEqual({
+      relationship: 'PENDING_RECEIVED',
+      requestId: 33,
+    })
+    expect(stub.calls.requests[0].url).toBe('http://127.0.0.1:8080/api/v1/users/7/relationship')
   })
 })
 

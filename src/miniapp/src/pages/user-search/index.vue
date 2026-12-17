@@ -11,7 +11,7 @@ import { computed, ref } from 'vue'
 import AppButton from '@/components/AppButton.vue'
 import FormField from '@/components/FormField.vue'
 import StateView from '@/components/StateView.vue'
-import { isApiError } from '@/api/http'
+import { describeError } from '@/api/errors'
 import { searchUsers, sendFriendRequest, type SearchUserItem } from '@/api/friends'
 import { authStore } from '@/stores/auth'
 import { toastError, toastSuccess } from '@/utils/feedback'
@@ -60,7 +60,7 @@ async function doSearch(): Promise<void> {
     if (!authStore.isLoggedIn) {
       return
     }
-    loadError.value = isApiError(error) ? error.message : '搜索失败，请稍后重试'
+    loadError.value = describeError(error)
   } finally {
     searching.value = false
   }
@@ -81,7 +81,7 @@ async function addFriend(item: SearchUserItem): Promise<void> {
     if (!authStore.isLoggedIn) {
       return
     }
-    toastError(isApiError(error) ? error.message : '发送申请失败，请稍后重试')
+    toastError(describeError(error))
   } finally {
     sendingId.value = null
   }

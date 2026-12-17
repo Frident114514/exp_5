@@ -98,7 +98,7 @@ export class MockPostApi implements PostApi {
 
     if (this.failOnce) {
       this.failOnce = false
-      throw new PostApiError('NETWORK_ERROR', '模拟网络异常：本次请求未完成，请重试')
+      throw new PostApiError('NETWORK_ERROR', '网络连接失败，请检查网络后重试')
     }
   }
 
@@ -119,7 +119,7 @@ export class MockPostApi implements PostApi {
     if (input.mediaIds.length > 0 || input.tags.length > 0) {
       throw new PostApiError(
         'VALIDATION_ERROR',
-        'M06 第一周 Mock 仅支持纯文本动态，图片、视频和标签将在第二周接入',
+        '当前演示模式暂不支持图片、视频或标签，请更新后再试',
       )
     }
 
@@ -150,7 +150,7 @@ export class MockPostApi implements PostApi {
     if (input.mediaIds !== undefined || input.tags !== undefined) {
       throw new PostApiError(
         'VALIDATION_ERROR',
-        'M06 第一周 Mock 仅支持编辑正文，媒体和标签字段暂不提交',
+        '当前演示模式暂不支持修改图片或标签，请更新后再试',
       )
     }
 

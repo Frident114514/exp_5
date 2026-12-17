@@ -150,13 +150,13 @@ async function readImage(): Promise<void> {
       })
     })
     if (!info.width || !info.height) {
-      error.value = '图片读取失败，请重新选择'
+      error.value = '图片读取失败，请换一张 JPG、PNG 或 WebP 图片（HEIC 等格式可能无法读取）'
       return
     }
     natural.value = info
     resetView()
   } catch {
-    error.value = '图片读取失败，请重新选择'
+    error.value = '图片读取失败，请换一张 JPG、PNG 或 WebP 图片（HEIC 等格式可能无法读取）'
   }
 }
 
@@ -247,7 +247,7 @@ async function confirm(): Promise<void> {
     const path = await drawCrop(sx, sy, size, size)
     emit('cropped', path)
   } catch {
-    error.value = '裁剪失败，请重试'
+    error.value = '裁剪失败，请重试或换一张图片'
   } finally {
     exporting.value = false
   }

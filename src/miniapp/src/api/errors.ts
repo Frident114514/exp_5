@@ -64,13 +64,34 @@ export function httpStatusMessage(status: number): string {
   return '请求失败，请稍后重试'
 }
 
+/** 可能是内部过程、技术字段、堆栈或原始响应的片段，不能直接展示给用户。 */
+const UNSAFE_MESSAGE_PATTERN =
+  /exception|stack\s*trace|sql|engineMode|fallbackReason|prompt|tokenVersion|undefined|null|\[object|<!doctype|<html|接口|模型|检索|候选|分数|堆栈|数据库|内部错误|提示词|降级|步骤|请求参数|响应体|异常|error:/i
+
+/** 只把短小、正常的中文业务提示交给页面；内部错误统一换成状态码兜底文案。 */
+export function friendlyErrorMessage(raw: unknown, status = 0): string {
+  const original = typeof raw === 'string' ? raw : ''
+  const text = original.replace(/\s+/g, ' ').trim()
+  if (
+    !text ||
+    text.length > 80 ||
+    /[\r\n]/.test(original) ||
+    UNSAFE_MESSAGE_PATTERN.test(text) ||
+    (!/[\u4e00-\u9fff]/.test(text) && /[A-Za-z]/.test(text))
+  ) {
+    return status > 0 ? httpStatusMessage(status) : '加载失败，请稍后重试'
+  }
+  return text
+}
+
 /** 把任意异常转成可展示的提示文案。 */
 export function describeError(error: unknown): string {
   if (isApiError(error)) {
-    if (error.kind === 'network') return '网络连接失败，请确认本机服务端已启动'
+    if (error.kind === 'network') return '网络连接失败，请检查网络后重试'
     if (error.kind === 'timeout') return '请求超时，请检查网络后重试'
-    return error.message || '加载失败，请稍后重试'
+    if (error.status >= 500) return httpStatusMessage(error.status)
+    return friendlyErrorMessage(error.message, error.status)
   }
-  if (error instanceof Error && error.message) return error.message
+  if (error instanceof Error && error.message) return friendlyErrorMessage(error.message)
   return '加载失败，请稍后重试'
 }

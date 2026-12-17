@@ -81,7 +81,7 @@ function normalizeTransportError(error: unknown): ApiError {
   if (errMsg.toLowerCase().includes('timeout')) {
     return new ApiError('timeout', '请求超时，请重试')
   }
-  return new ApiError('network', '网络连接失败，请确认服务端已启动')
+  return new ApiError('network', '网络连接失败，请检查网络后重试')
 }
 
 /** 解开 { code, data, message } 包装；非 2xx 或 code != OK 一律抛 ApiError。 */

@@ -222,15 +222,28 @@ export interface PostApi {
 
 /* ------------------------------------------------------------------ 互动与媒体上传（后续阶段） */
 
+/** 评论图片摘要；`url`/`thumbnailUrl` 为站内路径或完整地址。 */
+export interface CommentImage {
+  id: number
+  url: string
+  thumbnailUrl?: string | null
+  width?: number | null
+  height?: number | null
+}
+
 export interface Comment {
   id: number
   author: Author
   content: string
   createdAt: string
+  /** 第 4 周追加：0–3 张带图评论的图片；旧后端省略时按空数组处理。 */
+  images?: CommentImage[]
 }
 
 export interface CommentPayload {
   content: string
+  imageIds?: number[]
+  clientRequestId?: string
 }
 
 export interface RatingPayload {
@@ -268,6 +281,24 @@ export interface PublicProfile {
 export interface PostRatingResult {
   score: number
   rating: RatingSummary
+}
+
+/** 本人累计互动称号；每系列只返回当前最高一级。 */
+export interface PostStatsBadge {
+  code: 'LIKES' | 'COMMENTS' | 'RATING' | string
+  name: string
+  level: number
+  currentValue: number
+  nextThreshold: number | null
+}
+
+/** `GET /users/me/post-stats`：仅本人可见的累计有效互动与成就。 */
+export interface MyPostStats {
+  totalLikes: number
+  totalComments: number
+  rating: RatingSummary
+  ratingCount: number
+  badges: PostStatsBadge[]
 }
 
 /** `POST /search/post-suggestions` 返回：仅建议、不自动采用。 */
@@ -470,8 +501,9 @@ export interface MutualAidStatusView {
 /* ------------------------------------------------------------------ 搜索与热搜（M03） */
 
 export type SearchTargetType = 'POST' | 'DISH' | 'TEACHER'
-export type SearchEngineMode = 'LLM' | 'FALLBACK_KEYWORD'
+export type SearchEngineMode = 'LLM' | 'FALLBACK_KEYWORD' | 'KEYWORD'
 export type SearchContentType = 'ALL' | 'TEXT' | 'IMAGE' | 'VIDEO'
+export type SearchMode = 'AUTO' | 'KEYWORD'
 
 /** 自然语言检索解析出的结构化条件；模型不生成 SQL。 */
 export interface ParsedSearchIntent {
@@ -506,6 +538,8 @@ export interface SearchResult {
   engineMode: SearchEngineMode
   fallbackReason: string | null
   parsedIntent: ParsedSearchIntent | null
+  /** 第 4 周追加：EMPTY/OK/TIMEOUT_FALLBACK/DEGRADED_FALLBACK，仅用于诊断，不展示。 */
+  status?: string
   items: SearchItem[]
   page: number
   pageSize: number

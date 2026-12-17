@@ -20,12 +20,51 @@
           placeholder-class="sheet__placeholder"
           @input="onDraftInput"
         />
+
+        <!-- 评论图片：最多 3 张，上传进度、失败重试、删除与预览 -->
+        <view class="sheet__images">
+          <view v-for="image in commentImages" :key="image.localId" class="sheet__image">
+            <image
+              class="sheet__image-src"
+              :src="image.path"
+              mode="aspectFill"
+              @tap.stop="previewLocalImage(image.path)"
+            />
+            <view v-if="image.status === 'uploading'" class="sheet__image-mask">
+              {{ image.progress }}%
+            </view>
+            <view
+              v-else-if="image.status === 'failed'"
+              class="sheet__image-mask sheet__image-mask--error"
+              @tap.stop="retryImage(image)"
+            >
+              重试
+            </view>
+            <view
+              v-if="!submitting"
+              class="sheet__image-remove"
+              @tap.stop="removeImage(image)"
+            >
+              ×
+            </view>
+          </view>
+          <view
+            v-if="commentImages.length < MAX_COMMENT_IMAGES"
+            class="sheet__image sheet__image--add"
+            @tap.stop="chooseImages"
+          >
+            <text class="sheet__image-add">＋</text>
+            <text class="sheet__image-add-text">图片</text>
+          </view>
+        </view>
+        <text class="sheet__image-hint">可添加最多 3 张图片，支持 JPG、PNG、WebP</text>
+
         <text v-if="error" class="sheet__error">{{ error }}</text>
         <view class="sheet__actions">
           <view class="sheet-btn sheet-btn--ghost" @tap.stop="close">取消</view>
           <view
             class="sheet-btn sheet-btn--primary"
-            :class="{ 'sheet-btn--disabled': submitting || length === 0 }"
+            :class="{ 'sheet-btn--disabled': submitting || !canSendComment }"
             @tap.stop="submitComment"
           >
             {{ submitting ? '发送中…' : '发送' }}
@@ -73,10 +112,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { addPostComment, ratePost } from '@/api/interaction.ts'
 import { describeError } from '@/api/errors.ts'
+import { uploadMedia } from '@/api/media.ts'
 import type { Comment, PostRatingResult } from '@/api/types.ts'
+import { chosenMediaFormatError } from '@/utils/mediaRules.ts'
 
 const props = withDefaults(
   defineProps<{
@@ -101,8 +142,38 @@ const focus = ref(false)
 const submitting = ref(false)
 const error = ref('')
 
+/* 评论图片草稿：最多 3 张，上传完成才拿 mediaId 绑定到评论。 */
+type CommentImageStatus = 'uploading' | 'done' | 'failed'
+
+interface CommentImageDraft {
+  localId: string
+  path: string
+  status: CommentImageStatus
+  progress: number
+  mediaId?: number
+  error?: string
+}
+
+const MAX_COMMENT_IMAGES = 3
+const MAX_COMMENT_IMAGE_BYTES = 10 * 1024 * 1024
+const commentImages = ref<CommentImageDraft[]>([])
+let imageSequence = 0
+/** 同一评论请求重试时复用，修改正文/图片后失效；服务端以此保证不重复创建。 */
+let commentRequestId = ''
+/** 记住当前草稿所属动态：切到另一条动态时清空，避免把 A 帖草稿发到 B 帖。 */
+let draftPostId = 0
+
 const length = computed(() => Array.from(draft.value).length)
 const hasRating = computed(() => props.initialRating !== null && props.initialRating !== undefined)
+const uploadingImages = computed(() => commentImages.value.some((item) => item.status === 'uploading'))
+const failedImages = computed(() => commentImages.value.some((item) => item.status === 'failed'))
+const canSendComment = computed(
+  () =>
+    !uploadingImages.value &&
+    !failedImages.value &&
+    (length.value > 0 ||
+      commentImages.value.some((item) => item.status === 'done' && typeof item.mediaId === 'number')),
+)
 
 function resetFor(mode: 'comment' | 'rating'): void {
   error.value = ''
@@ -119,6 +190,10 @@ watch(
     if (!visible) {
       focus.value = false
       return
+    }
+    if (props.mode === 'comment' && draftPostId !== props.postId) {
+      resetCommentDraft()
+      draftPostId = props.postId
     }
     resetFor(props.mode)
     if (props.mode === 'comment') {
@@ -140,7 +215,108 @@ function close(): void {
 }
 
 function onDraftInput(): void {
+  commentRequestId = ''
   if (error.value) error.value = ''
+}
+
+function newRequestId(): string {
+  // 1–64 位字母数字或 ._-，且不同评论请求之间不重复。
+  return `comment-${Date.now().toString(36)}-${(imageSequence++).toString(36)}`
+}
+
+function chooseImages(): void {
+  if (submitting.value) return
+  error.value = ''
+  const remaining = MAX_COMMENT_IMAGES - commentImages.value.length
+  if (remaining <= 0) {
+    error.value = '最多选择三张图片'
+    return
+  }
+  uni.chooseImage({
+    count: remaining,
+    sizeType: ['original', 'compressed'],
+    sourceType: ['album', 'camera'],
+    success: (res) => {
+      const rawFiles: unknown = res.tempFiles
+      const fileList = Array.isArray(rawFiles) ? rawFiles : rawFiles ? [rawFiles] : []
+      for (let index = 0; index < res.tempFilePaths.length; index += 1) {
+        const path = res.tempFilePaths[index]
+        if (!path) continue
+        const file = fileList[index] as
+          | { size?: number; name?: string; type?: string }
+          | undefined
+        const size = Number(file?.size ?? 0)
+        if (size > MAX_COMMENT_IMAGE_BYTES) {
+          error.value = '单张图片不能超过 10MB'
+          continue
+        }
+        const formatError = chosenMediaFormatError({
+          path,
+          kind: 'image',
+          name: typeof file?.name === 'string' ? file.name : undefined,
+          mime: typeof file?.type === 'string' ? file.type : undefined,
+        })
+        if (formatError) {
+          error.value = formatError
+          continue
+        }
+        const draftImage = reactive<CommentImageDraft>({
+          localId: `image_${Date.now()}_${imageSequence++}`,
+          path,
+          status: 'uploading',
+          progress: 0,
+        })
+        commentImages.value.push(draftImage)
+        commentRequestId = ''
+        void uploadImage(draftImage)
+      }
+    },
+  })
+}
+
+async function uploadImage(item: CommentImageDraft): Promise<void> {
+  try {
+    const result = await uploadMedia(item.path, (percent) => {
+      item.progress = percent
+    })
+    item.mediaId = result.mediaId
+    item.status = 'done'
+    item.progress = 100
+    item.error = ''
+  } catch (err) {
+    item.status = 'failed'
+    item.error = describeError(err)
+    error.value = '图片上传失败，请重试或删除'
+  }
+}
+
+function retryImage(item: CommentImageDraft): void {
+  if (submitting.value || item.status !== 'failed') return
+  item.status = 'uploading'
+  item.progress = 0
+  item.error = ''
+  error.value = ''
+  commentRequestId = ''
+  void uploadImage(item)
+}
+
+function removeImage(item: CommentImageDraft): void {
+  if (submitting.value) return
+  commentImages.value = commentImages.value.filter((entry) => entry.localId !== item.localId)
+  commentRequestId = ''
+  error.value = ''
+}
+
+function previewLocalImage(path: string): void {
+  if (!path) return
+  uni.previewImage({ urls: [path], current: path })
+}
+
+function resetCommentDraft(): void {
+  draft.value = ''
+  commentImages.value = []
+  commentRequestId = ''
+  error.value = ''
 }
 
 function onSliding(event: { detail?: { value?: number } }): void {
@@ -150,26 +326,45 @@ function onSliding(event: { detail?: { value?: number } }): void {
 
 async function submitComment(): Promise<void> {
   if (submitting.value) return
+  if (uploadingImages.value) {
+    error.value = '图片正在上传，请稍候'
+    return
+  }
+  if (failedImages.value) {
+    error.value = '有图片上传失败，请重试或删除'
+    return
+  }
   const content = draft.value.trim()
   const count = Array.from(content).length
-  if (count === 0) {
-    error.value = '评论内容不能为空'
+  const imageIds = commentImages.value
+    .filter((item) => item.status === 'done' && typeof item.mediaId === 'number')
+    .map((item) => item.mediaId as number)
+  if (count === 0 && imageIds.length === 0) {
+    error.value = '请填写评论或选择图片'
     return
   }
   if (count > 500) {
     error.value = '评论最多 500 个字符'
     return
   }
+  if (imageIds.length > MAX_COMMENT_IMAGES) {
+    error.value = '最多选择三张图片'
+    return
+  }
   submitting.value = true
   error.value = ''
+  if (!commentRequestId) commentRequestId = newRequestId()
   try {
-    const created = await addPostComment(props.postId, content)
-    draft.value = ''
+    const created = await addPostComment(props.postId, content, {
+      imageIds,
+      clientRequestId: commentRequestId,
+    })
+    resetCommentDraft()
     focus.value = false
     emit('comment-created', created)
     emit('update:visible', false)
   } catch (err) {
-    // 失败保留草稿，用户可修改后重试。
+    // 失败保留文字、图片与请求键；原样重试不会重复创建已成功但响应丢失的评论。
     error.value = describeError(err)
   } finally {
     submitting.value = false
@@ -215,6 +410,8 @@ async function submitRating(): Promise<void> {
   width: 100%;
   max-width: 960rpx;
   margin: 0 auto;
+  max-height: 88vh;
+  overflow-y: auto;
   padding: 28rpx 32rpx calc(28rpx + env(safe-area-inset-bottom));
   border-radius: 28rpx 28rpx 0 0;
   background: #ffffff;
@@ -264,6 +461,86 @@ async function submitRating(): Promise<void> {
 
 .sheet__placeholder {
   color: #c0c4cc;
+}
+
+.sheet__images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+
+.sheet__image {
+  position: relative;
+  width: 148rpx;
+  height: 148rpx;
+  border-radius: 14rpx;
+  overflow: hidden;
+  background: #f4f6fa;
+  border: 1rpx solid #e9edf4;
+  box-sizing: border-box;
+}
+
+.sheet__image-src {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sheet__image-mask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 24, 35, 0.45);
+  color: #ffffff;
+  font-size: 22rpx;
+}
+
+.sheet__image-mask--error {
+  background: rgba(196, 50, 61, 0.72);
+}
+
+.sheet__image-remove {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 40rpx;
+  height: 40rpx;
+  line-height: 36rpx;
+  text-align: center;
+  border-radius: 0 0 0 14rpx;
+  background: rgba(20, 24, 35, 0.58);
+  color: #ffffff;
+  font-size: 28rpx;
+}
+
+.sheet__image--add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #fafbfd;
+  border-style: dashed;
+  color: #86909c;
+}
+
+.sheet__image-add {
+  font-size: 40rpx;
+  line-height: 1;
+}
+
+.sheet__image-add-text {
+  margin-top: 4rpx;
+  font-size: 20rpx;
+}
+
+.sheet__image-hint {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 20rpx;
+  color: #9aa2b1;
 }
 
 .sheet__slider {

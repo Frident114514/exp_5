@@ -32,6 +32,13 @@
         >
           {{ option.label }}
         </view>
+        <view
+          class="chip"
+          :class="{ 'chip--active': friendsOnly }"
+          @tap="toggleFriendsOnly"
+        >
+          好友动态
+        </view>
       </view>
 
       <!-- 业务类型：只列后端 kind 已定义的四类，二手/志愿/表白墙等待 M02 定类型 -->
@@ -165,13 +172,14 @@
  * 该分支未合入 main 前，服务端会忽略未知参数或返回 400，属“待联调”。
  */
 import { computed, ref } from 'vue'
-import { onLoad, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
+import { onLoad, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app'
 import FeedPostCard from '@/components/FeedPostCard.vue'
 import PostActionSheet from '@/components/PostActionSheet.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import { usePostList } from '@/composables/usePostList.ts'
 import { usePostInteractions } from '@/composables/usePostInteractions.ts'
-import { openRoute } from '@/utils/navigate.ts'
+import { authStore } from '@/stores/auth.ts'
+import { openRoute, requireLogin } from '@/utils/navigate.ts'
 import type { PostListQuery } from '@/api/posts.ts'
 import type { FeedSort, PostKind, PostSummary } from '@/api/types.ts'
 
@@ -229,6 +237,8 @@ const kind = ref<PostKind | 'ALL'>('ALL')
 const pendingParticipation = ref(false)
 const unresolved = ref(false)
 const businessStatus = ref('')
+const friendsOnly = ref(false)
+const PENDING_FRIEND_FEED_KEY = 'moments.pendingFriendFeed'
 const businessOptions = computed(() => BUSINESS_OPTIONS[kind.value] ?? [])
 
 /** 待参与：只对预约类（缺人/失物）开放；全部类型下也允许，服务端只匹配有开放预约的动态。 */
@@ -243,7 +253,8 @@ const hasActiveFilter = computed(
     kind.value !== 'ALL' ||
     pendingParticipation.value ||
     unresolved.value ||
-    businessStatus.value !== '',
+    businessStatus.value !== '' ||
+    friendsOnly.value,
 )
 
 function buildQuery(): PostListQuery {
@@ -253,6 +264,7 @@ function buildQuery(): PostListQuery {
     businessStatus: businessStatus.value || undefined,
     pendingParticipation: pendingAvailable.value && pendingParticipation.value ? true : undefined,
     unresolved: unresolvedAvailable.value && unresolved.value ? true : undefined,
+    friendsOnly: friendsOnly.value ? true : undefined,
   }
 }
 
@@ -282,6 +294,12 @@ function selectBusiness(value: string): void {
   reload()
 }
 
+function toggleFriendsOnly(): void {
+  if (!friendsOnly.value && !requireLogin()) return
+  friendsOnly.value = !friendsOnly.value
+  reload()
+}
+
 function togglePending(): void {
   pendingParticipation.value = !pendingParticipation.value
   reload()
@@ -298,6 +316,7 @@ function resetFilters(): void {
   pendingParticipation.value = false
   unresolved.value = false
   businessStatus.value = ''
+  friendsOnly.value = false
   reload()
 }
 
@@ -321,6 +340,22 @@ const {
 
 onLoad(() => {
   void loadFirstPage(buildQuery())
+})
+
+onShow(() => {
+  // 作者主页/好友操作成功后带过来的“好友动态”入口，复用同一筛选，不另建关注列表。
+  try {
+    const pending = String(uni.getStorageSync(PENDING_FRIEND_FEED_KEY) || '')
+    if (pending === '1' && authStore.isLoggedIn) {
+      uni.removeStorageSync(PENDING_FRIEND_FEED_KEY)
+      if (!friendsOnly.value) {
+        friendsOnly.value = true
+        reload()
+      }
+    }
+  } catch {
+    // 读取失败不影响广场正常浏览。
+  }
 })
 
 onPullDownRefresh(async () => {

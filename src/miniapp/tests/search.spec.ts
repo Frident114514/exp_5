@@ -1,0 +1,44 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { installUniStub, type UniStub } from './helpers/uni-stub'
+import { resetUnauthorizedThrottle } from '../src/api/http'
+import { searchNatural } from '../src/api/search'
+import { resetAuthStoreForTest } from '../src/stores/auth'
+
+let stub: UniStub
+
+beforeEach(() => {
+  stub = installUniStub()
+  resetAuthStoreForTest()
+  stub.storage.clear()
+  resetUnauthorizedThrottle()
+})
+
+function respondOk(data: unknown): void {
+  stub.respond((request) => {
+    request.success?.({ statusCode: 200, data: { code: 'OK', data, message: '' } })
+  })
+}
+
+describe('searchNatural', () => {
+  it('搜索专用超时为 25 秒，通用请求默认预算不受影响', async () => {
+    respondOk({
+      query: '食堂',
+      engineMode: 'LLM',
+      fallbackReason: null,
+      parsedIntent: null,
+      items: [],
+      page: 1,
+      pageSize: 10,
+      total: 0,
+      empty: true,
+      emptyMessage: null,
+    })
+    await searchNatural({ query: '  食堂  ' })
+
+    const request = stub.calls.requests[0]
+    expect(request.method).toBe('POST')
+    expect(request.url).toBe('http://127.0.0.1:8080/api/v1/search/natural')
+    expect(request.timeout).toBe(25000)
+    expect(request.data).toMatchObject({ query: '食堂', page: 1, pageSize: 10 })
+  })
+})

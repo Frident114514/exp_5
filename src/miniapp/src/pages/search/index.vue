@@ -15,18 +15,20 @@
       <view class="bar__btn" hover-class="bar__btn--active" @tap="onSearch">搜索</view>
     </view>
 
-    <view v-if="intentHint" class="hint">{{ intentHint }}</view>
-    <view v-if="fallbackHint" class="hint hint--warn">{{ fallbackHint }}</view>
-
     <!-- 吉祥物：固定悬浮，可拖动改变位置（位置会记住）；轻点展示搜索示例，选中示例只填入搜索框 -->
     <view
       class="chick"
       :class="['chick--' + mascotState, { 'chick--dragging': dragging, 'chick--pressed': pressed }]"
       :style="chickStyle"
+      role="button"
+      aria-label="打开搜索示例"
+      :aria-expanded="showExamples ? 'true' : 'false'"
       @touchstart="onChickTouchStart"
-      @touchmove.stop="onChickTouchMove"
+      @touchmove.stop.prevent="onChickTouchMove"
       @touchend="onChickTouchEnd"
       @touchcancel="onChickTouchEnd"
+      @tap="onChickActivate"
+      @click="onChickActivate"
     >
       <view v-if="showExamples" class="chick__examples" @tap.stop>
         <text class="chick__examples-title">试试这样问</text>
@@ -56,59 +58,74 @@
       </view>
     </view>
 
-    <StatePanel
-      v-if="status === 'loading'"
-      variant="loading"
-      description="正在理解你的搜索…"
-    />
+    <view v-if="status === 'loading'" class="search-state">
+      <text class="search-state__text">正在查找…</text>
+      <view class="search-state__cancel" @tap="cancelSearch">取消</view>
+    </view>
 
     <StatePanel
       v-else-if="status === 'error'"
       variant="error"
-      :description="errorMessage"
+      description="暂时无法搜索，请稍后再试"
       action-text="重新搜索"
       @action="onSearch"
     />
 
     <template v-else-if="status === 'ready' && result">
       <StatePanel
-        v-if="result.items.length === 0"
+        v-if="postCards.length === 0 && relatedItems.length === 0"
         variant="empty"
-        :title="result.emptyMessage || '没有找到相关内容'"
-        description="换个说法试试；也可以从下面的热搜里挑一个"
+        title="暂时没找到相关动态"
+        description="换个关键词试试"
         action-text="看看热搜"
         @action="backToHot"
       />
 
       <view v-else class="results">
-        <view class="results__head">
-          <text class="results__total">共 {{ result.total }} 条结果</text>
-          <text class="results__mode">模型解析 · {{ modeText }}</text>
+        <text v-if="shortSummary" class="results__summary">{{ shortSummary }}</text>
+
+        <view v-if="postCards.length" class="results__list">
+          <FeedPostCard
+            v-for="post in postCards"
+            :key="post.id"
+            :post="post"
+            @open="openDetail"
+            @author="openAuthor"
+            @like="onLike"
+            @rate="openRate"
+            @comment="openComment"
+          />
         </view>
 
-        <view
-          v-for="item in result.items"
-          :key="item.targetType + '-' + item.targetId"
-          class="hit"
-          hover-class="hit--active"
-          @tap="openItem(item)"
-        >
-          <image v-if="item.coverUrl" class="hit__cover" :src="coverSrc(item.coverUrl)" mode="aspectFill" />
-          <view class="hit__body">
-            <view class="hit__top">
-              <text class="hit__type" :class="'hit__type--' + item.targetType.toLowerCase()">
-                {{ typeText(item.targetType) }}
-              </text>
-              <text v-if="item.matchReason" class="hit__reason">{{ item.matchReason }}</text>
+        <view v-if="relatedItems.length" class="related">
+          <text class="related__title">相关条目</text>
+          <view
+            v-for="item in relatedItems"
+            :key="item.targetType + '-' + item.targetId"
+            class="related-item"
+            hover-class="related-item--active"
+            @tap="openItem(item)"
+          >
+            <image v-if="item.coverUrl" class="related-item__cover" :src="coverSrc(item.coverUrl)" mode="aspectFill" />
+            <view class="related-item__body">
+              <view class="related-item__head">
+                <text class="related-item__type" :class="'related-item__type--' + item.targetType.toLowerCase()">
+                  {{ typeText(item.targetType) }}
+                </text>
+                <text class="related-item__title">{{ item.title || '（无标题）' }}</text>
+              </view>
+              <text v-if="item.excerpt" class="related-item__excerpt">{{ item.excerpt }}</text>
+              <TagRow v-if="item.tags.length" :tags="item.tags" />
             </view>
-            <text class="hit__title">{{ item.title || '（无标题）' }}</text>
-            <text v-if="item.excerpt" class="hit__excerpt">{{ item.excerpt }}</text>
-            <view class="hit__meta">
-              <text class="hit__author">{{ item.author?.nickname || '匿名用户' }}</text>
-              <text class="hit__time">{{ timeText(item.createdAt) }}</text>
-            </view>
-            <TagRow v-if="item.tags.length" :tags="item.tags" />
           </view>
+        </view>
+
+        <view class="results__more">
+          <text v-if="loadingMore" class="results__more-text">正在加载更多…</text>
+          <text v-else-if="loadMoreError" class="results__more-link" @tap="loadMoreResults">
+            {{ loadMoreError }}，点击重试
+          </text>
+          <text v-else-if="hasMore" class="results__more-link" @tap="loadMoreResults">加载更多</text>
         </view>
       </view>
     </template>
@@ -136,6 +153,16 @@
       <text v-else-if="hotStatus === 'error'" class="hot__empty">热搜加载失败，搜索不受影响</text>
       <text v-else-if="hot && hot.items.length === 0" class="hot__empty">本周还没有人搜索过内容</text>
     </view>
+
+    <PostActionSheet
+      :visible="sheetVisible"
+      :mode="sheetMode"
+      :post-id="sheetPostId"
+      :initial-rating="sheetRating"
+      @update:visible="sheetVisible = $event"
+      @comment-created="onCommentCreated"
+      @rating-updated="onRatingUpdated"
+    />
   </view>
 </template>
 
@@ -144,33 +171,40 @@
  * 独立搜索页 · 维护人：M05
  *
  * 契约：M03 `specs/contracts/m03-search-hot.md`
- *   - POST /search/natural：自然语言检索，返回本系统真实内容与匹配理由；
- *     模型失败时服务端回退 `FALLBACK_KEYWORD`，页面只做提示，不重复调用模型；
- *   - GET /search/hot：滚动 7 天 Top 10，游客可看，游客搜索不计热度；
- *   - 结果项带 `openPath`，但前端仍用自家路由表拼详情地址，避免契约示例路径
- *     （`/pages/post/detail?id=`）与实际路由（`/pages/detail/index?id=`）不一致。
- *
- * 菜品/老师目录要等 M02/M04 的共享对象表合入，当前只有 POST 结果可跳转详情。
+ *   - POST /search/natural：返回真实动态和菜品/老师条目；模型或检索过程只留在受控日志，
+ *     页面不展示 engineMode/fallbackReason、解析条件、匹配分数或请求参数；
+ *   - GET /search/hot：自然周 Top 10，游客可看；
+ *   - 动态结果再次读取权威详情后直接复用广场卡片，互动摘要与真实数据一致。
  */
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
+import FeedPostCard from '@/components/FeedPostCard.vue'
+import PostActionSheet from '@/components/PostActionSheet.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import TagRow from '@/components/TagRow.vue'
-import { describeError } from '@/api/errors.ts'
 import { getHotSearch, searchNatural } from '@/api/search.ts'
-import type { HotSearchResult, SearchItem, SearchResult } from '@/api/types.ts'
+import { postsApi } from '@/api/posts.ts'
+import { usePostInteractions } from '@/composables/usePostInteractions.ts'
+import type { HotSearchResult, PostSummary, SearchItem, SearchResult } from '@/api/types.ts'
 import { absoluteMediaUrl } from '@/config/env.ts'
-import { formatDateTime } from '@/utils/format.ts'
 import { toastInfo } from '@/utils/feedback.ts'
 
 type PanelStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 const keyword = ref('')
 const status = ref<PanelStatus>('idle')
-const errorMessage = ref('')
 const result = ref<SearchResult | null>(null)
 const hot = ref<HotSearchResult | null>(null)
 const hotStatus = ref<PanelStatus>('idle')
+
+/* 真实卡片与相关条目分开渲染：菜品/老师不冒充动态。 */
+const postCards = ref<PostSummary[]>([])
+const relatedItems = ref<SearchItem[]>([])
+const searchedKeyword = ref('')
+const page = ref(1)
+const hasMore = ref(false)
+const loadingMore = ref(false)
+const loadMoreError = ref('')
 
 /** 吉祥物示例问题：只填入搜索框，用户点“搜索”后才请求。 */
 const EXAMPLES = [
@@ -194,27 +228,47 @@ const hotWeekText = computed(() => {
 
 const showHot = computed(() => status.value === 'idle' || status.value === 'error')
 
-const modeText = computed(() => {
-  if (!result.value) return ''
-  return result.value.engineMode === 'FALLBACK_KEYWORD' ? '关键词回退' : '模型理解'
+const MAX_SUMMARY_LENGTH = 80
+const TECHNICAL_SUMMARY_TERMS =
+  /模型|检索|查询|候选|匹配|分数|接口|引擎|降级|提示词|请求参数|响应|堆栈|异常|步骤|engine|fallback|prompt|sql|http|json|trace|debug/i
+
+function trimCodePoints(text: string, max: number): string {
+  const chars = Array.from(text)
+  return chars.length > max ? chars.slice(0, max).join('') : text
+}
+
+/** 只保留用户需要的结果说明，去掉 Markdown/过程性内容并限制最多 80 字。 */
+function cleanSummary(raw: string | null | undefined): string {
+  if (!raw) return ''
+  const text = raw
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[#*_`>~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!text || TECHNICAL_SUMMARY_TERMS.test(text)) return ''
+  return trimCodePoints(text, MAX_SUMMARY_LENGTH)
+}
+
+const shortSummary = computed(() => {
+  const current = result.value
+  if (!current) return ''
+  // M03 在 parsedIntent.intentSummary 中提供清洗后的结果性短介绍（最多 80 字）。
+  const cleaned = cleanSummary(current.parsedIntent?.intentSummary)
+  if (cleaned) return cleaned
+  const keywordText = searchedKeyword.value.trim()
+  if (!keywordText) return ''
+  const suffix = postCards.value.length > 0 ? '相关的动态' : '相关的内容'
+  return trimCodePoints(`为你找到与“${keywordText}”${suffix}`, MAX_SUMMARY_LENGTH)
 })
 
-const fallbackHint = computed(() => {
-  if (!result.value || result.value.engineMode !== 'FALLBACK_KEYWORD') return ''
-  const reason = result.value.fallbackReason || '模型暂不可用'
-  return `已回退关键词检索（${reason}），结果仍只来自本系统公开内容`
-})
+type MascotState = 'idle' | 'thinking' | 'happy' | 'empty' | 'error'
 
-type MascotState = 'idle' | 'thinking' | 'happy' | 'empty' | 'fallback' | 'error'
-
-/** 吉祥物状态直接映射搜索链路，不额外发请求。 */
+/** 吉祥物状态直接映射搜索链路，不额外发请求，也不展示内部过程。 */
 const mascotState = computed<MascotState>(() => {
   if (status.value === 'loading') return 'thinking'
   if (status.value === 'error') return 'error'
   if (status.value === 'ready' && result.value) {
-    if (result.value.items.length === 0) return 'empty'
-    if (result.value.engineMode === 'FALLBACK_KEYWORD') return 'fallback'
-    return 'happy'
+    return postCards.value.length === 0 && relatedItems.value.length === 0 ? 'empty' : 'happy'
   }
   return 'idle'
 })
@@ -222,15 +276,13 @@ const mascotState = computed<MascotState>(() => {
 const mascotMessage = computed(() => {
   switch (mascotState.value) {
     case 'thinking':
-      return '正在理解你的问题…'
+      return '正在查找…'
     case 'error':
-      return '连接出了点问题，再试一次？'
+      return '暂时无法搜索，请稍后再试'
     case 'empty':
-      return '没找到相关内容，换个说法试试'
-    case 'fallback':
-      return '模型打盹了，先用关键词帮你找'
+      return '暂时没找到相关动态，换个关键词试试'
     case 'happy':
-      return `找到 ${result.value?.total ?? 0} 条真实内容`
+      return '为你找到了相关动态'
     default:
       return showExamples.value ? '点一个示例，填好后点“搜索”' : '想找点什么？点我看看示例'
   }
@@ -247,6 +299,10 @@ const chickPos = ref<{ x: number; y: number } | null>(null)
 const dragging = ref(false)
 let dragStart = { x: 0, y: 0, left: 0, top: 0 }
 let movedDistance = 0
+let touchActive = false
+/** 轻触结束后浏览器可能再派发 click，用时间窗去重；桌面端 click 没有 touch 事件。 */
+let suppressActivateUntil = 0
+let lastActivateAt = 0
 
 const chickStyle = computed(() => {
   if (!chickPos.value) return ''
@@ -279,7 +335,8 @@ function onChickTouchStart(event: Event): void {
   const touch = firstTouch(event)
   if (!touch) return
   pressed.value = true
-  dragging.value = true
+  touchActive = true
+  dragging.value = false
   movedDistance = 0
   const size = windowSize()
   const current = chickPos.value ?? { x: 14, y: size.height - 250 }
@@ -287,30 +344,50 @@ function onChickTouchStart(event: Event): void {
 }
 
 function onChickTouchMove(event: Event): void {
-  if (!dragging.value) return
+  if (!touchActive) return
   const touch = firstTouch(event)
   if (!touch) return
   const dx = touch.clientX - dragStart.x
   const dy = touch.clientY - dragStart.y
   movedDistance = Math.max(movedDistance, Math.sqrt(dx * dx + dy * dy))
   if (movedDistance < 8) return
+  dragging.value = true
   chickPos.value = clampPosition(dragStart.left + dx, dragStart.top + dy)
 }
 
 function onChickTouchEnd(): void {
-  if (!dragging.value) return
+  if (!touchActive) return
+  touchActive = false
   pressed.value = false
+  const wasTap = movedDistance < 8
   dragging.value = false
-  if (movedDistance < 8) {
-    // 轻点：展示示例问题，不触发搜索也不调用模型
-    showExamples.value = !showExamples.value
+  if (wasTap) {
+    // 轻点由 touchend 触发展示示例；阻止随后合成的 click 再切换一次。
+    suppressActivateUntil = Date.now() + 450
+    activateExamples()
     return
   }
+  // 拖动结束后同样屏蔽可能迟到的 tap/click，避免误开示例层。
+  suppressActivateUntil = Date.now() + 450
   try {
     uni.setStorageSync(MASCOT_POS_KEY, chickPos.value)
   } catch {
     // 存储失败只影响下次记忆，不影响本次拖动
   }
+}
+
+/** tap/click 去重后的统一激活入口：只打开示例层，不发起搜索或模型调用。 */
+function onChickActivate(): void {
+  const now = Date.now()
+  if (now < suppressActivateUntil) return
+  if (now - lastActivateAt < 250) return
+  lastActivateAt = now
+  pressed.value = false
+  activateExamples()
+}
+
+function activateExamples(): void {
+  showExamples.value = !showExamples.value
 }
 
 /** 选中示例只填入搜索框，由用户点“搜索”确认后才发起检索。 */
@@ -330,31 +407,41 @@ function restoreChickPosition(): void {
   }
 }
 
-/** 把模型解析出的条件翻译成一行人话，便于用户判断检索是否符合预期。 */
-const intentHint = computed(() => {
-  const intent = result.value?.parsedIntent
-  if (!intent) return ''
-  const parts: string[] = []
-  if (intent.keyword) parts.push(`关键词「${intent.keyword}」`)
-  if (intent.tag) parts.push(`标签「${intent.tag}」`)
-  if (intent.dateFrom || intent.dateTo) parts.push(`日期 ${intent.dateFrom || '不限'} ~ ${intent.dateTo || '不限'}`)
-  if (intent.contentType && intent.contentType !== 'ALL') {
-    const map: Record<string, string> = { TEXT: '纯文字', IMAGE: '图片', VIDEO: '视频' }
-    parts.push(map[intent.contentType] || intent.contentType)
-  }
-  return parts.length ? `按 ${parts.join(' · ')} 检索` : ''
-})
-
 function typeText(type: SearchItem['targetType']): string {
   return type === 'POST' ? '动态' : type === 'DISH' ? '菜品' : '老师'
 }
 
-function timeText(value: string): string {
-  return formatDateTime(value) || ''
-}
-
 function coverSrc(url: string): string {
   return absoluteMediaUrl(url)
+}
+
+/** 动态结果必须有完整权威数据才展示卡片；搜索接口只返回摘要，因此按 ID 读取详情。 */
+async function resolvePostCards(
+  items: SearchItem[],
+  token: number,
+): Promise<PostSummary[]> {
+  const postItems = items.filter((item) => item.targetType === 'POST')
+  const resolved = await Promise.all(
+    postItems.map(async (item) => {
+      try {
+        return await postsApi.detail(item.targetId)
+      } catch {
+        return null
+      }
+    }),
+  )
+  if (token !== searchToken) return []
+  return resolved.filter((item): item is PostSummary => item !== null)
+}
+
+function mergeRelated(incoming: SearchItem[]): void {
+  const known = new Set(relatedItems.value.map((item) => `${item.targetType}-${item.targetId}`))
+  for (const item of incoming) {
+    const key = `${item.targetType}-${item.targetId}`
+    if (known.has(key)) continue
+    known.add(key)
+    relatedItems.value = [...relatedItems.value, item]
+  }
 }
 
 async function loadHot(): Promise<void> {
@@ -374,39 +461,132 @@ async function runSearch(raw: string): Promise<void> {
     return
   }
   const token = ++searchToken
+  searchedKeyword.value = query
   status.value = 'loading'
-  errorMessage.value = ''
   result.value = null
+  postCards.value = []
+  relatedItems.value = []
+  page.value = 1
+  hasMore.value = false
+  loadMoreError.value = ''
+  loadingMore.value = false
   try {
     const response = await searchNatural({ query })
     if (token !== searchToken) return
-    result.value = response
-    status.value = 'ready'
-  } catch (error) {
+    const cards = await resolvePostCards(response.items, token)
     if (token !== searchToken) return
-    errorMessage.value = describeError(error)
+    const related = response.items.filter((item) => item.targetType !== 'POST')
+    // 有动态命中但全部详情读取失败时，不把“无结果”误报成成功。
+    if (
+      response.items.some((item) => item.targetType === 'POST') &&
+      cards.length === 0 &&
+      related.length === 0
+    ) {
+      status.value = 'error'
+      return
+    }
+    result.value = response
+    postCards.value = cards
+    relatedItems.value = related
+    page.value = response.page ?? 1
+    const pageSize = response.pageSize ?? 10
+    hasMore.value = page.value * pageSize < (response.total ?? 0)
+    status.value = 'ready'
+  } catch {
+    if (token !== searchToken) return
     status.value = 'error'
   }
 }
 
+async function loadMoreResults(): Promise<void> {
+  if (loadingMore.value || !hasMore.value || status.value !== 'ready') return
+  const token = searchToken
+  const nextPage = page.value + 1
+  loadingMore.value = true
+  loadMoreError.value = ''
+  try {
+    const response = await searchNatural({ query: searchedKeyword.value, page: nextPage })
+    if (token !== searchToken) return
+    const cards = await resolvePostCards(response.items, token)
+    if (token !== searchToken) return
+    const knownPosts = new Set(postCards.value.map((item) => item.id))
+    postCards.value = [
+      ...postCards.value,
+      ...cards.filter((item) => !knownPosts.has(item.id)),
+    ]
+    mergeRelated(response.items.filter((item) => item.targetType !== 'POST'))
+    if (result.value) {
+      result.value = {
+        ...result.value,
+        items: [...result.value.items, ...response.items],
+        page: response.page ?? nextPage,
+      }
+    }
+    page.value = response.page ?? nextPage
+    const pageSize = response.pageSize ?? 10
+    hasMore.value = page.value * pageSize < (result.value?.total ?? 0)
+  } catch {
+    if (token !== searchToken) return
+    loadMoreError.value = '加载更多失败'
+  } finally {
+    if (token === searchToken) loadingMore.value = false
+  }
+}
+
+function cancelSearch(): void {
+  searchToken += 1
+  loadingMore.value = false
+  status.value = 'idle'
+  result.value = null
+  postCards.value = []
+  relatedItems.value = []
+  loadMoreError.value = ''
+}
+
 function onSearch(): void {
+  showExamples.value = false
   void runSearch(keyword.value)
 }
 
 function onHotTerm(term: string): void {
   keyword.value = term
+  showExamples.value = false
   void runSearch(term)
 }
 
 function backToHot(): void {
   status.value = 'idle'
   result.value = null
-  errorMessage.value = ''
+  postCards.value = []
+  relatedItems.value = []
+  loadMoreError.value = ''
+}
+
+/* 动态卡片互动：与广场/作者主页复用同一套点赞、评分、评论。 */
+function findPost(id: number): PostSummary | undefined {
+  return postCards.value.find((item) => item.id === id)
+}
+
+const {
+  sheetVisible,
+  sheetMode,
+  sheetPostId,
+  sheetRating,
+  onLike,
+  openComment,
+  openRate,
+  onCommentCreated,
+  onRatingUpdated,
+  openAuthor,
+} = usePostInteractions(findPost)
+
+function openDetail(id: number): void {
+  uni.navigateTo({ url: '/pages/detail/index?id=' + id })
 }
 
 function openItem(item: SearchItem): void {
   if (item.targetType === 'POST') {
-    uni.navigateTo({ url: '/pages/detail/index?id=' + item.targetId })
+    openDetail(item.targetId)
     return
   }
   uni.navigateTo({ url: '/pages/entity/index?id=' + item.targetId })
@@ -502,11 +682,151 @@ onShow(() => {
   color: #b26a00;
 }
 
+.search-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24rpx;
+  padding: 96rpx 20rpx;
+}
+
+.search-state__text {
+  font-size: 30rpx;
+  color: #5a6477;
+}
+
+.search-state__cancel {
+  padding: 14rpx 48rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  border: 1rpx solid #e4e9f3;
+  color: #e75480;
+  font-size: 26rpx;
+}
+
 .results {
   margin-top: 24rpx;
   display: flex;
   flex-direction: column;
   gap: 18rpx;
+}
+
+.results__summary {
+  padding: 4rpx 6rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+  color: #3a4252;
+}
+
+.results__list {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.related {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  padding: 24rpx;
+  border-radius: 22rpx;
+  background: #ffffff;
+  box-shadow: 0 4rpx 18rpx rgba(28, 44, 76, 0.05);
+}
+
+.related__title {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: #1b2334;
+}
+
+.related-item {
+  display: flex;
+  gap: 18rpx;
+  padding: 16rpx;
+  border-radius: 16rpx;
+  background: #fafbfd;
+}
+
+.related-item--active {
+  background: #f4f6fb;
+}
+
+.related-item__cover {
+  flex: 0 0 auto;
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 14rpx;
+  background: #eef1f7;
+}
+
+.related-item__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.related-item__head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.related-item__type {
+  flex: 0 0 auto;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  color: #e75480;
+  background: #fff0f5;
+}
+
+.related-item__type--dish {
+  color: #b26a00;
+  background: #fff4e0;
+}
+
+.related-item__type--teacher {
+  color: #0f8a6a;
+  background: #e6f7f1;
+}
+
+.related-item__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 27rpx;
+  font-weight: 600;
+  color: #23293a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.related-item__excerpt {
+  font-size: 23rpx;
+  line-height: 1.55;
+  color: #5a6477;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.results__more {
+  padding: 8rpx 0 12rpx;
+  text-align: center;
+}
+
+.results__more-text {
+  font-size: 23rpx;
+  color: #9aa2b1;
+}
+
+.results__more-link {
+  font-size: 24rpx;
+  color: #e75480;
 }
 
 .results__head {
@@ -697,7 +1017,10 @@ onShow(() => {
   flex-direction: column;
   align-items: flex-start;
   gap: 8rpx;
-  padding: 0;
+  min-width: 120rpx;
+  min-height: 120rpx;
+  padding: 12rpx;
+  margin: -12rpx;
   touch-action: none;
 }
 

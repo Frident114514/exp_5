@@ -13,8 +13,15 @@
 export const DEFAULT_API_BASE_URL = 'http://127.0.0.1:8080/api/v1'
 export const DEFAULT_MEDIA_ORIGIN = 'http://127.0.0.1:8080'
 
-/** 单次请求超时（毫秒）；媒体上传在 api/media.ts 单独放宽。 */
+/** 单次请求超时（毫秒）；媒体上传与搜索在各自接口单独放宽。 */
 export const REQUEST_TIMEOUT = 15000
+
+/**
+ * 搜索专用客户端超时。
+ * 服务端模型预算 15000ms、整次响应目标 20000ms，客户端需至少 25000ms；
+ * 只放宽搜索请求，通用接口仍保持 15000ms。
+ */
+export const SEARCH_TIMEOUT = 25000
 
 /** 列表每页条数，契约上限 50、默认 10。 */
 export const DEFAULT_PAGE_SIZE = 10

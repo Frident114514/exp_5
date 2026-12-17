@@ -10,7 +10,7 @@ import { onReachBottom, onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import AppButton from '@/components/AppButton.vue'
 import StateView from '@/components/StateView.vue'
-import { isApiError } from '@/api/http'
+import { describeError } from '@/api/errors'
 import { listFriends, removeFriend, type FriendUser } from '@/api/friends'
 import { ROUTES } from '@/config/routes'
 import { authStore } from '@/stores/auth'
@@ -55,7 +55,7 @@ async function load(reset = false): Promise<void> {
     if (!authStore.isLoggedIn) {
       return
     }
-    loadError.value = isApiError(error) ? error.message : '加载好友失败，请稍后重试'
+    loadError.value = describeError(error)
   } finally {
     loading.value = false
     loadingMore.value = false
@@ -94,7 +94,7 @@ async function onRemove(friend: FriendUser): Promise<void> {
     if (!authStore.isLoggedIn) {
       return
     }
-    toastError(isApiError(error) ? error.message : '解除失败，请稍后重试')
+    toastError(describeError(error))
   } finally {
     removingId.value = null
   }

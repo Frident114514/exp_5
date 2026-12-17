@@ -4,7 +4,7 @@
  * POST /media，multipart/form-data，字段名 file。
  * 图片 JPEG/PNG/WebP ≤ 10MB；视频 MP4 ≤ 50MB。上传后状态 PENDING，发布动态时用 mediaId 绑定。
  */
-import { apiErrorFromResponse, createApiError, fallbackMessage } from './http.ts'
+import { apiErrorFromResponse, createApiError, fallbackMessage, notifyUnauthorized } from './http.ts'
 import { buildApiUrl } from '../config/env.ts'
 import { authStore } from '../stores/auth.ts'
 import type { MediaUploadResult } from './types.ts'
@@ -38,7 +38,11 @@ export function uploadMedia(
           resolve(envelope.data)
           return
         }
-        reject(apiErrorFromResponse(res.statusCode, body))
+        const error = apiErrorFromResponse(res.statusCode, body)
+        if (res.statusCode === 401 || error.code === 'UNAUTHENTICATED') {
+          notifyUnauthorized('/media', token ?? '')
+        }
+        reject(error)
       },
       fail: () => {
         reject(createApiError(0, 'NETWORK_ERROR', fallbackMessage(0)))

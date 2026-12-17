@@ -92,7 +92,39 @@
           </view>
         </template>
       </view>
+
+      <view class="section">
+        <view class="section__head">
+          <text class="section__title">为你推荐的动态</text>
+          <text class="section__extra">{{ feedPosts.length }} 条</text>
+        </view>
+        <text v-if="feedLoading" class="section__hint">正在加载推荐动态…</text>
+        <text v-else-if="feedError" class="section__hint section__hint--warn">{{ feedError }}</text>
+        <text v-else-if="feedPosts.length === 0" class="section__hint">暂时没有可推荐的动态</text>
+        <view v-else class="feed-list">
+          <FeedPostCard
+            v-for="post in feedPosts"
+            :key="post.id"
+            :post="post"
+            @open="openPost"
+            @author="openAuthor"
+            @like="onLike"
+            @rate="openRate"
+            @comment="openComment"
+          />
+        </view>
+      </view>
     </template>
+
+    <PostActionSheet
+      :visible="sheetVisible"
+      :mode="sheetMode"
+      :post-id="sheetPostId"
+      :initial-rating="sheetRating"
+      @update:visible="sheetVisible = $event"
+      @comment-created="onCommentCreated"
+      @rating-updated="onRatingUpdated"
+    />
   </view>
 </template>
 
@@ -112,7 +144,12 @@ import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import AppButton from '@/components/AppButton.vue'
 import Avatar from '@/components/Avatar.vue'
+import FeedPostCard from '@/components/FeedPostCard.vue'
+import PostActionSheet from '@/components/PostActionSheet.vue'
 import StatePanel from '@/components/StatePanel.vue'
+import { postsApi } from '@/api/posts.ts'
+import { usePostInteractions } from '@/composables/usePostInteractions.ts'
+import type { PostSummary } from '@/api/types.ts'
 import {
   getFriendRecommendations,
   getInterestCatalog,
@@ -149,6 +186,10 @@ const recsLoading = ref(false)
 const recsError = ref('')
 const savingInterests = ref(false)
 const savingSettings = ref(false)
+const feedPosts = ref<PostSummary[]>([])
+const feedLoading = ref(false)
+const feedError = ref('')
+let feedSequence = 0
 
 const maxSelected = computed(() => catalog.value?.maxSelected ?? 12)
 
@@ -177,9 +218,28 @@ async function load(): Promise<void> {
     settings.value = settingResult
     status.value = 'ready'
     void loadRecommendations()
+    void loadFeed()
   } catch (error) {
     errorMessage.value = describeError(error)
     status.value = 'error'
+  }
+}
+
+/** 推荐动态按当前兴趣读取；保存兴趣成功后立即重新读取，不等待自然周。 */
+async function loadFeed(): Promise<void> {
+  const sequence = ++feedSequence
+  feedLoading.value = true
+  feedError.value = ''
+  try {
+    const result = await postsApi.list({ sort: 'RECOMMENDED', page: 1, pageSize: 5 })
+    if (sequence !== feedSequence) return
+    feedPosts.value = Array.isArray(result.items) ? result.items : []
+  } catch {
+    if (sequence !== feedSequence) return
+    feedPosts.value = []
+    feedError.value = '暂时无法加载推荐动态，请稍后重试'
+  } finally {
+    if (sequence === feedSequence) feedLoading.value = false
   }
 }
 
@@ -218,7 +278,10 @@ async function saveInterests(): Promise<void> {
     const result = await saveMyInterests(selected.value)
     selected.value = result.tagIds
     toastSuccess('兴趣已保存')
+    // 首次非空保存也立即刷新：服务端保存成功后兴趣流和好友推荐不等待下周一。
+    await Promise.all([loadRecommendations(), loadFeed()])
   } catch (error) {
+    // 保存失败保留原选择，不伪装成功，也不触发刷新。
     toastError(describeError(error))
   } finally {
     savingInterests.value = false
@@ -274,6 +337,28 @@ async function rejectFriend(userId: number): Promise<void> {
 
 async function disableRecommendations(): Promise<void> {
   await persistSettings({ ...settings.value, receiveRecommendations: false })
+}
+
+/* 推荐动态卡片复用广场互动，不在本页另算统计或称号。 */
+function findPost(id: number): PostSummary | undefined {
+  return feedPosts.value.find((item) => item.id === id)
+}
+
+const {
+  sheetVisible,
+  sheetMode,
+  sheetPostId,
+  sheetRating,
+  onLike,
+  openComment,
+  openRate,
+  onCommentCreated,
+  onRatingUpdated,
+  openAuthor,
+} = usePostInteractions(findPost)
+
+function openPost(id: number): void {
+  uni.navigateTo({ url: '/pages/detail/index?id=' + id })
 }
 
 onShow(() => {
@@ -463,5 +548,12 @@ onShow(() => {
   font-size: 23rpx;
   font-weight: 600;
   color: #e75480;
+}
+
+.feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+  margin-top: 20rpx;
 }
 </style>

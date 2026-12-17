@@ -10,7 +10,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import AppButton from '@/components/AppButton.vue'
 import FormField from '@/components/FormField.vue'
 import { login } from '@/api/auth'
-import { isApiError } from '@/api/http'
+import { describeError } from '@/api/errors'
 import { ROUTES } from '@/config/routes'
 import { authStore } from '@/stores/auth'
 import { toastSuccess } from '@/utils/feedback'
@@ -61,7 +61,7 @@ async function submit(): Promise<void> {
     toastSuccess('登录成功')
     navigateAfterLogin(redirect.value)
   } catch (error) {
-    submitError.value = isApiError(error) ? error.message : '登录失败，请稍后重试'
+    submitError.value = describeError(error)
   } finally {
     submitting.value = false
   }

@@ -42,7 +42,7 @@ const DEFAULT_TITLE: Record<string, string> = {
 const DEFAULT_DESC: Record<string, string> = {
   loading: '首次加载需要一点时间，请稍候',
   empty: '等第一位同学发布动态后，这里就会出现内容',
-  error: '请检查网络或服务端是否已启动，然后重试',
+  error: '暂时无法加载，请稍后再试',
   notfound: '这条动态可能已被作者或管理员删除',
 }
 

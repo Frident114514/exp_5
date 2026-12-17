@@ -20,6 +20,44 @@
         </view>
       </view>
 
+      <view class="stats-panel">
+        <view class="stats-panel__head">
+          <text class="stats-panel__title">累计互动</text>
+          <text v-if="statsError" class="stats-panel__retry" @tap="loadStats">重试</text>
+        </view>
+        <text v-if="statsLoading && !stats" class="stats-panel__hint">正在加载互动统计…</text>
+        <template v-else-if="stats">
+          <view class="stats-grid">
+            <view class="stats-item">
+              <text class="stats-item__value">{{ stats.totalLikes ?? 0 }}</text>
+              <text class="stats-item__label">获赞</text>
+            </view>
+            <view class="stats-item">
+              <text class="stats-item__value">{{ stats.totalComments ?? 0 }}</text>
+              <text class="stats-item__label">评论</text>
+            </view>
+            <view class="stats-item">
+              <text class="stats-item__value">{{ ratingText }}</text>
+              <text class="stats-item__label">{{ ratingCount > 0 ? `${ratingCount} 人评分` : '帖子平均分' }}</text>
+            </view>
+          </view>
+          <view class="badges">
+            <view
+              v-for="badge in visibleBadges"
+              :key="badge.code"
+              class="badge"
+              @tap="showBadge(badge)"
+            >
+              {{ badge.name }}
+            </view>
+            <text v-if="visibleBadges.length === 0" class="stats-panel__hint">还没有成就，继续分享校园生活吧</text>
+          </view>
+        </template>
+        <text v-else-if="statsError" class="stats-panel__hint stats-panel__hint--error">
+          暂时无法加载互动统计
+        </text>
+      </view>
+
       <button class="publish-button" @tap="openPublish">
         <text class="publish-button__plus">＋</text>
         <text>发布新动态</text>
@@ -30,7 +68,7 @@
           <text class="list-heading__title">动态列表</text>
           <text class="list-heading__hint">按发布时间倒序</text>
         </view>
-        <button class="refresh-button" :disabled="loading" @tap="loadPosts(page)">
+        <button class="refresh-button" :disabled="loading" @tap="refreshAll">
           {{ loading ? '刷新中…' : '刷新' }}
         </button>
       </view>
@@ -51,7 +89,7 @@
       />
 
       <view v-if="!loading && errorMessage" class="error-actions">
-        <button class="secondary-button" @tap="loadPosts(page)">重新加载</button>
+        <button class="secondary-button" @tap="refreshAll">重新加载</button>
       </view>
 
       <view v-else-if="!loading && posts.length === 0" class="empty-state">
@@ -95,13 +133,14 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import AppHeader from '@/components/AppHeader.vue'
 import OwnPostCard from '@/components/OwnPostCard.vue'
 import StatusPanel from '@/components/StatusPanel.vue'
 import { ensureCurrentUser, getCurrentUser, getPostApi } from '@/api/runtime'
+import { getMyPostStats } from '@/api/interaction'
 import type { AuthUser } from '@/api/session'
-import type { PostView } from '@/api/types'
+import type { MyPostStats, PostStatsBadge, PostView } from '@/api/types'
 import { getErrorMessage } from '@/utils/errors'
 
 const PAGE_SIZE = 5
@@ -114,7 +153,60 @@ const errorMessage = ref('')
 const deletingId = ref<number | null>(null)
 let requestSequence = 0
 
+/* 累计互动与成就：只用服务端聚合结果，不按当前一页动态自行相加或计算称号。 */
+const stats = ref<MyPostStats | null>(null)
+const statsLoading = ref(false)
+const statsError = ref('')
+let statsSequence = 0
+
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
+const ratingCount = computed(() => {
+  const current = stats.value
+  if (!current) return 0
+  return typeof current.ratingCount === 'number' ? current.ratingCount : current.rating?.count ?? 0
+})
+const ratingText = computed(() => {
+  const rating = stats.value?.rating
+  if (!rating || rating.average === null || rating.average === undefined || ratingCount.value <= 0) {
+    return '暂无评分'
+  }
+  return `${Number(rating.average).toFixed(1)} 分`
+})
+const visibleBadges = computed<PostStatsBadge[]>(() => (stats.value?.badges ?? []).slice(0, 3))
+
+function refreshAll(): void {
+  void loadPosts(page.value)
+  void loadStats()
+}
+
+async function loadStats(): Promise<void> {
+  const sequence = ++statsSequence
+  statsLoading.value = true
+  statsError.value = ''
+  try {
+    const result = await getMyPostStats()
+    if (sequence !== statsSequence) return
+    stats.value = result
+  } catch {
+    if (sequence !== statsSequence) return
+    statsError.value = '暂时无法加载互动统计'
+  } finally {
+    if (sequence === statsSequence) statsLoading.value = false
+  }
+}
+
+function showBadge(badge: PostStatsBadge): void {
+  const next =
+    badge.nextThreshold === null || badge.nextThreshold === undefined
+      ? '已达到最高称号'
+      : `下一档门槛：${badge.nextThreshold}`
+  uni.showModal({
+    title: badge.name,
+    content: `当前 ${badge.currentValue}，${next}`,
+    showCancel: false,
+    confirmText: '知道了',
+  })
+}
 
 async function loadPosts(targetPage = page.value): Promise<void> {
   const sequence = ++requestSequence
@@ -142,6 +234,12 @@ async function loadPosts(targetPage = page.value): Promise<void> {
 
 onShow(() => {
   void loadPosts(page.value)
+  void loadStats()
+})
+
+onPullDownRefresh(async () => {
+  await Promise.all([loadPosts(page.value), loadStats()])
+  uni.stopPullDownRefresh()
 })
 
 function goToPage(targetPage: number): void {
@@ -174,7 +272,7 @@ function confirmDelete(post: PostView): void {
         await getPostApi().delete(post.id)
         uni.showToast({ title: '删除成功', icon: 'success' })
         const nextPage = posts.value.length === 1 && page.value > 1 ? page.value - 1 : page.value
-        await loadPosts(nextPage)
+        await Promise.all([loadPosts(nextPage), loadStats()])
       } catch (error) {
         uni.showToast({
           title: getErrorMessage(error),
@@ -240,6 +338,86 @@ function confirmDelete(post: PostView): void {
 .summary-card__hint {
   color: #8c95a3;
   font-size: 19rpx;
+}
+
+.stats-panel {
+  padding: 24rpx;
+  border: 1rpx solid #e4e8ef;
+  border-radius: 21rpx;
+  background: #ffffff;
+}
+
+.stats-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stats-panel__title {
+  color: #1d2939;
+  font-size: 26rpx;
+  font-weight: 750;
+}
+
+.stats-panel__retry {
+  color: #3159f4;
+  font-size: 22rpx;
+}
+
+.stats-panel__hint {
+  display: block;
+  margin-top: 14rpx;
+  color: #8c95a3;
+  font-size: 22rpx;
+}
+
+.stats-panel__hint--error {
+  color: #b26a00;
+}
+
+.stats-grid {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 18rpx;
+}
+
+.stats-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+  padding: 16rpx 8rpx;
+  border-radius: 14rpx;
+  background: #fafbfd;
+}
+
+.stats-item__value {
+  color: #1d2939;
+  font-size: 30rpx;
+  font-weight: 800;
+}
+
+.stats-item__label {
+  color: #7a8496;
+  font-size: 20rpx;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 18rpx;
+}
+
+.badge {
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  background: #fff0f5;
+  color: #b04a6b;
+  font-size: 23rpx;
+  font-weight: 600;
 }
 
 .publish-button {

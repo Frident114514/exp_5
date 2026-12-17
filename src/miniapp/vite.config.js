@@ -19,6 +19,10 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: env.VITE_DEV_API_TARGET || 'http://127.0.0.1:8080',
           changeOrigin: true,
+          // 搜索整次响应目标上限 20 秒、搜索客户端 25 秒；本地代理不能先于搜索截断。
+          // 普通请求仍由前端 15 秒超时控制。
+          timeout: 30000,
+          proxyTimeout: 30000,
         },
       },
     },

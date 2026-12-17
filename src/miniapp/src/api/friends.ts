@@ -14,6 +14,7 @@
  */
 
 import { del, get, post, put } from './http.ts'
+import { authStore } from '../stores/auth.ts'
 import type { PageQuery, PageResult } from './types.ts'
 
 /** 与服务端 relationship 字段一致。 */
@@ -115,4 +116,37 @@ export function listFriends(query: PageQuery = {}): Promise<PageResult<FriendUse
 /** 解除好友：重复解除按成功处理；目标已禁用仍可解除。 */
 export function removeFriend(userId: number): Promise<null> {
   return del<null>(FRIEND_ENDPOINTS.friend(requireUserId(userId)))
+}
+
+/** 作者主页需要展示的、当前登录用户与作者的关系。 */
+export type AuthorRelationship = FriendRelationship | 'SELF'
+
+export interface AuthorRelationshipView {
+  relationship: AuthorRelationship
+  /** 仅 PENDING_RECEIVED 时存在，用于接受/拒绝。 */
+  requestId: number | null
+}
+
+/**
+ * 读取“我与作者”的权威关系（M01 `GET /users/{id}/relationship`）。
+ *
+ * 游客不调用关系接口（它要求登录），页面先展示公开主页；本人直接返回 SELF。
+ * `requestId` 仅 PENDING_RECEIVED 时返回，用于接受/拒绝。
+ */
+export async function getAuthorRelationship(userId: number): Promise<AuthorRelationshipView> {
+  const id = requireUserId(userId)
+  if (authStore.isLoggedIn && authStore.user?.id === id) {
+    return { relationship: 'SELF', requestId: null }
+  }
+  if (!authStore.isLoggedIn) {
+    return { relationship: 'NONE', requestId: null }
+  }
+
+  const result = await get<{ userId?: number; relationship: AuthorRelationship; requestId?: number | null }>(
+    `/users/${id}/relationship`,
+  )
+  return {
+    relationship: result.relationship,
+    requestId: result.requestId ?? null,
+  }
 }

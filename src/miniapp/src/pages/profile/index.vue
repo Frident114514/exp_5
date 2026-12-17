@@ -55,7 +55,7 @@ async function refresh(): Promise<void> {
     if (!authStore.isLoggedIn) {
       return
     }
-    loadError.value = isApiError(error) ? error.message : '加载个人资料失败，请稍后重试'
+    loadError.value = describeError(error)
   } finally {
     loading.value = false
   }
@@ -80,6 +80,21 @@ function chooseAvatar(): void {
     success: (res) => {
       const path = res.tempFilePaths?.[0]
       if (!path) return
+      const rawFiles: unknown = res.tempFiles
+      const first = Array.isArray(rawFiles) ? rawFiles[0] : rawFiles
+      const file = first as { type?: string; name?: string } | undefined
+      const mime = (file?.type ?? '').toLowerCase()
+      const name = file?.name ?? ''
+      // HEIC/HEIF 在部分 H5 浏览器与部分设备上无法解码，提前给出明确提示。
+      if (
+        mime.startsWith('image/heic') ||
+        mime.startsWith('image/heif') ||
+        /\.(heic|heif)$/i.test(name) ||
+        /\.(heic|heif)$/i.test(path)
+      ) {
+        toastError('暂不支持 HEIC/HEIF 图片，请先转为 JPG 或 PNG 后再选择')
+        return
+      }
       cropSrc.value = path
       cropVisible.value = true
     },
@@ -90,7 +105,15 @@ async function onCropped(filePath: string): Promise<void> {
   cropVisible.value = false
   avatarUploading.value = true
   try {
-    const me = await uploadAvatar(filePath)
+    let me
+    try {
+      me = await uploadAvatar(filePath)
+    } catch (error) {
+      // 共享主机头像处理并发上限较小时会短时返回 503，等待后自动重试一次。
+      if (!(isApiError(error) && error.status === 503)) throw error
+      await new Promise((resolve) => setTimeout(resolve, 600))
+      me = await uploadAvatar(filePath)
+    }
     authStore.setUser(me)
     toastSuccess('头像已更新')
   } catch (error) {

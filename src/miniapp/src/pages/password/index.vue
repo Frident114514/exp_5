@@ -11,6 +11,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import AppButton from '@/components/AppButton.vue'
 import FormField from '@/components/FormField.vue'
 import { changePassword } from '@/api/auth'
+import { describeError } from '@/api/errors'
 import { isApiError } from '@/api/http'
 import { ROUTES } from '@/config/routes'
 import { authStore } from '@/stores/auth'
@@ -97,7 +98,7 @@ async function submit(): Promise<void> {
       // 401：令牌已失效，请求层已清理并跳转，不再重复提示。
       return
     }
-    const message = isApiError(error) ? error.message : '修改密码失败，请稍后重试'
+    const message = describeError(error)
     const isOldPasswordWrong = Boolean(isApiError(error) && error.code === 'VALIDATION_ERROR' && message.includes('原密码'))
     if (isOldPasswordWrong) {
       errors.oldPassword = message

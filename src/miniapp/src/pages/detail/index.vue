@@ -184,7 +184,17 @@
                 <text class="comment__author">{{ comment.author?.nickname || '用户' }}</text>
                 <text class="comment__time">{{ formatCommentTime(comment.createdAt) }}</text>
               </view>
-              <text class="comment__content">{{ comment.content }}</text>
+              <text v-if="comment.content" class="comment__content">{{ comment.content }}</text>
+              <view v-if="comment.images && comment.images.length" class="comment__images">
+                <image
+                  v-for="(image, imageIndex) in comment.images"
+                  :key="image.id"
+                  class="comment__image"
+                  :src="commentImageThumb(image)"
+                  mode="aspectFill"
+                  @tap.stop="previewCommentImage(comment, imageIndex)"
+                />
+              </view>
             </view>
           </view>
           <view class="comments__more">
@@ -236,9 +246,11 @@ import { authStore } from '@/stores/auth.ts'
 import { formatDateTime, formatRelativeTime } from '@/utils/format.ts'
 import { confirmAction, toastError, toastInfo, toastSuccess } from '@/utils/feedback.ts'
 import { openRoute, requireLogin } from '@/utils/navigate.ts'
+import { absoluteMediaUrl } from '@/config/env.ts'
 import type {
   AppointmentView,
   Comment,
+  CommentImage,
   MutualAidStatusView,
   PostDetail,
   PostRatingResult,
@@ -412,6 +424,26 @@ const ratingLabel = computed(() => {
 function formatCommentTime(input: string): string {
   const relative = formatRelativeTime(input)
   return relative || ''
+}
+
+function commentImageSrc(image: CommentImage): string {
+  const raw = image.url || ''
+  if (!raw) return ''
+  return /^https?:\/\//i.test(raw) ? raw : absoluteMediaUrl(raw)
+}
+
+function commentImageThumb(image: CommentImage): string {
+  const raw = image.thumbnailUrl || image.url || ''
+  if (!raw) return ''
+  return /^https?:\/\//i.test(raw) ? raw : absoluteMediaUrl(raw)
+}
+
+/** 评论图片只做大图预览，不跳作者或父帖。 */
+function previewCommentImage(comment: Comment, index: number): void {
+  const urls = (comment.images ?? []).map(commentImageSrc).filter(Boolean)
+  if (urls.length === 0) return
+  const current = urls[Math.min(Math.max(index, 0), urls.length - 1)]
+  uni.previewImage({ urls, current })
 }
 
 /** 校验路由参数：非正整数直接判定为“不存在”，不发无效请求。 */
@@ -1053,6 +1085,20 @@ function backToSquare(): void {
   line-height: 1.65;
   color: #39404f;
   word-break: break-all;
+}
+
+.comment__images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 12rpx;
+}
+
+.comment__image {
+  width: 150rpx;
+  height: 150rpx;
+  border-radius: 12rpx;
+  background: #eef1f7;
 }
 
 .comments__compose {

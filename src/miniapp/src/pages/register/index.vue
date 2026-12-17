@@ -10,7 +10,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import AppButton from '@/components/AppButton.vue'
 import FormField from '@/components/FormField.vue'
 import { register } from '@/api/auth'
-import { isApiError } from '@/api/http'
+import { describeError } from '@/api/errors'
 import { toastSuccess } from '@/utils/feedback'
 import { decodeRouteParam, openRoute } from '@/utils/navigate'
 import {
@@ -90,7 +90,7 @@ async function submit(): Promise<void> {
       openRoute('login', { redirect: redirect.value || undefined }, { replace: true })
     }, 600)
   } catch (error) {
-    submitError.value = isApiError(error) ? error.message : '注册失败，请稍后重试'
+    submitError.value = describeError(error)
   } finally {
     submitting.value = false
   }
