@@ -98,6 +98,13 @@ class FriendRecommendationService {
                 ORDER BY rank_no
                 """,(rs,n)->new Score(rs.getLong(1),rs.getInt(2),rs.getDouble(3),rs.getDouble(4)),
                 user,java.sql.Date.valueOf(week));
+        var accepted=db.query("""
+                SELECT candidate_id,mutual_count,tag_similarity,interest_similarity
+                FROM friend_recommendation_pool WHERE user_id=? AND week_start=? AND state='ACCEPTED'
+                ORDER BY rank_no
+                """,(rs,n)->new Score(rs.getLong(1),rs.getInt(2),rs.getDouble(3),rs.getDouble(4)),
+                user,java.sql.Date.valueOf(week));
+        var retained=new ArrayList<>(rejected);retained.addAll(accepted);
         var candidates=new HashMap<Long,Integer>();
         String mutual="WITH mine AS (SELECT user_high id FROM friendships WHERE user_low=? UNION ALL SELECT user_low FROM friendships WHERE user_high=?), "
                 +"links AS (SELECT f.user_high id,m.id friend FROM mine m JOIN friendships f ON f.user_low=m.id "
@@ -154,13 +161,14 @@ class FriendRecommendationService {
         }
         var scores=new ArrayList<Score>();
         var excluded=new HashSet<Long>();
-        rejected.forEach(score->excluded.add(score.id()));
+        retained.forEach(score->excluded.add(score.id()));
+        var rejectedIds=new HashSet<Long>();rejected.forEach(score->rejectedIds.add(score.id()));
         candidates.forEach((id,count)->{if(!excluded.contains(id))scores.add(new Score(id,count,
                 similarities.getOrDefault(id,0.0),interestScores.getOrDefault(id,0.0)));});
         scores.sort(Comparator.comparingInt(Score::mutual).reversed()
                 .thenComparing(Comparator.comparingDouble((Score score)->Math.max(score.similarity(),score.interestSimilarity())).reversed())
                 .thenComparingLong(Score::id));
-        var bounded=scores.stream().limit(1000-rejected.size()).toList();
+        var bounded=scores.stream().limit(1000-retained.size()).toList();
         int shownLimit=Math.max(0,5-rejected.size());
         // This is the one permitted first-interest rebuild. Keep rejections and their occupied slots.
         db.update("DELETE FROM friend_recommendations WHERE user_id=? AND week_start=?",user,java.sql.Date.valueOf(week));
@@ -170,12 +178,13 @@ class FriendRecommendationService {
                 "SELECT EXISTS(SELECT 1 FROM user_interest_state WHERE user_id=? AND first_nonempty_at IS NOT NULL)",Boolean.class,user));
         db.update(c->{var ps=c.prepareStatement("INSERT INTO friend_recommendation_batches(user_id,week_start,generated_at,interest_initialized) VALUES (?,?,?,?)");
             ps.setLong(1,user);ps.setDate(2,java.sql.Date.valueOf(week));ps.setTimestamp(3,Timestamp.from(now),utc());ps.setBoolean(4,initialized);return ps;});
-        var all=new ArrayList<>(rejected); all.addAll(bounded);
+        var all=new ArrayList<>(retained); all.addAll(bounded);
         var rankCounter=new java.util.concurrent.atomic.AtomicInteger();
         db.batchUpdate("INSERT INTO friend_recommendation_pool(user_id,week_start,candidate_id,rank_no,mutual_count,tag_similarity,state,interest_similarity) VALUES (?,?,?,?,?,?,?,?)",
                 all,100,(ps,score)->{ps.setLong(1,user);ps.setDate(2,java.sql.Date.valueOf(week));ps.setLong(3,score.id());
                     int rank=rankCounter.incrementAndGet(); ps.setInt(4,rank);ps.setInt(5,score.mutual());ps.setDouble(6,score.similarity());
-                    ps.setString(7,excluded.contains(score.id())?"REJECTED":rank-rejected.size()<=shownLimit?"SHOWN":"WAITING");
+                    ps.setString(7,rejectedIds.contains(score.id())?"REJECTED":excluded.contains(score.id())?"ACCEPTED":
+                            rank-retained.size()<=shownLimit?"SHOWN":"WAITING");
                     ps.setDouble(8,score.interestSimilarity());});
         int rank=0;
         for(var score:bounded.stream().limit(shownLimit).toList()) db.update("INSERT INTO friend_recommendations(user_id,week_start,candidate_id,rank_no,mutual_count,tag_similarity,interest_similarity) VALUES (?,?,?,?,?,?,?)",

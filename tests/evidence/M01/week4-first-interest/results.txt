@@ -1,11 +1,11 @@
-M01 recommendation HTTP: requests=256 workers=32 success=256 wrongUser=0 retries=0 p95Ms=39.000 elapsedMs=226.180
-M01 profile HTTP: workflows=1000 requests=2000 workers=32 success=2000 wrongUser=0 retries=0 workflowP95Ms=17.933 elapsedMs=351.743
-M01 relationship HTTP: requests=256 workers=32 success=256 wrongDirection=0 retries=0 p95Ms=44.399
-[INFO] Tests run: 130, Failures: 0, Errors: 0, Skipped: 0
+M01 recommendation HTTP: requests=256 workers=32 success=256 wrongUser=0 retries=0 p95Ms=41.042 elapsedMs=227.004
+M01 profile HTTP: workflows=1000 requests=2000 workers=32 success=2000 wrongUser=0 retries=0 workflowP95Ms=18.464 elapsedMs=390.132
+M01 relationship HTTP: requests=256 workers=32 success=256 wrongDirection=0 retries=0 p95Ms=27.822
+[INFO] Tests run: 136, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
-[INFO] Total time:  02:27 min
+[INFO] Total time:  02:42 min
 
-V13 -> V15 isolated MySQL 8.4.13 (synthetic legacy data):
+V14 -> V15 isolated MySQL 8.4.13 (synthetic legacy data):
 legacy_interest_revision	1
 legacy_interests_preserved	1
 friendship_preserved	1

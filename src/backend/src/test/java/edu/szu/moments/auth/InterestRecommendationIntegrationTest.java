@@ -58,6 +58,15 @@ class InterestRecommendationIntegrationTest {
   assertThat(items(a)).anySatisfy(row->assertThat(row.path("user").path("id").asLong()).isEqualTo(b.id()));
   assertThat(db.queryForObject("SELECT interest_initialized FROM friend_recommendation_batches WHERE user_id=?",Boolean.class,a.id())).isTrue();
  }
+ @Test void firstInterestRebuildRetainsAcceptedHistoryEvenAfterUnfriending(){
+  var a=user();var middle=user();link(a,middle);for(int i=0;i<7;i++)link(middle,user());
+  long accepted=items(a).get(0).path("user").path("id").asLong();
+  link(a,new User(accepted,"unused","unused"));items(a);
+  ok("DELETE","/friends/"+accepted,a,null,200);
+  interests.replace(a.profile(),0,List.of(33L));
+  for(var row:items(a))assertThat(row.path("user").path("id").asLong()).isNotEqualTo(accepted);
+  assertThat(db.queryForObject("SELECT COUNT(*) FROM friend_recommendation_pool WHERE user_id=? AND candidate_id=? AND state='ACCEPTED'",Long.class,a.id(),accepted)).isEqualTo(1);
+ }
  @Test void newInterestCandidatesRespectExclusionsAndAllRejectedRemainExhausted(){
   var a=user();var valid=user();var friend=user();var pending=user();var disabled=user();var hidden=user();
   for(var u:List.of(valid,friend,pending,disabled,hidden))interests.replace(u.profile(),0,List.of(35L));
