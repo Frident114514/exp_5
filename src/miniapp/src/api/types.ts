@@ -200,6 +200,8 @@ export interface CreatePostRequest {
   text: string
   mediaIds: number[]
   tags: string[]
+  /** 第4周：普通动态/求助/缺人/失物；缺省 NORMAL。缺人、失物发布后还需创建预约。 */
+  kind?: PostKind
 }
 
 /** PATCH 语义：省略的字段保持不变，不能为了改文字而顺带发空数组。 */

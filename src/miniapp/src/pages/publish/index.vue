@@ -22,6 +22,90 @@
           @input="onTextInput"
         />
 
+        <!-- 动态类型：求助/缺人/失物需要后端的互助与预约数据 -->
+        <view class="kind-section">
+          <text class="section-label">动态类型</text>
+          <view class="kind-row">
+            <view
+              v-for="option in KIND_OPTIONS"
+              :key="option.value"
+              class="kind-chip"
+              :class="{ 'kind-chip--active': kind === option.value }"
+              @tap="selectKind(option.value)"
+            >
+              {{ option.label }}
+            </view>
+          </view>
+          <text class="kind-hint">{{ kindHint }}</text>
+        </view>
+
+        <!-- 缺人/失物的报名预约设置 -->
+        <view v-if="needsAppointment" class="appointment-section">
+          <view class="appointment-head">
+            <text class="section-label">报名设置</text>
+            <text class="appointment-hint">待审核不占名额，审核通过后才占名额</text>
+          </view>
+
+          <view class="field-row">
+            <text class="field-label">公开时间</text>
+            <view class="picker-group">
+              <picker mode="date" :value="publishDate" @change="onPublishDate">
+                <view class="picker">{{ publishDate }}</view>
+              </picker>
+              <picker mode="time" :value="publishTime" @change="onPublishTime">
+                <view class="picker">{{ publishTime }}</view>
+              </picker>
+            </view>
+          </view>
+
+          <view class="field-row">
+            <text class="field-label">截止时间</text>
+            <view class="picker-group">
+              <picker mode="date" :value="deadlineDate" @change="onDeadlineDate">
+                <view class="picker">{{ deadlineDate }}</view>
+              </picker>
+              <picker mode="time" :value="deadlineTime" @change="onDeadlineTime">
+                <view class="picker">{{ deadlineTime }}</view>
+              </picker>
+            </view>
+          </view>
+          <text v-if="kind === 'LOST_FOUND'" class="kind-hint">
+            失物招领不按截止时间自动关闭，由你在详情页手动标记已找回或关闭。
+          </text>
+
+          <template v-if="kind === 'HELP_WANTED'">
+            <view class="field-row">
+              <text class="field-label">人数上限</text>
+              <input
+                v-model="capacity"
+                class="field-input field-input--number"
+                type="number"
+                maxlength="4"
+                placeholder="招募人数"
+              />
+            </view>
+            <view class="field-row field-row--column">
+              <text class="field-label">允许账号（可选，逗号分隔）</text>
+              <input
+                v-model="allowedAccountsText"
+                class="field-input"
+                placeholder="仅这些账号可报名；留空表示不限"
+              />
+            </view>
+            <view class="field-row field-row--column">
+              <text class="field-label">条件说明（可选）</text>
+              <textarea
+                v-model="conditionNote"
+                class="field-textarea"
+                maxlength="500"
+                placeholder="年级、专业、技能等，供报名者参考（最多 500 字）"
+              />
+            </view>
+          </template>
+
+          <text v-if="appointmentError" class="field-error">{{ appointmentError }}</text>
+        </view>
+
         <!-- 媒体：图片最多 9 张，视频 1 个 -->
         <view class="media-section">
           <view class="media-head">
@@ -154,16 +238,31 @@
           :message="apiErrorMessage"
         />
 
+        <StatusPanel
+          v-if="status === 'appointment-failed'"
+          class="feedback"
+          tone="error"
+          title="动态已发布，报名设置未完成"
+          :message="appointmentError"
+        />
+
         <text v-if="submitHint" class="field-error">{{ submitHint }}</text>
 
         <button
-          v-if="status !== 'success'"
+          v-if="status !== 'success' && status !== 'appointment-failed'"
           class="primary-button"
           :disabled="submitting"
           @tap="submit"
         >
           {{ submitting ? '正在发布…' : status === 'error' ? '重新发布' : '发布动态' }}
         </button>
+
+        <view v-if="status === 'appointment-failed'" class="success-actions">
+          <button class="primary-button" :disabled="retryingAppointment" @tap="retryAppointment">
+            {{ retryingAppointment ? '正在创建预约…' : '重试创建预约' }}
+          </button>
+          <button class="secondary-button" @tap="openMyPosts">去我的动态</button>
+        </view>
 
         <view v-if="status === 'success'" class="success-actions">
           <button class="primary-button" @tap="openMyPosts">查看我的动态</button>
@@ -182,13 +281,14 @@ import { onShow } from '@dcloudio/uni-app'
 import StatusPanel from '@/components/StatusPanel.vue'
 import { getPostApi } from '@/api/runtime'
 import { uploadMedia } from '@/api/media'
+import { createAppointment } from '@/api/appointments'
 import { suggestPostText } from '@/api/search'
 import { describeError } from '@/api/errors'
 import { authStore } from '@/stores/auth'
 import { redirectToLogin } from '@/utils/navigate'
 import { countCodePoints, POST_TEXT_MAX_LENGTH, validateEditedText } from '@/utils/postRules'
 import { toastError } from '@/utils/feedback'
-import type { PostSuggestionResult } from '@/api/types'
+import type { AppointmentKind, PostKind, PostSuggestionResult } from '@/api/types'
 
 // 发布是底部 tab 页：未登录先引导登录，登录后回到本页。
 onShow(() => {
@@ -197,7 +297,7 @@ onShow(() => {
   }
 })
 
-type RequestStatus = 'idle' | 'submitting' | 'success' | 'error'
+type RequestStatus = 'idle' | 'submitting' | 'success' | 'error' | 'appointment-failed'
 type MediaKind = 'image' | 'video'
 type UploadStatus = 'uploading' | 'done' | 'failed'
 
@@ -228,6 +328,27 @@ const MAX_VIDEO_BYTES = 50 * 1024 * 1024
 const MAX_VIDEO_COUNT = 1
 const MAX_TAGS = 5
 const PRESET_TAGS = ['校园', '美食', '学习', '运动', '生活']
+const KIND_OPTIONS: Array<{ label: string; value: PostKind }> = [
+  { label: '日常', value: 'NORMAL' },
+  { label: '求助', value: 'HELP' },
+  { label: '缺人', value: 'HELP_WANTED' },
+  { label: '失物', value: 'LOST_FOUND' },
+]
+
+/** 以北京时间（UTC+8）取“当前”日期时间，供预约默认值使用。 */
+function beijingParts(offsetMs = 0): { date: string; time: string } {
+  const shifted = new Date(Date.now() + offsetMs + 8 * 3600 * 1000)
+  const year = shifted.getUTCFullYear()
+  const month = String(shifted.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(shifted.getUTCDate()).padStart(2, '0')
+  const hour = String(shifted.getUTCHours()).padStart(2, '0')
+  const minute = String(shifted.getUTCMinutes()).padStart(2, '0')
+  return { date: `${year}-${month}-${day}`, time: `${hour}:${minute}` }
+}
+
+function toBeijingIso(date: string, time: string): string {
+  return `${date}T${time}:00+08:00`
+}
 
 const text = ref('')
 const tags = ref<string[]>([])
@@ -235,6 +356,19 @@ const tagDraft = ref('')
 const tagError = ref('')
 const mediaItems = ref<MediaDraft[]>([])
 const presetTags = PRESET_TAGS
+
+const kind = ref<PostKind>('NORMAL')
+const publishDefault = beijingParts()
+const deadlineDefault = beijingParts(24 * 3600 * 1000)
+const publishDate = ref(publishDefault.date)
+const publishTime = ref(publishDefault.time)
+const deadlineDate = ref(deadlineDefault.date)
+const deadlineTime = ref(deadlineDefault.time)
+const capacity = ref('1')
+const allowedAccountsText = ref('')
+const conditionNote = ref('')
+const appointmentError = ref('')
+const retryingAppointment = ref(false)
 
 const status = ref<RequestStatus>('idle')
 const submitting = ref(false)
@@ -254,6 +388,107 @@ const textLength = computed(() => countCodePoints(text.value))
 const canAddMedia = computed(
   () => !mediaItems.value.some((item) => item.kind === 'video') && mediaItems.value.length < MAX_IMAGES,
 )
+const needsAppointment = computed(
+  () => kind.value === 'HELP_WANTED' || kind.value === 'LOST_FOUND',
+)
+const kindHint = computed(() => {
+  switch (kind.value) {
+    case 'HELP':
+      return '求助发布后可在详情页标记已解决；已解决不可重新打开。'
+    case 'HELP_WANTED':
+      return '缺人招募会生成报名预约：待审核不占名额，审核通过后才占名额。'
+    case 'LOST_FOUND':
+      return '失物招领由你手动标记已找回或关闭，不按截止时间自动结束。'
+    default:
+      return '日常动态按普通内容展示，可在广场与搜索中被发现。'
+  }
+})
+
+function selectKind(next: PostKind): void {
+  if (kind.value === next) return
+  kind.value = next
+  appointmentError.value = ''
+  submitHint.value = ''
+}
+
+function readPickerValue(event: Event): string {
+  const detail = (event as unknown as { detail?: { value?: string } }).detail
+  return typeof detail?.value === 'string' ? detail.value : ''
+}
+
+function onPublishDate(event: Event): void {
+  const value = readPickerValue(event)
+  if (value) publishDate.value = value
+}
+
+function onPublishTime(event: Event): void {
+  const value = readPickerValue(event)
+  if (value) publishTime.value = value
+}
+
+function onDeadlineDate(event: Event): void {
+  const value = readPickerValue(event)
+  if (value) deadlineDate.value = value
+}
+
+function onDeadlineTime(event: Event): void {
+  const value = readPickerValue(event)
+  if (value) deadlineTime.value = value
+}
+
+function parsedAllowedAccounts(): string[] {
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const raw of allowedAccountsText.value.split(/[,，\s]+/)) {
+    const account = raw.trim().toLowerCase()
+    if (account && !seen.has(account)) {
+      seen.add(account)
+      result.push(account)
+    }
+  }
+  return result
+}
+
+/** 发布请求前先在本地校验预约字段，避免动态已建但预约失败。 */
+function validateAppointment(): string {
+  if (!needsAppointment.value) return ''
+  const start = Date.parse(toBeijingIso(publishDate.value, publishTime.value))
+  const end = Date.parse(toBeijingIso(deadlineDate.value, deadlineTime.value))
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return '请选择有效的公开时间和截止时间'
+  if (end <= start) return '截止时间必须晚于公开时间'
+  if (kind.value === 'HELP_WANTED') {
+    const value = Number(capacity.value)
+    if (!Number.isInteger(value) || value < 1) return '人数上限须为大于 0 的整数'
+    if (value > 10000) return '人数上限不能超过 10000'
+    const accounts = parsedAllowedAccounts()
+    if (accounts.length > 200) return '允许账号最多 200 项'
+    if (accounts.some((account) => account.length > 32)) return '每个允许账号最多 32 个字符'
+    if (countCodePoints(conditionNote.value.trim()) > 500) return '条件说明最多 500 个字符'
+  }
+  return ''
+}
+
+function appointmentPayload(postId: number): {
+  postId: number
+  kind: AppointmentKind
+  publishAt: string
+  deadline: string
+  capacity: number
+  allowedAccounts?: string[]
+  allowedUserIds?: number[]
+  conditionNote?: string
+} {
+  const isWanted = kind.value === 'HELP_WANTED'
+  const note = conditionNote.value.trim()
+  return {
+    postId,
+    kind: (isWanted ? 'HELP_WANTED' : 'LOST_FOUND') as AppointmentKind,
+    publishAt: toBeijingIso(publishDate.value, publishTime.value),
+    deadline: toBeijingIso(deadlineDate.value, deadlineTime.value),
+    capacity: isWanted ? Number(capacity.value) : 1,
+    ...(isWanted ? { allowedAccounts: parsedAllowedAccounts(), conditionNote: note || undefined } : {}),
+  }
+}
 
 function extOf(path: string): string {
   const match = /\.([A-Za-z0-9]+)(?:\?.*)?$/.exec(path)
@@ -508,30 +743,75 @@ async function submit(): Promise<void> {
     submitHint.value = validation.message
     return
   }
+  const appointmentProblem = validateAppointment()
+  if (appointmentProblem) {
+    submitHint.value = appointmentProblem
+    return
+  }
 
   status.value = 'submitting'
   submitting.value = true
   apiErrorMessage.value = ''
+  appointmentError.value = ''
   try {
     const created = await getPostApi().create({
       text: validation.normalized,
       mediaIds,
       tags: tags.value,
+      kind: kind.value,
     })
     createdPostId.value = created.id
-    status.value = 'success'
-    text.value = ''
-    tags.value = []
-    tagDraft.value = ''
-    mediaItems.value = []
-    pendingQueue.length = 0
-    suggestion.value = null
-    submitHint.value = ''
+    if (needsAppointment.value) {
+      try {
+        await createAppointment(appointmentPayload(created.id))
+      } catch (error) {
+        // 动态已创建，只差预约设置；保留表单并允许单独重试，避免重复发帖。
+        appointmentError.value = describeError(error)
+        status.value = 'appointment-failed'
+        return
+      }
+    }
+    finalizeSuccess()
   } catch (error) {
     apiErrorMessage.value = describeError(error)
     status.value = 'error'
   } finally {
     submitting.value = false
+  }
+}
+
+function finalizeSuccess(): void {
+  status.value = 'success'
+  text.value = ''
+  tags.value = []
+  tagDraft.value = ''
+  mediaItems.value = []
+  pendingQueue.length = 0
+  suggestion.value = null
+  submitHint.value = ''
+  appointmentError.value = ''
+  kind.value = 'NORMAL'
+  capacity.value = '1'
+  allowedAccountsText.value = ''
+  conditionNote.value = ''
+}
+
+async function retryAppointment(): Promise<void> {
+  if (!createdPostId.value || retryingAppointment.value) return
+  const problem = validateAppointment()
+  if (problem) {
+    appointmentError.value = problem
+    return
+  }
+  retryingAppointment.value = true
+  appointmentError.value = ''
+  try {
+    await createAppointment(appointmentPayload(createdPostId.value))
+    finalizeSuccess()
+  } catch (error) {
+    appointmentError.value = describeError(error)
+  } finally {
+    retryingAppointment.value = false
   }
 }
 
@@ -646,6 +926,130 @@ function openMyPosts(): void {
   margin-top: 12rpx;
   color: #c4323d;
   font-size: 23rpx;
+}
+
+.kind-section {
+  margin-top: 28rpx;
+  padding-top: 24rpx;
+  border-top: 1rpx solid #edf0f5;
+}
+
+.kind-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 14rpx;
+}
+
+.kind-chip {
+  padding: 10rpx 28rpx;
+  border-radius: 999rpx;
+  background: #f4f6fa;
+  color: #5a6477;
+  font-size: 24rpx;
+}
+
+.kind-chip--active {
+  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.kind-hint {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 21rpx;
+  color: #8b95a5;
+  line-height: 1.5;
+}
+
+.appointment-section {
+  margin-top: 22rpx;
+  padding: 20rpx;
+  border: 1rpx solid #e9edf4;
+  border-radius: 16rpx;
+  background: #fafbfd;
+}
+
+.appointment-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.appointment-hint {
+  font-size: 20rpx;
+  color: #e75480;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+
+.field-row--column {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8rpx;
+}
+
+.field-label {
+  flex: 0 0 auto;
+  width: 190rpx;
+  font-size: 23rpx;
+  color: #5a6477;
+}
+
+.field-row--column .field-label {
+  width: auto;
+}
+
+.picker-group {
+  display: flex;
+  flex: 1;
+  gap: 10rpx;
+  min-width: 0;
+}
+
+.picker {
+  padding: 10rpx 18rpx;
+  border: 1rpx solid #e3e8f1;
+  border-radius: 12rpx;
+  background: #ffffff;
+  font-size: 23rpx;
+  color: #2a3245;
+}
+
+.field-input {
+  flex: 1;
+  height: 68rpx;
+  padding: 0 18rpx;
+  border: 1rpx solid #e3e8f1;
+  border-radius: 12rpx;
+  background: #ffffff;
+  font-size: 24rpx;
+  color: #1d2129;
+  box-sizing: border-box;
+}
+
+.field-input--number {
+  max-width: 200rpx;
+}
+
+.field-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 140rpx;
+  padding: 16rpx 18rpx;
+  border: 1rpx solid #e3e8f1;
+  border-radius: 12rpx;
+  background: #ffffff;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #1d2129;
 }
 
 .media-section,
