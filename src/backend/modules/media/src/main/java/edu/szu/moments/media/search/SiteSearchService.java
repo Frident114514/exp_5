@@ -1,11 +1,13 @@
 package edu.szu.moments.media.search;
 
+import java.time.Instant;
 import java.util.*;
 
 import edu.szu.moments.media.MediaFailure;
 import edu.szu.moments.media.MediaModels.MediaSummaryView;
 import edu.szu.moments.media.MediaService;
 import edu.szu.moments.media.search.LlmGatewayClient.LlmOutcome;
+import edu.szu.moments.media.search.LlmGatewayClient.PostSuggestionPayload;
 import edu.szu.moments.media.search.SearchModels.*;
 import edu.szu.moments.posts.IdentityPort;
 import edu.szu.moments.posts.PostFailure;
@@ -90,34 +92,63 @@ public class SiteSearchService {
             intent = ruleParser.parse(rawQuery, request.targetTypes(), request.contentType());
         }
 
-        List<SearchResultItem> postResults = List.of();
+        List<ScoredResult> postResults = List.of();
         long postTotal = 0L;
+        String effectiveKeyword = intent.keyword();
         if (intent.targetTypes().contains(TargetType.POST)) {
-            PostSearchBundle bundle = searchPostsViaM02(intent, page, pageSize);
+            PostSearchBundle bundle = searchPostsViaM02(intent);
             postResults = bundle.items();
             postTotal = bundle.total();
+            effectiveKeyword = bundle.effectiveKeyword();
         }
 
-        List<SearchResultItem> entityResults = searchCampusEntities(intent, rawQuery);
-        List<SearchResultItem> combined = combineResults(postResults, entityResults, page, pageSize);
-        long total = postTotal + entityResults.size();
+        List<ScoredResult> entityResults = searchCampusEntities(intent, rawQuery);
+        List<ScoredResult> allScored = new ArrayList<>(postResults.size() + entityResults.size());
+        allScored.addAll(entityResults);
+        allScored.addAll(postResults);
 
-        boolean empty = combined.isEmpty();
+        // 统一按相关度降序 -> 发布时间倒序 -> 稳定 ID 倒序排序
+        List<SearchResultItem> sorted = allScored.stream()
+            .sorted(Comparator
+                .comparingInt(ScoredResult::score).reversed()
+                .thenComparing(r -> r.item().createdAt(), Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(r -> r.item().targetId(), Comparator.reverseOrder()))
+            .map(ScoredResult::item)
+            .toList();
+
+        int fromIdx = (page - 1) * pageSize;
+        List<SearchResultItem> paged = fromIdx >= sorted.size()
+            ? List.of()
+            : sorted.subList(fromIdx, Math.min(sorted.size(), fromIdx + pageSize));
+        long total = Math.max(sorted.size(), postTotal + entityResults.size());
+
+        boolean empty = paged.isEmpty();
         String emptyMessage = empty
             ? "未找到符合条件的公开动态或校园内容，建议更换关键词或放宽日期/类型筛选"
             : null;
+        String status;
+        if (empty) {
+            status = "EMPTY";
+        } else if (MODE_LLM.equals(engineMode)) {
+            status = "OK";
+        } else if (llmOutcome.timedOut()) {
+            status = "TIMEOUT_FALLBACK";
+        } else {
+            status = "DEGRADED_FALLBACK";
+        }
 
-        // 只有真实命中公开结果且为已登录普通用户时才记录核心短关键词至热搜，防止零命中刷词或泄露长句
-        if (!empty && activeUserId != null && intent.hotTerm() != null) {
+        // 只有真实命中公开结果、原始查询不含隐私信息且为已登录普通用户时才记录核心短关键词至热搜，防止零命中刷词、隐私上榜或泄露长句
+        if (!empty && activeUserId != null && intent.hotTerm() != null && !hotSearchStore.containsPrivacyInfo(rawQuery)) {
             hotSearchStore.recordSearch(activeUserId, intent.hotTerm());
         }
 
         return new NaturalSearchResponse(
             rawQuery,
+            status,
             engineMode,
             fallbackReason,
             intent,
-            combined,
+            paged,
             page,
             pageSize,
             total,
@@ -183,12 +214,83 @@ public class SiteSearchService {
         return new BlockedHotTermsResponse(hotSearchStore.listBlockedTerms());
     }
 
-    private PostSearchBundle searchPostsViaM02(ParsedSearchIntent intent, int page, int pageSize) {
-        boolean needContentTypeFilter = intent.contentType() != null && intent.contentType() != ContentFilterType.ALL;
-        int queryPage = needContentTypeFilter ? 1 : page;
-        int querySize = needContentTypeFilter ? 50 : pageSize;
+    /**
+     * 动态文案润色与标签建议（只读不自动写库，由前端用户确认后主动采用）。
+     */
+    public PostSuggestionResponse suggestPostDraft(PostSuggestionRequest request) {
+        Actor actor = requireRole(Role.USER);
+        identity.lockActiveActor(actor);
+        if (request == null || request.text() == null || request.text().isBlank()) {
+            throw MediaFailure.invalidFile("请先输入动态草稿内容");
+        }
+        String text = request.text().trim();
+        int maxTags = request.maxTags() == null ? 5 : Math.max(1, Math.min(8, request.maxTags()));
+        List<String> existing = request.existingTags() == null ? List.of() : request.existingTags();
 
-        PostPageAndReason queried = executeM02Query(intent, queryPage, querySize);
+        LlmOutcome<PostSuggestionPayload> llmOutcome = llmClient.suggestPostDraftAndTags(
+            text, existing, maxTags, actor.id()
+        );
+        if (llmOutcome.succeeded() && llmOutcome.value() != null) {
+            PostSuggestionPayload payload = llmOutcome.value();
+            return new PostSuggestionResponse(
+                MODE_LLM,
+                null,
+                false,
+                payload.suggestedText() != null ? payload.suggestedText() : text,
+                payload.suggestedTags(),
+                payload.reason()
+            );
+        }
+
+        List<String> fallbackTags = suggestTagsByRule(text, existing, maxTags);
+        return new PostSuggestionResponse(
+            MODE_FALLBACK,
+            llmOutcome.fallbackReason(),
+            false,
+            text,
+            fallbackTags,
+            "基于正文关键词匹配推荐的校园标签，可自行决定是否采用"
+        );
+    }
+
+    private List<String> suggestTagsByRule(String text, List<String> existing, int maxTags) {
+        Map<String, String> keywordToTag = new LinkedHashMap<>();
+        keywordToTag.put("晚霞", "校园晚霞");
+        keywordToTag.put("操场", "操场");
+        keywordToTag.put("图书馆", "图书馆");
+        keywordToTag.put("食堂", "校园美食");
+        keywordToTag.put("饭", "校园美食");
+        keywordToTag.put("求助", "校园求助");
+        keywordToTag.put("失物", "失物招领");
+        keywordToTag.put("招领", "失物招领");
+        keywordToTag.put("招募", "搭子招募");
+        keywordToTag.put("志愿", "志愿活动");
+        keywordToTag.put("摄影", "校园摄影");
+        keywordToTag.put("夜跑", "运动打卡");
+        keywordToTag.put("课程", "学习交流");
+        keywordToTag.put("老师", "课程老师");
+
+        Set<String> existingSet = new HashSet<>(existing);
+        List<String> out = new ArrayList<>();
+        for (var entry : keywordToTag.entrySet()) {
+            if (text.contains(entry.getKey())
+                    && !existingSet.contains(entry.getValue())
+                    && !out.contains(entry.getValue())) {
+                out.add(entry.getValue());
+                if (out.size() >= maxTags) {
+                    break;
+                }
+            }
+        }
+        if (out.isEmpty() && !existingSet.contains("校园日常")) {
+            out.add("校园日常");
+        }
+        return List.copyOf(out);
+    }
+
+    private PostSearchBundle searchPostsViaM02(ParsedSearchIntent intent) {
+        boolean needContentTypeFilter = intent.contentType() != null && intent.contentType() != ContentFilterType.ALL;
+        PostPageAndReason queried = executeM02Query(intent, 1, 50);
         List<PostView> candidates = queried.pageView().items();
         long rawTotal = queried.pageView().total();
 
@@ -196,25 +298,13 @@ public class SiteSearchService {
             ? candidates.stream().filter(p -> matchesContentType(p, intent.contentType())).toList()
             : candidates;
 
-        List<PostView> sliced;
-        long total;
-        if (needContentTypeFilter) {
-            total = filtered.size();
-            int fromIdx = (page - 1) * pageSize;
-            sliced = fromIdx >= filtered.size()
-                ? List.of()
-                : filtered.subList(fromIdx, Math.min(filtered.size(), fromIdx + pageSize));
-        } else {
-            total = rawTotal;
-            sliced = filtered;
-        }
-
-        if (sliced.isEmpty()) {
-            return new PostSearchBundle(List.of(), total);
+        long total = needContentTypeFilter ? filtered.size() : rawTotal;
+        if (filtered.isEmpty()) {
+            return new PostSearchBundle(List.of(), total, queried.effectiveKeyword());
         }
 
         // 批量读取封面与缓存视频时长（绝不下载完整视频）
-        List<Long> mediaIds = sliced.stream()
+        List<Long> mediaIds = filtered.stream()
             .flatMap(p -> p.media().stream())
             .map(MediaView::id)
             .distinct()
@@ -224,8 +314,8 @@ public class SiteSearchService {
             summaryById.put(s.id(), s);
         }
 
-        List<SearchResultItem> items = new ArrayList<>(sliced.size());
-        for (PostView post : sliced) {
+        List<ScoredResult> items = new ArrayList<>(filtered.size());
+        for (PostView post : filtered) {
             String coverUrl = null;
             Double durationSeconds = null;
             if (!post.media().isEmpty()) {
@@ -236,8 +326,9 @@ public class SiteSearchService {
                     durationSeconds = summary.durationSeconds();
                 }
             }
+            int score = scorePostRelevance(post, intent, queried.effectiveKeyword());
             String reason = buildPostMatchReason(post, intent, queried.effectiveKeyword(), durationSeconds);
-            items.add(new SearchResultItem(
+            SearchResultItem item = new SearchResultItem(
                 TargetType.POST,
                 post.id(),
                 excerpt(post.text(), 28),
@@ -249,9 +340,38 @@ public class SiteSearchService {
                 "/pages/post/detail?id=" + post.id(),
                 post.author(),
                 post.createdAt()
-            ));
+            );
+            items.add(new ScoredResult(item, score));
         }
-        return new PostSearchBundle(items, total);
+        return new PostSearchBundle(items, total, queried.effectiveKeyword());
+    }
+
+    private int scorePostRelevance(PostView post, ParsedSearchIntent intent, String effectiveKeyword) {
+        int score = 0;
+        String text = post.text() == null ? "" : post.text().toLowerCase(Locale.ROOT);
+        if (effectiveKeyword != null && !effectiveKeyword.isBlank()) {
+            String kw = effectiveKeyword.toLowerCase(Locale.ROOT);
+            if (text.contains(kw)) {
+                score += 100;
+                if (text.startsWith(kw)) {
+                    score += 20;
+                }
+            } else {
+                for (String token : kw.split("\\s+")) {
+                    if (!token.isBlank() && text.contains(token)) {
+                        score += 35;
+                    }
+                }
+            }
+        }
+        if (intent.tag() != null && post.tags().contains(intent.tag())) {
+            score += 40;
+        }
+        if (intent.contentType() != null && intent.contentType() != ContentFilterType.ALL
+                && matchesContentType(post, intent.contentType())) {
+            score += 15;
+        }
+        return score;
     }
 
     private PostPageAndReason executeM02Query(ParsedSearchIntent intent, int page, int pageSize) {
@@ -284,14 +404,14 @@ public class SiteSearchService {
         }
     }
 
-    private List<SearchResultItem> searchCampusEntities(ParsedSearchIntent intent, String rawQuery) {
+    private List<ScoredResult> searchCampusEntities(ParsedSearchIntent intent, String rawQuery) {
         boolean wantDish = intent.targetTypes().contains(TargetType.DISH);
         boolean wantTeacher = intent.targetTypes().contains(TargetType.TEACHER);
         if (!wantDish && !wantTeacher) {
             return List.of();
         }
         String probeText = ((intent.keyword() != null ? intent.keyword() + " " : "") + rawQuery).toLowerCase(Locale.ROOT);
-        List<SearchResultItem> results = new ArrayList<>();
+        List<ScoredResult> results = new ArrayList<>();
         for (CampusEntityItem item : entityCatalog.listActiveEntities()) {
             if (item.targetType() == TargetType.DISH && !wantDish) {
                 continue;
@@ -304,7 +424,8 @@ public class SiteSearchService {
                 String pathPrefix = item.targetType() == TargetType.DISH
                     ? "/pages/campus/dish?id="
                     : "/pages/campus/teacher?id=";
-                results.add(new SearchResultItem(
+                int score = item.name() != null && item.name().equalsIgnoreCase(matchedBy) ? 120 : 80;
+                SearchResultItem resultItem = new SearchResultItem(
                     item.targetType(),
                     item.id(),
                     item.name(),
@@ -312,11 +433,12 @@ public class SiteSearchService {
                     item.coverUrl(),
                     null,
                     item.keywords() == null ? List.of() : item.keywords(),
-                    "命中" + (item.targetType() == TargetType.DISH ? "菜品" : "教师") + "关键词“" + matchedBy + "”",
+                    "命中" + (item.targetType() == TargetType.DISH ? "菜品" : "老师") + "关键词“" + matchedBy + "”",
                     pathPrefix + item.id(),
                     null,
                     null
-                ));
+                );
+                results.add(new ScoredResult(resultItem, score));
             }
         }
         return results;
@@ -445,7 +567,9 @@ public class SiteSearchService {
         return actor;
     }
 
-    private record PostSearchBundle(List<SearchResultItem> items, long total) {}
+    private record ScoredResult(SearchResultItem item, int score) {}
+
+    private record PostSearchBundle(List<ScoredResult> items, long total, String effectiveKeyword) {}
 
     private record PostPageAndReason(PageView<PostView> pageView, String effectiveKeyword) {}
 }

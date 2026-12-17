@@ -624,7 +624,7 @@ public class AppointmentService {
             a.getDeadline(), a.getCapacity(), a.getApprovedCount(), a.getPendingCount(), a.getRemainingCount(),
             a.getVisibilityStatus(), a.getBusinessStatus(), a.conditions(), a.getCreatedAt(), a.getUpdatedAt(),
             arrivedCount, registrationGap, arrivalGap, gapStatus(a, arrivedCount), a.getConditionVersion(),
-            itemInventory, false, SLOT_POLICY_NOTICE);
+            itemInventory, false, SLOT_POLICY_NOTICE, SLOT_POLICY_NOTICE);
     }
 
     private Map<Long, Integer> arrivedCounts(List<AppointmentEntity> rows) {

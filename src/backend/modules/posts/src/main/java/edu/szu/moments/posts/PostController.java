@@ -44,6 +44,7 @@ public class PostController {
             @RequestParam(required = false) String tag,
             @RequestParam(required = false) String kind,
             @RequestParam(required = false) String aidStatus,
+            @RequestParam(required = false) String businessStatus,
             @RequestParam(defaultValue = "LATEST") String sort,
             @RequestParam(defaultValue = "false") boolean friendsOnly,
             @RequestParam(defaultValue = "false") boolean pendingParticipation,
@@ -52,7 +53,18 @@ public class PostController {
             @RequestParam(defaultValue = "10") int pageSize) {
         return ApiResponse.ok(service.feed(
             PostFilter.parse(from, to, tag, null, null, kind, aidStatus, page, pageSize),
-            PublicPostQuery.Order.parse(sort), friendsOnly, pendingParticipation, unresolved));
+            PublicPostQuery.Order.parse(sort), friendsOnly, pendingParticipation, unresolved, businessStatus));
+    }
+
+    @GetMapping("/users/{authorId}/posts")
+    public ApiResponse<PageView<PostView>> authorPosts(@PathVariable long authorId,
+            @RequestParam(required = false) String from, @RequestParam(required = false) String to,
+            @RequestParam(required = false) String tag, @RequestParam(required = false) String kind,
+            @RequestParam(required = false) String businessStatus,
+            @RequestParam(defaultValue = "LATEST") String sort, @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        return ApiResponse.ok(service.feed(PostFilter.parse(from, to, tag, null, authorId, kind, null, page, pageSize),
+            PublicPostQuery.Order.parse(sort), false, false, false, businessStatus));
     }
 
     @GetMapping("/users/me/posts")

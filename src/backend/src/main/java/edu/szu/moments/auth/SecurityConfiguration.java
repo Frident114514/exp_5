@@ -104,7 +104,7 @@ class SecurityConfiguration {
                                 "/api/v1/help-requests", "/api/v1/help-requests/*",
                                 "/api/v1/mutual-aid/posts/*",
                                 "/api/v1/rankings/**", "/api/v1/campus-entities/**",
-                                "/api/v1/campus-entities", "/api/v1/users/*/profile", "/api/v1/avatars/*").permitAll()
+                                "/api/v1/campus-entities", "/api/v1/users/*/profile", "/api/v1/users/*/posts", "/api/v1/avatars/*").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/internal/m01-diagnostics").hasRole("ADMIN")
                         .anyRequest().authenticated())

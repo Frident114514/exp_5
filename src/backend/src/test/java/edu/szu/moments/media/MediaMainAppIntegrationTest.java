@@ -64,6 +64,17 @@ class MediaMainAppIntegrationTest {
             .isEqualTo(HttpStatus.NOT_FOUND);
 
         long imagePostId = createPost(userToken, "主工程图片动态", imageId);
+        JsonNode imageDetail = http.getForObject(API + "/posts/" + imagePostId, JsonNode.class);
+        assertThat(imageDetail.path("data").path("media").get(0).path("previewUrl").asText())
+            .endsWith("/media/" + imageId + "/thumbnail");
+        var editHeaders = new HttpHeaders();
+        editHeaders.setBearerAuth(userToken);
+        String imageRoute = API + "/posts/" + imagePostId;
+        var edited = http.exchange(imageRoute, HttpMethod.PATCH,
+            new HttpEntity<>(Map.of("tags", java.util.List.of("图片回归")), editHeaders), JsonNode.class);
+        assertThat(edited.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(edited.getBody().path("data").path("media").get(0).path("id").asLong()).isEqualTo(imageId);
+        assertThat(edited.getBody().path("data").path("tags").get(0).asText()).isEqualTo("图片回归");
 
         // 匿名读取原图、ETag 304、HEAD、缩略图与元数据
         ResponseEntity<byte[]> imgResp = http.getForEntity(API + "/media/" + imageId + "/content", byte[].class);
@@ -85,7 +96,10 @@ class MediaMainAppIntegrationTest {
         // 2. 上传 MP4 视频 & 绑定发帖 & 验证 Range 206 / 416 / HLS .m3u8
         byte[] mp4Bytes = createTestMp4(1500);
         long videoId = uploadFile(userToken, "vlog.mp4", MediaType.parseMediaType("video/mp4"), mp4Bytes);
-        createPost(userToken, "主工程视频动态", videoId);
+        long videoPostId = createPost(userToken, "主工程视频动态", videoId);
+        JsonNode videoDetail = http.getForObject(API + "/posts/" + videoPostId, JsonNode.class);
+        assertThat(videoDetail.path("data").path("media").get(0).path("previewUrl").asText())
+            .endsWith("/media/" + videoId + "/cover");
 
         HttpHeaders rangeHeaders = new HttpHeaders();
         rangeHeaders.set(HttpHeaders.RANGE, "bytes=0-399");

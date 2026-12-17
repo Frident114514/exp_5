@@ -51,6 +51,7 @@ public final class SearchModels {
 
     public record NaturalSearchResponse(
         String query,
+        String status,
         String engineMode,
         String fallbackReason,
         ParsedSearchIntent parsedIntent,
@@ -130,5 +131,20 @@ public final class SearchModels {
 
     public record BlockedHotTermsResponse(
         List<BlockedHotTermItem> items
+    ) {}
+
+    public record PostSuggestionRequest(
+        String text,
+        List<String> existingTags,
+        Integer maxTags
+    ) {}
+
+    public record PostSuggestionResponse(
+        String engineMode,
+        String fallbackReason,
+        boolean autoApplied,
+        String suggestedText,
+        List<String> suggestedTags,
+        String reason
     ) {}
 }

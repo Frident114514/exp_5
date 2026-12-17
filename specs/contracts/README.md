@@ -15,6 +15,7 @@
 | [data-model.md](data-model.md) | 全组数据模型及字段约定 |
 | [posts-module.md](posts-module.md) | M02 已实现接口的参数、PATCH 行为、样例及跨模块端口、事务和接入要求 |
 | [m02-week3-feed.md](m02-week3-feed.md) | M02 第三周广场排序、兴趣推荐、组合筛选及公开查询交接 |
+| [m02-week4-6.md](m02-week4-6.md) | M02 第四至六周作者主页、自然周、业务状态和媒体摘要 |
 | [media-module.md](media-module.md) | M03 已实现媒体上传、Range 读取、存储键、清理规则及 `MediaPort` 端口适配约定 |
 | [m01-profile.md](m01-profile.md) | M01昵称、头像、作者公开资料、权限与并发交接 |
 | [m01-social-statistics.md](m01-social-statistics.md) | M01 好友、活跃与后台统计 |

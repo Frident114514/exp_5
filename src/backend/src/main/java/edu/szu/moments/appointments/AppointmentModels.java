@@ -75,7 +75,8 @@ public final class AppointmentModels {
         int conditionVersion,
         int itemInventory,
         boolean pendingHoldsSlot,
-        String slotPolicyNotice
+        String slotPolicyNotice,
+        String registrationNotice
     ) {}
 
     public record RegistrationView(

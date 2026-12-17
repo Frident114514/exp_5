@@ -10,9 +10,12 @@ import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -38,6 +41,13 @@ import org.springframework.stereotype.Component;
 public class HotSearchStore {
     private static final ZoneId BEIJING = ZoneId.of("Asia/Shanghai");
     private static final Pattern PUNCTUATION_OR_DIGITS_ONLY = Pattern.compile("^[\\p{Punct}\\p{IsPunctuation}0-9\\s]+$");
+    private static final Pattern PHONE_LIKE = Pattern.compile(".*(?:1[3-9]\\d{9}|\\d{7,}).*");
+    private static final Pattern EMAIL_LIKE = Pattern.compile(".*[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}.*");
+    private static final Pattern REPEATED_SINGLE_CHAR = Pattern.compile("^(.)\\1+$");
+    private static final Set<String> MEANINGLESS_TERMS = Set.of(
+        "哈哈", "哈哈哈", "哈哈哈哈", "呵呵", "嘿嘿", "嘻嘻", "测试", "测试测试",
+        "test", "testing", "asdf", "qwer", "null", "undefined", "none", "无", "没有", "不知道", "随便", "看看"
+    );
 
     private final JdbcTemplate jdbc;
     private final MediaStorage storage;
@@ -81,12 +91,33 @@ public class HotSearchStore {
         return half;
     }
 
+    public boolean containsPrivacyInfo(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return false;
+        }
+        String half = toHalfWidth(raw).trim();
+        return PHONE_LIKE.matcher(half).matches() || EMAIL_LIKE.matcher(half).matches();
+    }
+
+    public boolean isPublicHotTermAllowed(String normalized) {
+        if (normalized == null || normalized.isBlank()) {
+            return false;
+        }
+        if (PHONE_LIKE.matcher(normalized).matches() || EMAIL_LIKE.matcher(normalized).matches()) {
+            return false;
+        }
+        if (REPEATED_SINGLE_CHAR.matcher(normalized).matches() || MEANINGLESS_TERMS.contains(normalized)) {
+            return false;
+        }
+        return !sensitiveWordPort.containsSensitive(normalized);
+    }
+
     public boolean recordSearch(long userId, String candidateTerm) {
         if (userId <= 0) {
             return false;
         }
         String normalized = normalizeTerm(candidateTerm);
-        if (normalized == null || sensitiveWordPort.containsSensitive(normalized)) {
+        if (!isPublicHotTermAllowed(normalized)) {
             return false;
         }
         String display = toHalfWidth(candidateTerm).replaceAll("\\s+", " ").trim();
@@ -95,26 +126,29 @@ public class HotSearchStore {
         }
         Instant now = clock.instant();
         LocalDate statDate = LocalDate.now(clock.withZone(BEIJING));
+        LocalDate weekStart = statDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate weekEnd = weekStart.plusDays(6);
 
         if (isDbTablesReady()) {
-            return recordInDatabase(statDate, userId, normalized, display, now);
+            return recordInDatabase(statDate, weekStart, weekEnd, userId, normalized, display, now);
         }
-        return recordInFile(statDate, userId, normalized, display, now);
+        return recordInFile(statDate, weekStart, weekEnd, userId, normalized, display, now);
     }
 
     public HotSearchResponse topHotSearches() {
-        int windowDays = Math.max(1, properties.getHotWindowDays());
         int limit = Math.max(1, properties.getHotTopLimit());
-        LocalDate endDate = LocalDate.now(clock.withZone(BEIJING));
-        LocalDate startDate = endDate.minusDays(windowDays - 1L);
+        LocalDate today = LocalDate.now(clock.withZone(BEIJING));
+        LocalDate weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate weekEnd = weekStart.plusDays(6);
+        int windowDays = (int) ChronoUnit.DAYS.between(weekStart, weekEnd) + 1;
         Instant generatedAt = clock.instant();
 
         List<AggregatedTerm> rawRows = isDbTablesReady()
-            ? queryFromDatabase(startDate, endDate)
-            : queryFromFile(startDate, endDate);
+            ? queryFromDatabase(weekStart, weekEnd)
+            : queryFromFile(weekStart, weekEnd);
 
         List<AggregatedTerm> filtered = rawRows.stream()
-            .filter(r -> !sensitiveWordPort.containsSensitive(r.term()))
+            .filter(r -> isPublicHotTermAllowed(r.term()))
             .sorted(Comparator
                 .comparingLong(AggregatedTerm::heatCount).reversed()
                 .thenComparing(AggregatedTerm::lastSearchedAt, Comparator.reverseOrder())
@@ -127,7 +161,7 @@ public class HotSearchStore {
             AggregatedTerm row = filtered.get(i);
             items.add(new HotSearchItem(i + 1, row.displayTerm(), row.heatCount(), row.lastSearchedAt()));
         }
-        return new HotSearchResponse(windowDays, startDate.toString(), endDate.toString(), generatedAt, items);
+        return new HotSearchResponse(windowDays, weekStart.toString(), weekEnd.toString(), generatedAt, items);
     }
 
     public String setBlocked(String term, boolean blocked, long adminId, String reason) {
@@ -208,13 +242,25 @@ public class HotSearchStore {
         }
     }
 
-    private boolean recordInDatabase(LocalDate statDate, long userId, String normalized, String display, Instant now) {
+    private boolean recordInDatabase(LocalDate statDate, LocalDate weekStart, LocalDate weekEnd,
+                                     long userId, String normalized, String display, Instant now) {
         Integer blockedCount = jdbc.queryForObject(
             "SELECT COUNT(*) FROM search_hot_blocked_terms WHERE normalized_term = ?",
             Integer.class,
             normalized
         );
         if (blockedCount != null && blockedCount > 0) {
+            return false;
+        }
+        Integer existsThisWeek = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM search_hot_records WHERE stat_date >= ? AND stat_date <= ? AND user_id = ? AND normalized_term = ?",
+            Integer.class,
+            Date.valueOf(weekStart),
+            Date.valueOf(weekEnd),
+            userId,
+            normalized
+        );
+        if (existsThisWeek != null && existsThisWeek > 0) {
             return false;
         }
         Date sqlDate = Date.valueOf(statDate);
@@ -238,7 +284,7 @@ public class HotSearchStore {
             );
             return true;
         } catch (DuplicateKeyException dup) {
-            // 同一用户同一自然日重复搜索同一词条，只计 1 次热度
+            // 同一用户同一自然周重复搜索同一词条，只计 1 次热度
             return false;
         }
     }
@@ -273,7 +319,8 @@ public class HotSearchStore {
         );
     }
 
-    private boolean recordInFile(LocalDate statDate, long userId, String normalized, String display, Instant now) {
+    private boolean recordInFile(LocalDate statDate, LocalDate weekStart, LocalDate weekEnd,
+                                 long userId, String normalized, String display, Instant now) {
         synchronized (fileLock) {
             FileSnapshot snap = loadSnapshot();
             if (snap.blockedEntries.containsKey(normalized)) {
@@ -283,9 +330,14 @@ public class HotSearchStore {
             long userDayCount = snap.records.stream()
                 .filter(r -> r.statDate.equals(day) && r.userId == userId)
                 .count();
-            boolean existsToday = snap.records.stream()
-                .anyMatch(r -> r.statDate.equals(day) && r.userId == userId && r.normalizedTerm.equals(normalized));
-            if (existsToday || userDayCount >= properties.getHotMaxTermsPerUserPerDay()) {
+            boolean existsThisWeek = snap.records.stream().anyMatch(r -> {
+                if (r.userId != userId || !r.normalizedTerm.equals(normalized)) {
+                    return false;
+                }
+                LocalDate d = LocalDate.parse(r.statDate);
+                return !d.isBefore(weekStart) && !d.isAfter(weekEnd);
+            });
+            if (existsThisWeek || userDayCount >= properties.getHotMaxTermsPerUserPerDay()) {
                 return false;
             }
             snap.records.add(new FileRecord(day, userId, normalized, display, now.toEpochMilli()));

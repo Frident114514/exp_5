@@ -318,6 +318,7 @@ class SearchAndHotIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"query\":\"帮我找一下今天操场晚霞的短视频能不能看到\"}"))
             .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("OK"))
             .andExpect(jsonPath("$.data.engineMode").value("LLM"))
             .andExpect(jsonPath("$.data.empty").value(false))
             .andExpect(jsonPath("$.data.total").value(1))
@@ -335,6 +336,7 @@ class SearchAndHotIntegrationTest {
         );
         mvc.perform(get("/api/v1/search/natural").param("q", "有没有外星飞船"))
             .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("EMPTY"))
             .andExpect(jsonPath("$.data.empty").value(true))
             .andExpect(jsonPath("$.data.items.length()").value(0))
             .andExpect(jsonPath("$.data.emptyMessage").isNotEmpty());
@@ -350,18 +352,21 @@ class SearchAndHotIntegrationTest {
         long postId = createPost("{\"text\":\"南区食堂黄焖鸡味道真不错\"}");
         assertThat(postId).isPositive();
 
-        // 1. 模拟模型超时异常 -> 自动降级普通关键词检索并返回真实结果
+        // 1. 模拟模型超时异常 -> 自动降级普通关键词检索并返回真实结果（且不暴露 Java 异常类名或内部堆栈）
         llmGatewayClient.setTransportForTest((sys, user, timeout) -> {
             throw new TimeoutException("mock timeout");
         });
-        mvc.perform(post("/api/v1/search/natural")
+        String timeoutBody = mvc.perform(post("/api/v1/search/natural")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"query\":\"帮我找一下黄焖鸡的动态\"}"))
             .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("TIMEOUT_FALLBACK"))
             .andExpect(jsonPath("$.data.engineMode").value("FALLBACK_KEYWORD"))
             .andExpect(jsonPath("$.data.fallbackReason").value(org.hamcrest.Matchers.containsString("超时")))
             .andExpect(jsonPath("$.data.items.length()").value(1))
-            .andExpect(jsonPath("$.data.items[0].targetId").value(postId));
+            .andExpect(jsonPath("$.data.items[0].targetId").value(postId))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(timeoutBody).doesNotContain("TimeoutException").doesNotContain("Exception");
 
         // 2. 模拟单用户每日额度限制（quota=1）：第1次走 LLM，第2次自动回退普通检索不阻塞
         searchProperties.setLlmDailyUserQuota(1);
@@ -374,10 +379,12 @@ class SearchAndHotIntegrationTest {
 
         mvc.perform(get("/api/v1/search/natural").param("q", "黄焖鸡"))
             .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("OK"))
             .andExpect(jsonPath("$.data.engineMode").value("LLM"));
 
         mvc.perform(get("/api/v1/search/natural").param("q", "黄焖鸡"))
             .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("DEGRADED_FALLBACK"))
             .andExpect(jsonPath("$.data.engineMode").value("FALLBACK_KEYWORD"))
             .andExpect(jsonPath("$.data.fallbackReason").value(org.hamcrest.Matchers.containsString("额度")));
 
@@ -385,38 +392,51 @@ class SearchAndHotIntegrationTest {
     }
 
     @Test
-    void enforcesHotSearchPerUserDailyDedupSensitiveFilterAdminBlockAndWindowExpiry() throws Exception {
+    void enforcesHotSearchNaturalWeekDedupPrivacySensitiveMeaninglessFilterAndBlock() throws Exception {
         createPost("{\"text\":\"图书馆今天晚霞好美\"}");
         createPost("{\"text\":\"有人需要违禁词吗\"}");
         createPost("{\"text\":\"今天去了操场夜跑打卡\"}");
+        createPost("{\"text\":\"联系方式13800138000或者test@szu.edu.cn\"}");
+        createPost("{\"text\":\"哈哈哈太开心了\"}");
 
-        searchProperties.setLlmEnabled(false); // 专注验证规则解析 + 热搜统计逻辑
+        searchProperties.setLlmEnabled(false); // 专注验证规则解析 + 自然周热搜统计逻辑
 
-        // 1. 用户1同一自然日重复搜"晚霞"5次（含全角/空格/长句提问），仅计 1 次热度
-        for (int i = 0; i < 4; i++) {
+        // 1. 用户1同一自然周内（周二 2026-12-08 与周五 2026-12-11）多次搜"晚霞"，全周仅计 1 次热度
+        for (int i = 0; i < 3; i++) {
             mvc.perform(get("/api/v1/search/natural").param("q", "晚霞")).andExpect(status().isOk());
         }
-        mvc.perform(get("/api/v1/search/natural").param("q", "帮我找一下今天的晚霞的动态看看"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.items.length()").value(1));
+        clock.advance(Duration.ofDays(3)); // 推进到周五 2026-12-11（仍在同一个自然周 2026-12-07 ~ 2026-12-13）
+        mvc.perform(get("/api/v1/search/natural").param("q", "晚霞")).andExpect(status().isOk());
 
-        // 2. 用户2再搜一次"晚霞" -> 热度增至 2；同时搜包含"违禁词"的内容 -> 不可入热搜榜
+        // 2. 用户2再搜一次"晚霞" -> 热度增至 2；搜手机号/邮箱/敏感词/无意义词 -> 用户可正常搜到，但均不得进入公开热搜榜
         collaborators.as(2, Role.USER);
         mvc.perform(get("/api/v1/search/natural").param("q", "  晚霞  ")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/search/natural").param("q", "违禁词")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/search/natural").param("q", "13800138000"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(1));
+        mvc.perform(get("/api/v1/search/natural").param("q", "test@szu.edu.cn"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(1));
+        mvc.perform(get("/api/v1/search/natural").param("q", "哈哈哈")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/search/natural").param("q", "操场夜跑")).andExpect(status().isOk());
 
-        // 3. 验证榜单："晚霞"热度=2，"操场夜跑"=1，不含长句问句也不含"违禁词"
+        // 3. 验证自然周榜单（2026-12-07 ~ 2026-12-13）："晚霞"=2，"操场夜跑"=1，不含手机号/邮箱/敏感词/无意义词
         String hotBody = mvc.perform(get("/api/v1/search/hot"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.windowDays").value(7))
+            .andExpect(jsonPath("$.data.windowStartDate").value("2026-12-07"))
+            .andExpect(jsonPath("$.data.windowEndDate").value("2026-12-13"))
             .andExpect(jsonPath("$.data.items.length()").value(2))
             .andExpect(jsonPath("$.data.items[0].term").value("晚霞"))
             .andExpect(jsonPath("$.data.items[0].heatCount").value(2))
             .andExpect(jsonPath("$.data.items[1].term").value("操场夜跑"))
             .andExpect(jsonPath("$.data.items[1].heatCount").value(1))
             .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(hotBody).doesNotContain("违禁词").doesNotContain("帮我找一下");
+        assertThat(hotBody)
+            .doesNotContain("违禁词")
+            .doesNotContain("13800138000")
+            .doesNotContain("test@szu.edu.cn")
+            .doesNotContain("哈哈哈");
 
         // 4. 管理员查询/屏蔽/恢复已屏蔽热搜词（匿名 401，普通用户调用 403），屏蔽后立即从热搜隐藏并可在已屏蔽列表查看原因
         collaborators.logout();
@@ -503,5 +523,17 @@ class SearchAndHotIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM posts", Long.class)).isEqualTo(postsBefore);
         assertThat(mediaRepository.count()).isEqualTo(mediaBefore);
         assertThat(mediaRepository.count()).isZero();
+
+        // 验证文案润色与标签建议接口（只读不自动采用 + 规则回退）
+        searchProperties.setLlmEnabled(false);
+        mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"傍晚在操场看到了特别漂亮的晚霞\",\"existingTags\":[],\"maxTags\":3}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.autoApplied").value(false))
+            .andExpect(jsonPath("$.data.engineMode").value("FALLBACK_KEYWORD"))
+            .andExpect(jsonPath("$.data.suggestedTags").isArray())
+            .andExpect(jsonPath("$.data.suggestedTags[0]").value("校园晚霞"));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM posts", Long.class)).isEqualTo(postsBefore);
     }
 }
