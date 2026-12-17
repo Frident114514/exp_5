@@ -12,3 +12,9 @@ friendship_preserved	1
 rejection_preserved	1
 legacy_batch_initialization_pending	1
 unselected_users_not_marked_initialized	1
+
+Final M06 merge check (AppointmentMediaSearchRegressionTest):
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 25.89 s -- in edu.szu.moments.appointments.AppointmentMediaSearchRegressionTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  56.722 s
