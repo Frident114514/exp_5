@@ -73,3 +73,12 @@ M05采用当前页弹出评论输入框和1—5整数滑动评分面板；输入
 
 - 列表和详情顶层增加 likeCount、commentCount、liked、myRating（未评分为 null）。保留 rating.average/count。评论按 createdAt、id 双降序。
 - 管理员在 /api/v1/admin/sensitive-words 上 GET 分页、POST {word,enabled} 返回 201，PATCH /{id} 更新两字段，PATCH /{id}/status 仅传 enabled，DELETE /{id} 返回 200。响应词条含 id、word、enabled、createdAt、updatedAt。词条去首尾空白后 1–100 码点，NFKC 和 Locale.ROOT 小写后判重及子串匹配。重复 409，禁止普通账号管理 403。发布、编辑、评论命中启用词返回 400 VALIDATION_ERROR，拒绝写入。
+
+## 12 月 17 日追加
+
+POST /api/v1/posts/{postId}/comments 支持 {"content":"校园","imageIds":[21,22],"clientRequestId":"mobile-1"}。图片可省略或 0–3 个不同正整数，正文去首尾空白后至多 500 码点，有图可为空或省略。建议每次发送生成 1–64 位字母数字或 ._- 请求键，同用户重试原样返回，改内容或已删除返回 409；无键纯文字维持旧语义。成功 200，原评论及分页项增加 images 数组，见媒体契约。四图或空评论示例 400 {"code":"VALIDATION_ERROR","data":null,"message":"请填写评论或选择图片"}。
+GET /api/v1/users/me/post-stats 仅本人普通用户，拒绝 userId。200 的 data 示例 {"totalLikes":10,"totalComments":0,"rating":{"average":null,"count":0},"ratingCount":0,"badges":[{"code":"LIKES","name":"初露人气","level":1,"currentValue":10,"nextThreshold":50}]}。最高级下一门槛为 null。评分按有效外部记录加权，一位小数仅供展示，称号按原始总分比较。未登录 401 UNAUTHENTICATED。
+
+同用户相同 clientRequestId 只创建一次。相同键换图、换正文或换帖返回 409 CONFLICT。无键图片依靠媒体独占约束防止二次绑定。示例成功项 {"id":81,"author":{"id":9,"nickname":"测试同学"},"content":"","createdAt":"2026-12-17T08:00:00Z","images":[{"id":21,"url":"/api/v1/media/21/content","thumbnailUrl":"/api/v1/media/21/thumbnail","width":640,"height":480}]}。旧评论 images 为 []。正文与图片皆空返回 400，提交 4 张图片的提示为“最多选择三张图片”。
+
+称号 code 为 LIKES、COMMENTS、RATING，各只取最高级。点赞与评论按 10、50、200；评分至少 10 条并用总分和记录数直接比较 4.0、4.5、4.8。currentValue 为展示数值，level 为 1–3，最高档 nextThreshold=null。统计采用单条查询，复用 M02 当前公开条件，排除本人和失效账号，按互动类型分别累计。不得提交其他人的 userId。

@@ -193,3 +193,7 @@ Content-Disposition: inline
 - 格式不支持或伪装 MIME：HTTP 415，`{"code":"UNSUPPORTED_MEDIA_TYPE","data":null,"message":"不支持的文件格式，仅允许 JPEG/PNG/WebP 图片或 MP4 视频"}`
 - 读取 PENDING 或已删除动态的媒体：HTTP 404，`{"code":"NOT_FOUND","data":null,"message":"媒体不存在或已不可见"}`
 - Range 越界：HTTP 416（含 `Content-Range: bytes */1048576`），`{"code":"RANGE_NOT_SATISFIABLE","data":null,"message":"请求字节范围不可满足"}`
+
+## 评论图片绑定（12 月 17 日）
+
+复用 POST /api/v1/media 上传 JPEG、PNG、WebP，每张至多 10 MiB。上传者凭身份可预览待绑定图片。评论绑定与写入同事务，独占媒体，独立于动态附件。返回 images 示例 [{"id":21,"url":"/api/v1/media/21/content","thumbnailUrl":"/api/v1/media/21/thumbnail","width":640,"height":480}]，无法读取尺寸时为 null。非本人 403 FORBIDDEN，占用 409 CONFLICT，视频 400 VALIDATION_ERROR。失效评论或不可见父帖的原图及缩略图返回 404 NOT_FOUND。

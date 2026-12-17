@@ -102,3 +102,7 @@ M01 兴趣资料与每周好友推荐：[接口、字段及并发规则](m01-int
 ## 第四周 M04
 
 动态列表和详情的互动摘要、管理员词库接口见[互动契约](interaction-module.md#第四周接口增量2026-12-16)。校园条目详情支持 month 查询；月度评分、历史汇总和榜单顺序见[校园榜单契约](m04-campus-rankings.md)。
+
+## M04 评论图片与本人统计（12 月 17 日）
+
+POST /api/v1/posts/{postId}/comments 增加 imageIds、clientRequestId，GET 评论页增加 images；GET /api/v1/users/me/post-stats 返回本人有效互动及称号。见[互动样例](interaction-module.md#12-月-17-日追加)和[媒体约定](media-module.md#评论图片绑定12-月-17-日)。

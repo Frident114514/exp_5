@@ -19,6 +19,8 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 @Transactional(readOnly = true)
 public class MediaService implements MediaPort {
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CommentMediaAccess commentAccess;
     private final MediaRepository repository;
     private final MediaInspector inspector;
     private final MediaStorage storage;
@@ -287,7 +289,7 @@ public class MediaService implements MediaPort {
             if (item.getUploadedBy() != actorId) {
                 throw PostFailure.forbidden("不能使用他人上传的媒体");
             }
-            if (item.getPostId() != null && !item.getPostId().equals(postId)) {
+            if (item.getStatus() == MediaStatus.ACTIVE && !java.util.Objects.equals(item.getPostId(), postId)) {
                 throw PostFailure.conflict("媒体已绑定其他动态");
             }
             if (item.getType() == MediaType.IMAGE) {
@@ -367,7 +369,11 @@ public class MediaService implements MediaPort {
     public CleanupSummary cleanupExpiredPending() {
         Instant now = clock.instant();
         Instant cutoff = now.minus(Duration.ofHours(properties.getPendingExpireHours()));
-        List<MediaEntity> expired = repository.lockExpiredPending(cutoff);
+        List<MediaEntity> expired = new java.util.ArrayList<>(repository.lockExpiredPending(cutoff));
+        if (commentAccess != null) {
+            var ids = commentAccess.deletedAttachments();
+            if (!ids.isEmpty()) expired.addAll(repository.lockByIds(ids));
+        }
         List<Long> cleanedIds = new ArrayList<>();
         for (MediaEntity entity : expired) {
             storage.deleteWithDerived(entity.getId(), entity.getStorageKey());
@@ -381,11 +387,20 @@ public class MediaService implements MediaPort {
 
     private MediaEntity requirePublishedMedia(long mediaId) {
         MediaEntity entity = repository.findById(mediaId).orElseThrow(MediaFailure::notFound);
-        if (entity.getStatus() != MediaStatus.ACTIVE || entity.getPostId() == null) {
+        if (entity.getStatus() == MediaStatus.PENDING && entity.getType() == MediaType.IMAGE) {
+            try {
+                if (identity.requireActor().id() != entity.getUploadedBy()) throw MediaFailure.notFound();
+            } catch (PostFailure unauthenticated) {
+                throw MediaFailure.notFound();
+            }
+        } else if (entity.getStatus() != MediaStatus.ACTIVE) {
             throw MediaFailure.notFound();
+        } else if (entity.getPostId() != null) {
+            postAccess.requireVisible(entity.getPostId());
+        } else {
+            if (commentAccess == null) throw MediaFailure.notFound();
+            postAccess.requireVisible(commentAccess.visibleParent(mediaId));
         }
-        // 通过 M02 的 PostAccess 检查父动态与作者均处于 ACTIVE 状态
-        postAccess.requireVisible(entity.getPostId());
         if (!storage.exists(entity.getStorageKey())) {
             throw MediaFailure.notFound();
         }

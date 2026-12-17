@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 import javax.imageio.ImageIO;
 
@@ -44,6 +45,7 @@ class MediaMainAppIntegrationTest {
 
     @Autowired TestRestTemplate http;
     @Autowired JdbcTemplate db;
+    @Autowired MediaService mediaService;
 
     @Test
     void fullMediaLifecycleThroughMainAppSecurityAndDatabase() throws Exception {
@@ -135,6 +137,144 @@ class MediaMainAppIntegrationTest {
             .isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(http.getForEntity(API + "/media/" + videoId + "/hls/index.m3u8", String.class).getStatusCode())
             .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    private JsonNode request(String token, HttpMethod method, String path, Object body, int expected) {
+        HttpHeaders headers = new HttpHeaders();
+        if (token != null) headers.setBearerAuth(token);
+        var res = http.exchange(API + path, method, new HttpEntity<>(body, headers), JsonNode.class);
+        assertThat(res.getStatusCode().value()).as(path).isEqualTo(expected);
+        return res.getBody().path("data");
+    }
+
+    private String newUser() {
+        String account = "m04_" + UUID.randomUUID().toString().substring(0, 8);
+        registerAndGetId(account);
+        return loginToken(account);
+    }
+
+    @Test
+    void commentImagesAreAtomicOrderedAndPrivateUntilPublished() throws Exception {
+        String owner = newUser();
+        String reader = newUser();
+        byte[] png = createTestPng(32, 24);
+        long foreign = uploadFile(owner, "owner.png", MediaType.IMAGE_PNG, png);
+        long post = createPost(owner, "图片验收", foreign);
+        String path = "/posts/" + post + "/comments";
+        long a = uploadFile(reader, "a.png", MediaType.IMAGE_PNG, png);
+        long b = uploadFile(reader, "b.png", MediaType.IMAGE_PNG, png);
+        long c = uploadFile(reader, "c.png", MediaType.IMAGE_PNG, png);
+        long video = uploadFile(reader, "clip.mp4", MediaType.parseMediaType("video/mp4"), createTestMp4(1500));
+        String url = API + "/media/" + a;
+        assertThat(http.exchange(url + "/content", HttpMethod.GET, authEntity(reader), byte[].class).getStatusCode().value()).isEqualTo(200);
+        assertThat(http.exchange(url + "/content", HttpMethod.GET, authEntity(owner), byte[].class).getStatusCode().value()).isEqualTo(404);
+        for (var ids : List.of(List.of(a,a), List.of(a,b,c,foreign), List.of(video), List.of("https://example.org"))) {
+            request(reader, HttpMethod.POST, path, Map.of("imageIds", ids), 400);
+        }
+        request(reader, HttpMethod.POST, path, Map.of("imageIds", List.of(a,foreign)), 403);
+        assertThat(request(null, HttpMethod.GET, path, null, 200).path("total").asInt()).isZero();
+        var input = Map.of("imageIds", List.of(b,a,c), "clientRequestId", "retry");
+        try (var pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var one = pool.submit(() -> request(reader, HttpMethod.POST, path, input, 200));
+            var two = pool.submit(() -> request(reader, HttpMethod.POST, path, input, 200));
+            assertThat(one.get().path("id")).isEqualTo(two.get().path("id"));
+        }
+        var page = request(null, HttpMethod.GET, path, null, 200);
+        assertThat(page.path("total").asInt()).isOne();
+        var comment = page.path("items").get(0);
+        assertThat(comment.path("images").get(0).path("id").asLong()).isEqualTo(b);
+        assertThat(comment.path("images").get(1).path("width").asInt()).isEqualTo(32);
+        assertThat(http.getForObject(url + "/content", byte[].class)).isEqualTo(png);
+        mediaService.cleanupExpiredPending();
+        assertThat(http.getForObject(url + "/content", byte[].class)).isEqualTo(png);
+        request(reader, HttpMethod.POST, path, Map.of("imageIds", List.of(a)), 409);
+        request(reader, HttpMethod.POST, path, Map.of("content","不同","clientRequestId","retry"),409);
+        String stats = "/users/me/post-stats";
+        assertThat(request(owner, HttpMethod.GET, stats, null, 200).path("totalComments").asInt()).isOne();
+        request(reader, HttpMethod.DELETE, path + "/" + comment.get("id").asLong(), null, 200);
+        assertThat(request(owner, HttpMethod.GET, stats, null, 200).path("totalComments").asInt()).isZero();
+        for (String suffix : List.of("/content","/thumbnail")) {
+            assertThat(http.getForEntity(url + suffix, byte[].class).getStatusCode().value()).isEqualTo(404);
+        }
+        mediaService.cleanupExpiredPending();
+        assertThat(db.queryForObject("SELECT status FROM media WHERE id=?", String.class, a)).isEqualTo("DELETED");
+    }
+
+    @Test
+    void weightedStatsExcludeSelfAndRetractWhenHidden() throws Exception {
+        String owner = newUser();
+        String first = newUser();
+        String second = newUser();
+        String stats = "/users/me/post-stats";
+        request(null, HttpMethod.GET, stats, null, 401);
+        request(first, HttpMethod.GET, stats + "?userId=1", null, 400);
+        assertThat(request(owner, HttpMethod.GET, stats, null, 200).path("rating").path("average").isNull()).isTrue();
+        var body = Map.of("text","累计验证","mediaIds",List.of());
+        long a = request(owner,HttpMethod.POST,"/posts",body,200).path("id").asLong();
+        long b = request(owner,HttpMethod.POST,"/posts",body,200).path("id").asLong();
+        String path = "/posts/" + a;
+        request(first,HttpMethod.PUT,path+"/rating",Map.of("score",5),200);
+        request(second,HttpMethod.PUT,path+"/rating",Map.of("score",5),200);
+        request(first,HttpMethod.PUT,"/posts/"+b+"/rating",Map.of("score",1),200);
+        request(first,HttpMethod.PUT,path+"/like",null,200);
+        request(first,HttpMethod.PUT,path+"/like",null,200);
+        db.update("INSERT INTO ratings(post_id,user_id,score,created_at,updated_at) SELECT id,author_id,1,NOW(),NOW() FROM posts WHERE id=?",a);
+        var result = request(owner,HttpMethod.GET,stats,null,200);
+        assertThat(result.path("totalLikes").asInt()).isOne();
+        assertThat(result.path("ratingCount").asInt()).isEqualTo(3);
+        assertThat(result.path("rating").path("average").asDouble()).isEqualTo(3.7);
+        request(first,HttpMethod.DELETE,path+"/like",null,200);
+        assertThat(request(owner,HttpMethod.GET,stats,null,200).path("totalLikes").asInt()).isZero();
+        long image = uploadFile(first, "c.png", MediaType.IMAGE_PNG, createTestPng(20,20));
+        request(first,HttpMethod.POST,path+"/comments",Map.of("content","图文","imageIds",List.of(image)),200);
+        db.update("UPDATE posts SET kind='HELP_WANTED' WHERE id=?",a);
+        assertThat(request(owner,HttpMethod.GET,stats,null,200).path("ratingCount").asInt()).isOne();
+        assertThat(http.getForEntity(API+"/media/"+image+"/content",byte[].class).getStatusCode().value()).isEqualTo(404);
+        db.update("UPDATE posts SET kind='NORMAL' WHERE id=?",a);
+        request(owner,HttpMethod.DELETE,path,null,200);
+        assertThat(request(owner,HttpMethod.GET,stats,null,200).path("totalComments").asInt()).isZero();
+        assertThat(http.getForEntity(API+"/media/"+image+"/content",byte[].class).getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test
+    void adminRemovalAndDisabledAccountsRevokeCommentMediaAndBadges() throws Exception {
+        String adminAccount = "mod_" + UUID.randomUUID().toString().substring(0, 8);
+        long adminId = registerAndGetId(adminAccount);
+        db.update("UPDATE users SET role='ADMIN' WHERE id=?", adminId);
+        String admin = loginToken(adminAccount);
+        for (String action : List.of("post", "reader", "owner")) {
+            String owner = newUser();
+            String reader = newUser();
+            long post = request(owner, HttpMethod.POST, "/posts", Map.of("text","回退","mediaIds",List.of()),200)
+                .path("id").asLong();
+            long image = uploadFile(reader, "test.png", MediaType.IMAGE_PNG, createTestPng(16,16));
+            String path = "/posts/" + post + "/comments";
+            request(reader, HttpMethod.POST, path, Map.of("imageIds", List.of(image)), 200);
+            for (int n = 1; n < 10; n++) {
+                request(reader, HttpMethod.POST, path, Map.of("content","评论" + n), 200);
+            }
+            var stats = request(owner, HttpMethod.GET, "/users/me/post-stats", null, 200);
+            assertThat(stats.path("badges").get(0).path("name").asText()).isEqualTo("话题萌芽");
+            var last = request(null, HttpMethod.GET, path + "?page=2&pageSize=5", null, 200);
+            assertThat(last.path("items").get(4).path("images").get(0).path("id").asLong()).isEqualTo(image);
+            String url = API + "/media/" + image;
+            assertThat(http.getForEntity(url + "/thumbnail", byte[].class).getStatusCode().value()).isEqualTo(200);
+            if (action.equals("post")) {
+                request(admin, HttpMethod.DELETE, "/admin/posts/" + post, null, 200);
+            } else {
+                String target = action.equals("owner") ? owner : reader;
+                long id = request(target, HttpMethod.GET, "/users/me", null, 200).path("id").asLong();
+                request(admin, HttpMethod.DELETE, "/admin/users/" + id, null, 200);
+            }
+            for (String suffix : List.of("/content", "/thumbnail")) {
+                assertThat(http.getForEntity(url + suffix, byte[].class).getStatusCode().value()).isEqualTo(404);
+            }
+            if (!action.equals("owner")) {
+                var after = request(owner, HttpMethod.GET, "/users/me/post-stats", null, 200);
+                assertThat(after.path("totalComments").asInt()).isZero();
+                assertThat(after.path("badges").size()).isZero();
+            }
+        }
     }
 
     private long registerAndGetId(String account) {
