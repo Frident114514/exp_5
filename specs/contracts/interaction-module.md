@@ -85,15 +85,15 @@ GET /api/v1/users/me/post-stats 仅本人普通用户，拒绝 userId。200 的 
 
 ## 第五周 · 本人创作足迹（M04，2026-12-18）
 
-普通用户携带 Bearer 登录凭证请求 GET /api/v1/users/me/creation-footprint?range=WEEK。仅允许一个可选参数 range，取 WEEK、MONTH 或 ALL（默认）。未登录 401，管理身份 403，非法范围、重复参数或指定 userId 等返回 400。成功响应 data 示例：
+普通用户携带 Bearer 登录凭证请求 GET /api/v1/users/me/creation-footprint?range=WEEK。仅允许一个可选参数 range，取 WEEK、MONTH 或 ALL（默认）。未登录 401，管理身份 403，非法范围、重复参数或指定 userId 等返回 400。ALL 成功响应 data 示例：
 
 ```json
 {
-  "overview": {"postCount":2,"activeDays":1},
-  "trend":[{"date":"2026-12-18","postCount":2}],
+  "overview": {"postCount":2,"activeDays":1,"textCount":1,"textRatio":0.5000,"imageCount":1,"imageRatio":0.5000,"videoCount":0,"videoRatio":0.0000},
+  "trend":[{"date":"2026-12","postCount":2}],
   "topTags":[{"name":"校园","postCount":2}],
   "interactions":{"totalLikes":1,"totalComments":0,"rating":{"average":3.7,"count":3}}
 }
 ```
 
-按本人当前公开动态的发布时间选帖（预约用 publish_at，其余用 created_at）。北京时间周一或每月 1 日零时起，至下一周期零时前。ALL 不设周期限制。趋势按北京时间升序，仅含有发布的日期。标签按关联帖子数降序，平局按名称 UTF-8 字节序、ID 升序，最多五项。无帖时计数为零、列表为空。互动统计所选帖子截至查询时的有效外部互动，评分按所有有效记录等权计算，四舍五入一位，无评分 average 为 null。累计称号仍读取 post-stats，不按周期重新授予。无需模型、提示词、缓存或额外上传。M05 直接读取四组字段，M03 继续维护明信片失效机制。
+按本人当前公开动态的发布时间选帖（预约用 publish_at，其余用 created_at）。北京时间周一或每月 1 日零时起，至下一周期零时前。ALL 不设周期限制。按有效动态附件分类，每帖只计一次，有视频归视频，否则有图归图片，其余归纯文字。Ratio 为对应帖数除以总帖数（0–1，四位小数，无帖为 0）。趋势按北京时间升序，WEEK 返回周一至周日，MONTH 返回当月全部日期（YYYY-MM-DD），包括尚未到达的日期。ALL 按月汇总，从首个有效发布月到本月（YYYY-MM），无帖返回空趋势。所有缺口补 0。标签按关联帖子数降序，平局按名称 UTF-8 字节序、ID 升序，最多五项。无帖时计数为零、标签为空。互动统计所选帖子截至查询时的有效外部互动，评分按所有有效记录等权计算，四舍五入一位，无评分 average 为 null。累计称号仍读取 post-stats，不按周期重新授予。无需模型、提示词、缓存或额外上传。M05 直接读取四组字段，M03 继续维护明信片失效机制。

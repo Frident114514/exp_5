@@ -211,26 +211,62 @@ class MediaMainAppIntegrationTest {
         }
         long old = request(owner, HttpMethod.POST, "/posts",
             Map.of("text","旧动态","mediaIds",List.of(),"tags",List.of("a","b","c","d","z")),200).path("id").asLong();
-        db.update("UPDATE posts SET created_at='2001-01-01 16:00:00' WHERE id=?",old);
+        db.update("UPDATE posts SET created_at='2001-01-31 16:00:00' WHERE id=?",old);
         request(owner, HttpMethod.POST, "/posts",
             Map.of("text","新动态","mediaIds",List.of(),"tags",List.of("e","z")),200);
         var empty = request(other,HttpMethod.GET,url,null,200);
         assertThat(empty.path("overview").path("postCount").asInt(-1)).isZero();
         assertThat(empty.at("/interactions/rating/average").isNull()).isTrue();
+        assertThat(empty.path("trend").size()).isZero();
+        assertThat(empty.at("/overview/textRatio").asDouble(-1)).isZero();
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"));
         for (String range : List.of("WEEK","MONTH")) {
             var recent = request(owner,HttpMethod.GET,url+"?range="+range,null,200);
             assertThat(recent.at("/overview/postCount").asInt()).isOne();
+            var start = range.equals("WEEK") ? today.with(java.time.DayOfWeek.MONDAY) : today.withDayOfMonth(1);
+            var trend = recent.path("trend");
+            assertThat(trend.size()).isEqualTo(range.equals("WEEK") ? 7 : today.lengthOfMonth());
+            for (int i = 0; i < trend.size(); i++) {
+                var date = start.plusDays(i);
+                assertThat(trend.get(i).path("date").asText()).isEqualTo(date.toString());
+                assertThat(trend.get(i).path("postCount").asInt(-1)).isEqualTo(date.equals(today) ? 1 : 0);
+            }
             assertThat(recent.path("topTags").size()).isEqualTo(2);
         }
         var all = request(owner,HttpMethod.GET,url,null,200);
         assertThat(all).isEqualTo(request(owner,HttpMethod.GET,url+"?range=ALL",null,200));
         assertThat(all.size()).isEqualTo(4);
         assertThat(all.at("/overview/activeDays").asInt()).isEqualTo(2);
-        assertThat(all.at("/trend/0/date").asText()).isEqualTo("2001-01-02");
+        assertThat(all.at("/trend/0/date").asText()).isEqualTo("2001-02");
+        assertThat(all.at("/trend/1/date").asText()).isEqualTo("2001-03");
+        assertThat(all.at("/trend/1/postCount").asInt(-1)).isZero();
         assertThat(all.path("topTags").size()).isEqualTo(5);
         assertThat(all.at("/topTags/0/name").asText()).isEqualTo("z");
         assertThat(all.at("/topTags/0/postCount").asInt()).isEqualTo(2);
         assertThat(all.at("/topTags/4/name").asText()).isEqualTo("d");
+    }
+
+    @Test
+    void footprintCountsPostsInsteadOfAttachments() throws Exception {
+        String owner = newUser();
+        long a = uploadFile(owner,"a.png",MediaType.IMAGE_PNG,createTestPng(20,20));
+        long b = uploadFile(owner,"b.png",MediaType.IMAGE_PNG,createTestPng(25,25));
+        long video = uploadFile(owner,"v.mp4",MediaType.parseMediaType("video/mp4"),createTestMp4(1500));
+        createPost(owner,"视频",video);
+        request(owner,HttpMethod.POST,"/posts",Map.of("text","多图","mediaIds",List.of(a,b)),200);
+        for (int i=0; i<2; i++) {
+            request(owner,HttpMethod.POST,"/posts",Map.of("text","文字"+i,"mediaIds",List.of()),200);
+        }
+        var result = request(owner,HttpMethod.GET,"/users/me/creation-footprint",null,200);
+        var overview = result.path("overview");
+        assertThat(overview.path("textCount").asInt()).isEqualTo(2);
+        assertThat(overview.path("textRatio").asDouble()).isEqualTo(0.5);
+        for (String type : List.of("image","video")) {
+            assertThat(overview.path(type+"Count").asInt()).isOne();
+            assertThat(overview.path(type+"Ratio").asDouble()).isEqualTo(0.25);
+        }
+        assertThat(result.path("trend").size()).isOne();
+        assertThat(result.at("/trend/0/postCount").asInt()).isEqualTo(4);
     }
 
     @Test

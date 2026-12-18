@@ -6,6 +6,8 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.HashMap;
@@ -74,11 +76,12 @@ public class PostStatsController {
         return ApiResponse.ok(result);
     }
 
-    record Overview(long postCount, long activeDays) {}
-    record Day(String date, long postCount) {}
+    record Overview(long postCount, long activeDays, long textCount, BigDecimal textRatio,
+                    long imageCount, BigDecimal imageRatio, long videoCount, BigDecimal videoRatio) {}
+    record PeriodCount(String date, long postCount) {}
     record Tag(String name, long postCount) {}
     record Interactions(long totalLikes, long totalComments, RatingSummary rating) {}
-    record Footprint(Overview overview, List<Day> trend, List<Tag> topTags, Interactions interactions) {}
+    record Footprint(Overview overview, List<PeriodCount> trend, List<Tag> topTags, Interactions interactions) {}
 
     static String visiblePosts(String range, Instant now, Map<String, Object> args) {
         if ("ALL".equals(range)) return VISIBLE + ")";
@@ -111,12 +114,28 @@ public class PostStatsController {
         var args = new HashMap<String, Object>();
         args.put("author", actor.id());
         args.put("now", Timestamp.from(now));
-        String posts = visiblePosts(params.isEmpty() ? "ALL" : params.getFirst("range"), now, args);
-        var overview = db.queryForObject(posts + " SELECT COUNT(*),COUNT(DISTINCT day_key) FROM visible",
-            args, (rs, row) -> new Overview(rs.getLong(1), rs.getLong(2)));
-        var trend = db.query(posts + """
-            SELECT day_key,COUNT(*) FROM visible GROUP BY day_key ORDER BY day_key
-            """, args, (rs, row) -> new Day(rs.getString(1), rs.getLong(2)));
+        String range = params.isEmpty() ? "ALL" : params.getFirst("range");
+        String posts = visiblePosts(range, now, args);
+        var overview = db.queryForObject(posts + """
+            , classified AS (
+                SELECT v.id,v.day_key,MAX(CASE m.type WHEN 'VIDEO' THEN 2 WHEN 'IMAGE' THEN 1 ELSE 0 END) AS kind
+                FROM visible v LEFT JOIN media m ON m.post_id=v.id AND m.status='ACTIVE'
+                GROUP BY v.id,v.day_key
+            )
+            SELECT COUNT(*),COUNT(DISTINCT day_key),
+                   COUNT(IF(kind=0,1,NULL)),COALESCE(ROUND(AVG(kind=0),4),0),
+                   COUNT(IF(kind=1,1,NULL)),COALESCE(ROUND(AVG(kind=1),4),0),
+                   COUNT(IF(kind=2,1,NULL)),COALESCE(ROUND(AVG(kind=2),4),0)
+            FROM classified
+            """, args, (rs, row) -> new Overview(rs.getLong(1), rs.getLong(2),
+                rs.getLong(3), rs.getBigDecimal(4), rs.getLong(5), rs.getBigDecimal(6),
+                rs.getLong(7), rs.getBigDecimal(8)));
+        boolean monthly = "ALL".equals(range);
+        String bucket = monthly ? "DATE_FORMAT(day_key,'%Y-%m')" : "day_key";
+        var counts = db.query(posts + " SELECT " + bucket + " AS period_key, COUNT(*) FROM visible"
+            + " GROUP BY period_key ORDER BY period_key", args,
+            (rs, row) -> new PeriodCount(rs.getString(1), rs.getLong(2)));
+        var trend = fillGaps(counts, monthly, now, args);
         var tags = db.query(posts + """
             SELECT t.name,COUNT(*) AS uses_count FROM visible v JOIN post_tags pt ON pt.post_id=v.id
             JOIN tags t ON t.id=pt.tag_id GROUP BY t.id,t.name
@@ -126,6 +145,29 @@ public class PostStatsController {
             (rs, row) -> new Interactions(rs.getLong(1), rs.getLong(2),
                 new RatingSummary(rs.getBigDecimal(5), rs.getLong(4))));
         return ApiResponse.ok(new Footprint(overview, trend, tags, received));
+    }
+
+    private static List<PeriodCount> fillGaps(List<PeriodCount> counts, boolean monthly,
+                                              Instant now, Map<String, Object> args) {
+        var zone = ZoneId.of("Asia/Shanghai");
+        LocalDate start;
+        LocalDate end;
+        if (monthly) {
+            if (counts.isEmpty()) return List.of();
+            start = YearMonth.parse(counts.get(0).date()).atDay(1);
+            end = YearMonth.from(now.atZone(zone)).plusMonths(1).atDay(1);
+        } else {
+            start = ((Timestamp) args.get("start")).toInstant().atZone(zone).toLocalDate();
+            end = ((Timestamp) args.get("end")).toInstant().atZone(zone).toLocalDate();
+        }
+        var totals = new HashMap<String, Long>();
+        for (var point : counts) totals.put(point.date(), point.postCount());
+        var result = new ArrayList<PeriodCount>();
+        for (var date = start; date.isBefore(end); date = monthly ? date.plusMonths(1) : date.plusDays(1)) {
+            String key = monthly ? YearMonth.from(date).toString() : date.toString();
+            result.add(new PeriodCount(key, totals.getOrDefault(key, 0L)));
+        }
+        return result;
     }
 
     static Stats calculate(long likes, long comments, long sum, long count) {
