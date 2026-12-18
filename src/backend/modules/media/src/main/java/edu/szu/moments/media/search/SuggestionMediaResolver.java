@@ -99,14 +99,20 @@ public class SuggestionMediaResolver {
                     skipped++;
                     continue;
                 }
+                boolean mediaSkipped = false;
                 try {
                     List<String> frames = c.type() == MediaType.IMAGE
                         ? List.of(imageDataUrl(c))
                         : videoKeyframeDataUrls(c);
                     for (String frame : frames) {
+                        // 视频可能一素材多帧，帧循环内同样受 maxImageCount 约束。
+                        if (dataUrls.size() >= properties.getMaxImageCount()) {
+                            mediaSkipped = true;
+                            continue;
+                        }
                         long bytes = estimateBase64Bytes(frame);
                         if (totalBytes + bytes > properties.getMaxTotalImageBytes()) {
-                            skipped++;
+                            mediaSkipped = true;
                             continue;
                         }
                         totalBytes += bytes;
@@ -114,8 +120,11 @@ public class SuggestionMediaResolver {
                     }
                 } catch (Exception ex) {
                     // 抽帧/读图失败：安全跳过，不生成虚构画面描述。
-                    skipped++;
+                    mediaSkipped = true;
                     LOG.warn("素材 {} 解析失败，已跳过: {}", id, ex.getClass().getSimpleName());
+                }
+                if (mediaSkipped) {
+                    skipped++;
                 }
             }
             return new ResolvedMedia(List.copyOf(dataUrls), skipped);
@@ -134,6 +143,9 @@ public class SuggestionMediaResolver {
         BufferedImage img = ImageIO.read(new ByteArrayInputStream(raw));
         if (img == null) {
             throw new IOException("无法识别的图片格式");
+        }
+        if ((long) img.getWidth() * img.getHeight() > Math.max(1L, properties.getMaxDecodedPixels())) {
+            throw new IOException("图片像素超出解码预算");
         }
         // 透明 PNG（ARGB/Indexed）先合成白底 RGB，避免 JPEG 编码器因 alpha 通道失败或产出 0 字节。
         BufferedImage rgb = flattenToRgb(img);
@@ -190,6 +202,10 @@ public class SuggestionMediaResolver {
                     break;
                 }
                 byte[] bytes = Files.readAllBytes(frame);
+                // FFmpeg 可能返回 0 但输出空文件/超大文件：不能把 0 字节 data URL 交给模型。
+                if (bytes.length == 0 || bytes.length > mediaProperties.getMaxImageBytes()) {
+                    break;
+                }
                 urls.add("data:image/jpeg;base64," + Base64.getEncoder().encodeToString(bytes));
             }
             return urls;

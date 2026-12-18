@@ -114,7 +114,7 @@ public class PostcardEntity {
         this.topTags = null;
         this.postCount = 0;
         this.status = "GENERATING";
-        this.readAt = null;
+        // 已读状态保留：内容重算不应让已关闭的明信片再次弹窗提醒。
         this.updatedAt = now;
     }
 }

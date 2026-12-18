@@ -27,7 +27,7 @@ public interface PostcardRepository extends JpaRepository<PostcardEntity, Long> 
     @Transactional
     @Query("UPDATE MemoryPostcard p SET p.status = 'GENERATING', p.title = :title, p.body = '', "
         + "p.postCount = 0, p.topTags = null, p.backgroundUrl = null, p.sourcePostIds = null, "
-        + "p.readAt = null, p.updatedAt = :now "
+        + "p.updatedAt = :now "
         + "WHERE p.id = :id AND p.status = 'READY' AND p.updatedAt = :expectedUpdatedAt")
     int claimReadyForRegeneration(@Param("id") long id,
                                   @Param("title") String title,

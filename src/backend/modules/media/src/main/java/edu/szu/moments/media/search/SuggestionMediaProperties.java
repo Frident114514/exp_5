@@ -21,6 +21,8 @@ public class SuggestionMediaProperties {
     private int videoFrameIntervalSeconds = 2;
     /** 单个关键帧 FFmpeg 超时（毫秒）。 */
     private long videoFrameTimeoutMs = 3000L;
+    /** 解码后图片像素上限，避免小体积高像素图占用过多内存（默认约 2000 万像素）。 */
+    private long maxDecodedPixels = 20_000_000L;
     /** 素材文件处理（读图/缩放/抽帧）并发上限；超出直接 429，不无界排队。 */
     private int maxConcurrentMediaProcessing = 2;
 
@@ -40,6 +42,8 @@ public class SuggestionMediaProperties {
     public void setVideoFrameIntervalSeconds(int videoFrameIntervalSeconds) { this.videoFrameIntervalSeconds = videoFrameIntervalSeconds; }
     public long getVideoFrameTimeoutMs() { return videoFrameTimeoutMs; }
     public void setVideoFrameTimeoutMs(long videoFrameTimeoutMs) { this.videoFrameTimeoutMs = videoFrameTimeoutMs; }
+    public long getMaxDecodedPixels() { return maxDecodedPixels; }
+    public void setMaxDecodedPixels(long maxDecodedPixels) { this.maxDecodedPixels = maxDecodedPixels; }
     public int getMaxConcurrentMediaProcessing() { return maxConcurrentMediaProcessing; }
     public void setMaxConcurrentMediaProcessing(int maxConcurrentMediaProcessing) { this.maxConcurrentMediaProcessing = maxConcurrentMediaProcessing; }
 }

@@ -80,8 +80,8 @@ public class PostcardTextGenerator {
         for (int i = 0; i < limit; i++) {
             SourcePost p = sources.get(i);
             String text = p.text() == null ? "" : p.text().replaceAll("\\s+", " ").trim();
-            if (text.length() > 80) {
-                text = text.substring(0, 80);
+            if (text.codePointCount(0, text.length()) > 80) {
+                text = text.substring(0, text.offsetByCodePoints(0, 80));
             }
             sb.append('-').append(i + 1).append(". ").append(text).append('\n');
         }

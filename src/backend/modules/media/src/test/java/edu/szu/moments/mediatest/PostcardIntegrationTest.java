@@ -442,6 +442,57 @@ class PostcardIntegrationTest {
     }
 
     @Test
+    void staleGeneratingHistoricalPostcardIsReclaimedOnList() throws Exception {
+        createPostInLastWeek("历史周的动态", "[\"图书馆\"]");
+        llmGatewayClient.setTransportForTest((sys, user, timeout) ->
+            "{\"title\":\"校园一周\",\"body\":\"这一周你在校园留下一条真实动态，图书馆的灯和操场的风都记得，慢慢翻看时仍会觉得温暖而踏实。\"}");
+        mvc.perform(get("/api/v1/postcards/latest")).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT status FROM memory_postcards", String.class)).isEqualTo("READY");
+
+        // 模拟删除钩子、生成异常或并发名额不足遗留的超时 GENERATING，并跨到下一周使其成为历史卡
+        jdbc.update("UPDATE memory_postcards SET status = 'GENERATING', source_post_ids = NULL, updated_at = ?",
+            Timestamp.from(Instant.parse("2026-12-01T00:00:00Z")));
+        clock.set(Instant.parse("2026-12-25T10:00:00Z"));
+
+        // 历史周次卡片不能永久卡在 GENERATING 而从列表消失：原子接管后按真实数据重算恢复
+        mvc.perform(get("/api/v1/postcards"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(1))
+            .andExpect(jsonPath("$.data.items[0].weekStartDate").value("2026-12-07"));
+        assertThat(jdbc.queryForObject("SELECT status FROM memory_postcards WHERE week_start = ?",
+            String.class, java.sql.Date.valueOf("2026-12-07"))).isEqualTo("READY");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM memory_postcards WHERE status = 'GENERATING'",
+            Integer.class)).isZero();
+    }
+
+    @Test
+    void regenerationKeepsReadStateAndDoesNotPopupAgain() throws Exception {
+        long deleted = createPostInLastWeek("稍后删除的动态", "[\"校园\"]");
+        createPostInLastWeek("保留的动态", "[\"校园\"]");
+        llmGatewayClient.setTransportForTest((sys, user, timeout) ->
+            "{\"title\":\"校园一周\",\"body\":\"这一周你在校园留下一条真实动态，图书馆的灯和操场的风都记得，慢慢翻看时仍会觉得温暖而踏实。\"}");
+        String body = mvc.perform(get("/api/v1/postcards/latest"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.postcard.postCount").value(2))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        long cardId = json.readTree(body).path("data").path("postcard").path("id").asLong();
+        mvc.perform(post("/api/v1/postcards/" + cardId + "/read")).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT read_at FROM memory_postcards WHERE id = ?", Timestamp.class, cardId))
+            .isNotNull();
+
+        // 来源失效触发重算：真实数量变了，但已关闭的明信片不能再次弹窗提醒
+        jdbc.update("UPDATE posts SET status = 'DELETED' WHERE id = ?", deleted);
+        String again = mvc.perform(get("/api/v1/postcards/latest"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.hasNew").value(false))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        JsonNode card = json.readTree(again).path("data").path("postcard");
+        assertThat(card.path("postCount").asInt()).isEqualTo(1);
+        assertThat(card.path("read").asBoolean()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT status FROM memory_postcards", String.class)).isEqualTo("READY");
+    }
+
+    @Test
     void servesBundledBackgroundImagesFromClasspathRoute() throws Exception {
         mvc.perform(get("/api/v1/media/postcard-background/cover").param("name", "szu-library.jpg"))
             .andExpect(status().isOk())

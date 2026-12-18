@@ -96,6 +96,42 @@ class SuggestionMediaResolverTest {
         }
     }
 
+    @Test
+    void imageBudgetIsCountedPerMediaAndDecodedPixelBudgetIsEnforced() throws Exception {
+        Path a = writeTransparentPng(tempDir.resolve("a.png"), 48, 32);
+        Path b = writeTransparentPng(tempDir.resolve("b.png"), 48, 32);
+        Path c = writeTransparentPng(tempDir.resolve("c.png"), 48, 32);
+
+        MediaService mediaService = mock(MediaService.class);
+        MediaStorage storage = mock(MediaStorage.class);
+        MediaProperties mediaProperties = new MediaProperties();
+        SuggestionMediaProperties properties = new SuggestionMediaProperties();
+        properties.setMaxImageCount(1);
+        properties.setMaxImageEdge(64);
+        SuggestionMediaResolver resolver = new SuggestionMediaResolver(mediaService, storage, mediaProperties, properties);
+
+        when(mediaService.inspectForSuggestion(eq(1L), anyList())).thenReturn(List.of(
+            new MediaAnalysisCandidate(10L, MediaType.IMAGE, MediaStatus.ACTIVE, "key/a.png", Instant.now()),
+            new MediaAnalysisCandidate(11L, MediaType.IMAGE, MediaStatus.ACTIVE, "key/b.png", Instant.now()),
+            new MediaAnalysisCandidate(12L, MediaType.IMAGE, MediaStatus.ACTIVE, "key/c.png", Instant.now())
+        ));
+        when(storage.resolveSafePath("key/a.png")).thenReturn(a);
+        when(storage.resolveSafePath("key/b.png")).thenReturn(b);
+        when(storage.resolveSafePath("key/c.png")).thenReturn(c);
+
+        List<Long> ids = List.of(10L, 11L, 12L);
+        SuggestionMediaResolver.ResolvedMedia limited = resolver.resolve(1L, ids);
+        assertThat(limited.dataUrls()).hasSize(1);
+        assertThat(limited.skipped()).isEqualTo(2); // 跳过数按素材计，不按帧/图计
+
+        // 解码后像素超预算的图安全跳过：不 OOM、不把空 data URL 交给模型
+        properties.setMaxImageCount(4);
+        properties.setMaxDecodedPixels(1000); // 48*32=1536 像素，超预算
+        SuggestionMediaResolver.ResolvedMedia overBudget = resolver.resolve(1L, ids);
+        assertThat(overBudget.dataUrls()).isEmpty();
+        assertThat(overBudget.skipped()).isEqualTo(3);
+    }
+
     private static Path writeTransparentPng(Path target, int width, int height) throws Exception {
         BufferedImage rgba = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = rgba.createGraphics();

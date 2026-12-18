@@ -36,6 +36,8 @@ public class PostcardService {
     static final String STATUS_GENERATING = "GENERATING";
     /** 超过该时长仍为 GENERATING 视为上次生成异常中断，可由后续请求原子接管重试。 */
     static final long GENERATION_STALE_MS = 60_000L;
+    /** 与 V16 迁移 source_post_ids VARCHAR(1024) 一致，按完整 ID 累加，避免超长写库失败。 */
+    private static final int MAX_SOURCE_IDS_LENGTH = 1024;
 
     private static final ZoneId BEIJING = ZoneId.of("Asia/Shanghai");
 
@@ -97,7 +99,7 @@ public class PostcardService {
         WeekWindow window = previousWeek();
         PostcardEntity current = repository.findByUserIdAndWeekStart(actor.id(), window.start()).orElse(null);
         if (current != null) {
-            refreshIfSourcesInvalid(actor.id(), current);
+            refreshOrResume(actor.id(), current);
             current = repository.findById(current.getId()).orElse(current);
         }
         if (current == null) {
@@ -120,7 +122,7 @@ public class PostcardService {
         ensureCurrentWeekPostcard(actor.id());
         List<PostcardEntity> all = repository.findByUserIdOrderByWeekStartDesc(actor.id());
         for (PostcardEntity e : all) {
-            refreshIfSourcesInvalid(actor.id(), e);
+            refreshOrResume(actor.id(), e);
         }
         // 并发下可能已有请求完成重算，重新读取保证返回持久化后的真实状态。
         List<PostcardView> items = repository.findByUserIdOrderByWeekStartDesc(actor.id()).stream()
@@ -163,6 +165,51 @@ public class PostcardService {
     }
 
     /**
+     * 读取时按当前状态分派：READY 做来源失效检查；GENERATING 若已超时则原子接管重算。
+     * 覆盖历史周次卡片，避免删除动态钩子、生成异常或并发名额不足把卡片永久留在 GENERATING。
+     */
+    private void refreshOrResume(long userId, PostcardEntity e) {
+        if (e == null) {
+            return;
+        }
+        if (STATUS_READY.equals(e.getStatus())) {
+            refreshIfSourcesInvalid(userId, e);
+        } else if (STATUS_GENERATING.equals(e.getStatus())) {
+            resumeStaleGeneration(userId, e);
+        }
+    }
+
+    /** 超时遗留的 GENERATING：仅原子接管成功的请求可以重算，同一张卡不会被重复生成。 */
+    private void resumeStaleGeneration(long userId, PostcardEntity e) {
+        Instant now = Instant.now(clock);
+        Instant staleBefore = now.minusMillis(GENERATION_STALE_MS);
+        if (e.getUpdatedAt() == null || e.getUpdatedAt().isAfter(staleBefore)) {
+            return; // 其他请求正在生成，直接返回生成中状态
+        }
+        if (!tryAcquireGeneration()) {
+            LOG.info("明信片 {} 待重算但生成并发已满，留待稍后接管", e.getId());
+            return;
+        }
+        try {
+            if (repository.reclaimStaleGeneration(e.getId(), now, staleBefore) != 1) {
+                return;
+            }
+            PostcardEntity claimed = repository.findById(e.getId()).orElse(null);
+            if (claimed == null) {
+                return;
+            }
+            try {
+                generateForWeek(userId, new WeekWindow(e.getWeekStart(), e.getWeekEnd()), claimed);
+            } catch (RuntimeException ex) {
+                releaseClaimForRetry(claimed.getId(), now);
+                throw ex;
+            }
+        } finally {
+            inFlight.decrementAndGet();
+        }
+    }
+
+    /**
      * 读取前检查 READY 明信片来源动态是否仍满足完整公开可见性规则（含作者状态、预约隐藏/公开时间）
      * 且仍归属该自然周；若已失效则以唯一状态迁移（READY→GENERATING）取得重算资格，
      * 并发读取时只有一个请求调用模型，其余返回持久化后的生成中状态。
@@ -190,6 +237,8 @@ public class PostcardService {
             return;
         }
         if (!tryAcquireGeneration()) {
+            // 已取得状态迁移但拿不到生成名额：把 updatedAt 调早，让下一次读取可立即接管，不留 60s 空窗。
+            releaseClaimForRetry(e.getId(), now);
             LOG.info("明信片 {} 来源已失效但生成并发已满，留待稍后重算", e.getId());
             return;
         }
@@ -251,35 +300,13 @@ public class PostcardService {
                 // READY / EMPTY 均视为稳定结果（来源失效由 refreshIfSourcesInvalid 单独处理）。
                 return;
             }
-            Instant staleBefore = now.minusMillis(GENERATION_STALE_MS);
-            if (existing.getUpdatedAt() == null || existing.getUpdatedAt().isAfter(staleBefore)) {
+            if (existing.getUpdatedAt() == null
+                    || existing.getUpdatedAt().isAfter(now.minusMillis(GENERATION_STALE_MS))) {
                 // 已有请求正在生成：直接返回生成中状态，不重复调用模型。
                 return;
             }
-            // 超时遗留的 GENERATING：仅原子接管成功的请求可以重试。
-            if (!tryAcquireGeneration()) {
-                // 并发上限：不排队、不无限等待，接口直接返回，下次再取。
-                LOG.info("明信片生成并发已满，本次跳过 userId={}", userId);
-                return;
-            }
-            try {
-                int reclaimed = repository.reclaimStaleGeneration(existing.getId(), now, staleBefore);
-                if (reclaimed != 1) {
-                    return;
-                }
-                PostcardEntity claimed = repository.findById(existing.getId()).orElse(null);
-                if (claimed == null) {
-                    return;
-                }
-                try {
-                    generateForWeek(userId, window, claimed);
-                } catch (RuntimeException ex) {
-                    releaseClaimForRetry(claimed.getId(), now);
-                    throw ex;
-                }
-            } finally {
-                inFlight.decrementAndGet();
-            }
+            // 超时遗留的 GENERATING：仅原子接管成功的请求可以重试（含历史周次）。
+            resumeStaleGeneration(userId, existing);
             return;
         }
 
@@ -352,9 +379,26 @@ public class PostcardService {
         PostcardContent content = generator.generate(
             window.start(), window.end(), postCount, topTags, sources, userId);
         String background = pickBackground(window.start());
-        String sourceIds = sources.stream().map(s -> Long.toString(s.id())).reduce((a, b) -> a + "," + b).orElse("");
-        entity.complete(content.title(), content.body(), postCount, toJsonArray(topTags), background, sourceIds, now);
+        entity.complete(content.title(), content.body(), postCount, toJsonArray(topTags), background,
+            boundedSourceIds(sources), now);
         repository.save(entity);
+    }
+
+    /** 按完整 ID 累加并受列长约束：采样上限调大也不会因写库失败把卡片永久留在 GENERATING。 */
+    private static String boundedSourceIds(List<SourcePost> sources) {
+        StringBuilder sb = new StringBuilder();
+        for (SourcePost s : sources) {
+            String id = Long.toString(s.id());
+            int extra = id.length() + (sb.isEmpty() ? 0 : 1);
+            if (sb.length() + extra > MAX_SOURCE_IDS_LENGTH) {
+                break;
+            }
+            if (!sb.isEmpty()) {
+                sb.append(',');
+            }
+            sb.append(id);
+        }
+        return sb.toString();
     }
 
     /** 真实公开动态总数：独立 COUNT，绝不把模型采样条数当总数。 */
