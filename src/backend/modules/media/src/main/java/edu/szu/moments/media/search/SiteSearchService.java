@@ -1,7 +1,9 @@
 package edu.szu.moments.media.search;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 import edu.szu.moments.media.MediaFailure;
 import edu.szu.moments.media.MediaModels.MediaSummaryView;
@@ -38,6 +40,10 @@ public class SiteSearchService {
     static final String DISPLAY_EMPTY = "暂时没找到相关内容，换个关键词试试。";
     static final String DISPLAY_FAILURE = "暂时无法搜索，请稍后再试。";
     private static final int DISPLAY_MAX_CHARS = 40;
+    /** 一次发布联合建议最多 2 次模型调用：多模态 1 次 + 不支持图像时纯文字 1 次。 */
+    public static final int MAX_SUGGESTION_LLM_CALLS = 2;
+    /** 剩余预算低于该值就不再发起纯文字回退，避免多一次几乎必然超时的调用。 */
+    private static final long MIN_FALLBACK_TIMEOUT_MS = 300L;
 
     private final PostService postService;
     private final MediaService mediaService;
@@ -48,6 +54,7 @@ public class SiteSearchService {
     private final HotSearchStore hotSearchStore;
     private final SearchProperties properties;
     private final SuggestionMediaResolver suggestionMediaResolver;
+    private final SuggestionMediaProperties suggestionMediaProperties;
 
     public SiteSearchService(PostService postService,
                              MediaService mediaService,
@@ -57,7 +64,8 @@ public class SiteSearchService {
                              RuleBasedQueryParser ruleParser,
                              HotSearchStore hotSearchStore,
                              SearchProperties properties,
-                             SuggestionMediaResolver suggestionMediaResolver) {
+                             SuggestionMediaResolver suggestionMediaResolver,
+                             SuggestionMediaProperties suggestionMediaProperties) {
         this.postService = postService;
         this.mediaService = mediaService;
         this.identity = identity;
@@ -67,6 +75,7 @@ public class SiteSearchService {
         this.hotSearchStore = hotSearchStore;
         this.properties = properties;
         this.suggestionMediaResolver = suggestionMediaResolver;
+        this.suggestionMediaProperties = suggestionMediaProperties;
     }
 
     public NaturalSearchResponse naturalSearch(NaturalSearchRequest request) {
@@ -301,18 +310,39 @@ public class SiteSearchService {
         } catch (IllegalArgumentException ex) {
             throw MediaFailure.invalidFile(ex.getMessage());
         }
+        boolean requestedMedia = !mediaIds.isEmpty();
+        if (requestedMedia && resolved.dataUrls().isEmpty() && rawText.isEmpty()) {
+            // 只有素材、且全部解析失败：绝不能以通用文案请求冒充“素材分析成功”。
+            throw MediaFailure.invalidFile("所选素材无法分析，请重新选择素材或填写想法");
+        }
         String textForRule = rawText;
 
-        LlmOutcome<PostSuggestionPayload> llmOutcome = resolved.dataUrls().isEmpty()
-            ? llmClient.suggestPostDraftAndTags(rawText.isEmpty() ? "为我推荐一些校园标签" : rawText,
-                existing, maxTags, actor.id(), style)
-            : llmClient.suggestPostDraftWithMedia(rawText, existing, maxTags, actor.id(), style, resolved.dataUrls());
-        // 网关不支持图像消息：用同一模型按纯文字再请求一次（不换模型、不假装看图），记录真实限制。
+        // 总超时预算覆盖“多模态 + 不支持图像时的纯文字回退”，最多 2 次模型调用。
+        long totalBudgetMs = Math.max(MIN_FALLBACK_TIMEOUT_MS + 1,
+            suggestionMediaProperties.getTotalTimeoutMs());
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(totalBudgetMs);
+        int llmCalls = 0;
+        LlmOutcome<PostSuggestionPayload> llmOutcome;
+        if (!resolved.dataUrls().isEmpty()) {
+            llmCalls++;
+            llmOutcome = llmClient.suggestPostDraftWithMedia(rawText, existing, maxTags, actor.id(), style,
+                resolved.dataUrls(), remainingTimeout(deadline, properties.getLlmTimeoutMs()));
+        } else {
+            llmCalls++;
+            llmOutcome = llmClient.suggestPostDraftAndTags(rawText, existing, maxTags, actor.id(), style,
+                remainingTimeout(deadline, properties.getLlmTimeoutMs()));
+        }
+        // 网关不支持图像消息（含真实 HTTP 4xx）：用同一模型按纯文字再请求一次，不换模型、不假装看图。
         boolean imageUnsupported = !llmOutcome.succeeded()
-            && llmOutcome.fallbackReason() != null
-            && llmOutcome.fallbackReason().contains("不支持图像");
-        if (imageUnsupported && !rawText.isEmpty()) {
-            llmOutcome = llmClient.suggestPostDraftAndTags(rawText, existing, maxTags, actor.id(), style);
+            && LlmGatewayClient.IMAGE_UNSUPPORTED_REASON.equals(llmOutcome.fallbackReason());
+        if (imageUnsupported && !rawText.isEmpty() && llmCalls < MAX_SUGGESTION_LLM_CALLS) {
+            Duration remaining = remainingTimeout(deadline, Long.MAX_VALUE);
+            if (remaining.toMillis() >= MIN_FALLBACK_TIMEOUT_MS) {
+                llmCalls++;
+                // 复用首次调用已消耗的额度，不重复扣费；超时只使用剩余预算。
+                llmOutcome = llmClient.suggestPostDraftAsTextAfterImageFallback(
+                    rawText, existing, maxTags, style, remaining);
+            }
         }
 
         if (llmOutcome.succeeded() && llmOutcome.value() != null) {
@@ -320,7 +350,7 @@ public class SiteSearchService {
             String suggested = payload.suggestedText() != null ? payload.suggestedText() : rawText;
             return new PostSuggestionResponse(
                 MODE_LLM, null, false, suggested, payload.suggestedTags(),
-                buildSuggestionReason(payload.reason(), resolved.skipped())
+                buildSuggestionReason(payload.reason(), resolved)
             );
         }
 
@@ -331,14 +361,31 @@ public class SiteSearchService {
             false,
             rawText,
             fallbackTags,
-            buildSuggestionReason("基于真实内容匹配推荐的校园标签，可自行决定是否采用", resolved.skipped())
+            buildSuggestionReason("基于真实内容匹配推荐的校园标签，可自行决定是否采用", resolved)
         );
     }
 
-    private static String buildSuggestionReason(String base, int skipped) {
-        return skipped > 0
-            ? base + "（有 " + skipped + " 个素材超出分析预算被跳过，可分批选择）"
-            : base;
+    /** 计算总预算内的剩余超时，并受单次调用上限约束。 */
+    private static Duration remainingTimeout(long deadlineNanos, long capMs) {
+        long remainingNanos = deadlineNanos - System.nanoTime();
+        if (remainingNanos <= 0) {
+            return Duration.ZERO;
+        }
+        long millis = Math.min(capMs, remainingNanos / 1_000_000L);
+        return Duration.ofMillis(Math.max(1L, millis));
+    }
+
+    /** 明确区分“素材解析失败”与“超预算跳过”，避免把纯文字建议说成已分析画面。 */
+    private static String buildSuggestionReason(String base, SuggestionMediaResolver.ResolvedMedia resolved) {
+        StringBuilder sb = new StringBuilder(base == null ? "" : base);
+        if (resolved.failed() > 0) {
+            sb.append("（有 ").append(resolved.failed())
+                .append(" 个素材无法解析，未据此生成画面描述，请重新选择素材或仅依据文字）");
+        }
+        if (resolved.skipped() > 0) {
+            sb.append("（有 ").append(resolved.skipped()).append(" 个素材超出分析预算被跳过，可分批选择）");
+        }
+        return sb.toString();
     }
 
     private List<String> suggestTagsByRule(String text, List<String> existing, int maxTags) {

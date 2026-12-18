@@ -76,6 +76,7 @@ moments:
       max-image-edge: ${MOMENTS_SUGGESTION_IMAGE_EDGE:512}
       max-total-image-bytes: ${MOMENTS_SUGGESTION_MAX_IMAGE_BYTES:3145728}
       max-decoded-pixels: ${MOMENTS_SUGGESTION_MAX_DECODED_PIXELS:20000000}
+      total-timeout-ms: ${MOMENTS_SUGGESTION_TOTAL_TIMEOUT_MS:15000}
       video-frames-enabled: ${MOMENTS_SUGGESTION_VIDEO_FRAMES:true}
       video-frame-count: ${MOMENTS_SUGGESTION_VIDEO_FRAME_COUNT:2}
       video-frame-interval-seconds: ${MOMENTS_SUGGESTION_VIDEO_FRAME_INTERVAL:2}

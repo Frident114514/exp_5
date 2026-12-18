@@ -37,6 +37,18 @@ public class LlmGatewayClient {
     private static final Logger LOG = LoggerFactory.getLogger(LlmGatewayClient.class);
     private static final ZoneId BEIJING = ZoneId.of("Asia/Shanghai");
     private static final Pattern DATE_PATTERN = Pattern.compile("^[0-9]{4}-[0-9]{2}-[0-9]{2}$");
+    /** 需与调用方判定文案保持一致，标识“网关不支持图像消息”这一真实限制。 */
+    public static final String IMAGE_UNSUPPORTED_REASON = "当前模型网关不支持图像消息，已按文字内容给出建议";
+
+    /** 真实网关以 HTTP 4xx 拒绝多模态消息时抛出，区别于普通调用失败，便于上层按文字回退。 */
+    public static final class LlmImageUnsupportedException extends Exception {
+        private final int status;
+        public LlmImageUnsupportedException(int status) {
+            super("LLM multimodal HTTP " + status);
+            this.status = status;
+        }
+        public int status() { return status; }
+    }
 
     private final SearchProperties properties;
     private final ObjectMapper json;
@@ -110,10 +122,36 @@ public class LlmGatewayClient {
                                                                      int maxTags,
                                                                      Long actorUserId,
                                                                      PostWritingStyle style) {
+        return suggestPostDraftAndTags(text, existingTags, maxTags, actorUserId, style,
+            Duration.ofMillis(Math.max(300L, properties.getLlmTimeoutMs())));
+    }
+
+    /** 带单次超时预算的纯文字建议，供上层按总预算收敛。 */
+    public LlmOutcome<PostSuggestionPayload> suggestPostDraftAndTags(String text,
+                                                                     List<String> existingTags,
+                                                                     int maxTags,
+                                                                     Long actorUserId,
+                                                                     PostWritingStyle style,
+                                                                     Duration timeout) {
         QuotaDecision gate = checkAndConsumeQuota(actorUserId);
         if (!gate.allowed()) {
             return LlmOutcome.fallback(gate.reason());
         }
+        return doTextSuggestion(text, existingTags, maxTags, style, timeout);
+    }
+
+    /**
+     * 网关不支持图像消息后的纯文字回退：与常规纯文字建议同一模型、同一提示词，
+     * 但复用首次多模态调用已消耗的额度（不重复扣费），并只使用剩余的总超时预算。
+     */
+    public LlmOutcome<PostSuggestionPayload> suggestPostDraftAsTextAfterImageFallback(
+            String text, List<String> existingTags, int maxTags, PostWritingStyle style, Duration timeout) {
+        return doTextSuggestion(text, existingTags, maxTags, style, timeout);
+    }
+
+    private LlmOutcome<PostSuggestionPayload> doTextSuggestion(String text, List<String> existingTags,
+                                                               int maxTags, PostWritingStyle style,
+                                                               Duration timeout) {
         String systemPrompt = """
             你是校园动态发布辅助助手。请根据用户已输入的初步想法，以“%s”风格提供1条发布文案建议（不超过150字，保持原意不编造事实）和最多 %d 个简洁校园标签（每个2-10字，不含#，不重复已有标签）。
             风格只影响表达，不能编造地点、人物、事件或经历。标签必须贴合实际内容，不为了凑数而生成。
@@ -121,11 +159,7 @@ public class LlmGatewayClient {
             """.formatted(style.label, maxTags);
         String userPrompt = "当前正文：" + text + "\n已有标签：" + (existingTags == null ? List.of() : existingTags);
         try {
-            String rawContent = transport.chatCompletion(
-                systemPrompt,
-                userPrompt,
-                Duration.ofMillis(Math.max(300L, properties.getLlmTimeoutMs()))
-            );
+            String rawContent = transport.chatCompletion(systemPrompt, userPrompt, timeout);
             return LlmOutcome.success(parsePostSuggestion(rawContent, existingTags, maxTags));
         } catch (Exception ex) {
             LOG.warn("LLM 文案与标签建议调用失败，已回退规则建议: {}", ex.getClass().getSimpleName());
@@ -143,6 +177,14 @@ public class LlmGatewayClient {
     public LlmOutcome<PostSuggestionPayload> suggestPostDraftWithMedia(
             String text, List<String> existingTags, int maxTags, Long actorUserId,
             PostWritingStyle style, List<String> imageDataUrls) {
+        return suggestPostDraftWithMedia(text, existingTags, maxTags, actorUserId, style, imageDataUrls,
+            Duration.ofMillis(Math.max(300L, properties.getLlmTimeoutMs())));
+    }
+
+    /** 带单次超时预算的多模态调用；上层用总预算减去已耗时间后传入，保证整体有界。 */
+    public LlmOutcome<PostSuggestionPayload> suggestPostDraftWithMedia(
+            String text, List<String> existingTags, int maxTags, Long actorUserId,
+            PostWritingStyle style, List<String> imageDataUrls, Duration timeout) {
         QuotaDecision gate = checkAndConsumeQuota(actorUserId);
         if (!gate.allowed()) {
             return LlmOutcome.fallback(gate.reason());
@@ -160,11 +202,12 @@ public class LlmGatewayClient {
             + "\n附带的真实素材画面：" + (imageDataUrls == null ? 0 : imageDataUrls.size()) + " 张";
         try {
             String raw = transport.chatCompletionWithImages(
-                systemPrompt, userPrompt, imageDataUrls == null ? List.of() : imageDataUrls,
-                Duration.ofMillis(Math.max(300L, properties.getLlmTimeoutMs())));
+                systemPrompt, userPrompt, imageDataUrls == null ? List.of() : imageDataUrls, timeout);
             return LlmOutcome.success(parsePostSuggestion(raw, existingTags, maxTags));
-        } catch (UnsupportedOperationException ex) {
-            return LlmOutcome.fallback("当前模型网关不支持图像消息，已按文字内容给出建议");
+        } catch (UnsupportedOperationException | LlmImageUnsupportedException ex) {
+            // 传输层不支持图像消息，或真实网关以 4xx 拒绝图像内容：都属同一类真实限制。
+            LOG.warn("模型网关不支持图像消息: {}", ex.getMessage());
+            return LlmOutcome.fallback(IMAGE_UNSUPPORTED_REASON);
         } catch (Exception ex) {
             if (isTimeoutException(ex)) {
                 return LlmOutcome.timeoutFallback("智能建议响应超时，已切换为本地标签推荐");
@@ -388,7 +431,7 @@ public class LlmGatewayClient {
             String snippet = response.body() == null ? "" : response.body();
             if (snippet.length() > 200) snippet = snippet.substring(0, 200);
             LOG.warn("LLM 多模态消息不被网关接受: HTTP {} body={}", status, snippet);
-            throw new IllegalStateException("LLM multimodal HTTP " + status);
+            throw new LlmImageUnsupportedException(status);
         }
         JsonNode root = json.readTree(response.body());
         JsonNode contentNode = root.path("choices").path(0).path("message").path("content");

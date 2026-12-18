@@ -123,13 +123,15 @@ class SuggestionMediaResolverTest {
         SuggestionMediaResolver.ResolvedMedia limited = resolver.resolve(1L, ids);
         assertThat(limited.dataUrls()).hasSize(1);
         assertThat(limited.skipped()).isEqualTo(2); // 跳过数按素材计，不按帧/图计
+        assertThat(limited.failed()).isZero();
 
         // 解码后像素超预算的图安全跳过：不 OOM、不把空 data URL 交给模型
         properties.setMaxImageCount(4);
         properties.setMaxDecodedPixels(1000); // 48*32=1536 像素，超预算
         SuggestionMediaResolver.ResolvedMedia overBudget = resolver.resolve(1L, ids);
         assertThat(overBudget.dataUrls()).isEmpty();
-        assertThat(overBudget.skipped()).isEqualTo(3);
+        assertThat(overBudget.failed()).isEqualTo(3); // 解析失败单独计数，供上层明确提示
+        assertThat(overBudget.skipped()).isZero();
     }
 
     private static Path writeTransparentPng(Path target, int width, int height) throws Exception {

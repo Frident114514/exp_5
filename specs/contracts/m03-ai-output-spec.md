@@ -120,13 +120,16 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
 **数据库校验与文件处理分离**：`MediaService.inspectForSuggestion` 只读短事务校验归属/状态/过期并返回 storageKey，事务立即结束；图片缩放与视频抽帧在事务外执行，等待模型期间不持有用户行锁或数据库连接。素材处理并发上限默认 **2**（`moments.search.suggestion-media.max-concurrent-media-processing`），已满时直接 HTTP 429 `RATE_LIMITED` 有界拒绝，不排队。
 **透明 PNG 处理**：任何图片（含小尺寸直出与需缩放图片）先合成到不透明白底 RGB，再编码为 JPEG，并检查 `ImageIO.write` 返回值与输出字节数非 0；编码失败按解析失败安全跳过，绝不把 0 字节或无法解码内容传给模型。
 **二次加固（2026-12-18 复核）**：解码后像素受 `max-decoded-pixels`（默认 2000 万）约束，避免小体积高像素图占满内存；FFmpeg 输出 0 字节或超单图大小的关键帧直接丢弃；`max-image-count` 在视频多帧的帧循环内同样生效，跳过计数按素材而非按帧；文字素材按 Unicode 码点截断，不产生孤立代理字符。
+**素材全失败与真实网关错误（2026-12-19 复核）**：`ResolvedMedia` 分开统计 `skipped`（超预算）与 `failed`（解析失败）；只有素材、无正文且全部解析失败时返回 400「请重新选择素材或填写想法」，**绝不以「为我推荐一些校园标签」等通用请求冒充素材分析成功**；有正文时可用纯文字建议，但 reason 必须明确「素材无法解析、未据此生成画面描述」。真实网关以 HTTP 4xx 拒绝 `image_url` 时抛 `LlmImageUnsupportedException`，与传输层 `UnsupportedOperationException` 一同映射到「不支持图像」的纯文字回退。
+**总超时与调用次数**：`total-timeout-ms`（默认 15000）覆盖「多模态首次调用 + 纯文字回退」整体；单次超时取 `min(llm-timeout-ms, 剩余预算)`，剩余不足 300ms 不再发起回退；一次联合建议最多 **2 次模型调用**（`MAX_SUGGESTION_LLM_CALLS`），回退复用首次调用已消耗的额度，不重复扣费、不换模型、不假装看图。
 
 ### 三类样例
 | 场景 | 结果 |
 | --- | --- |
 | 正常（纯文字/单图/多图/视频/只有媒体） | 返回 `suggestedText` + 去重标签，`autoApplied=false` |
 | 数据不足（上传未完成/他人素材/删除过期素材） | 400 明确提示，或安全跳过超预算素材并在 reason 中提示分批，不调用/不虚构 |
-| 模型超时/不支持图像消息 | 记录真实返回（HTTP 状态/超时），用同一模型按纯文字再请求一次；仍失败则回退规则标签与原文，不假装看图 |
+| 只有素材且全部解析失败（无正文） | 400「请重新选择素材或填写想法」，不调用模型、不返回通用文案 |
+| 模型超时/不支持图像消息（含真实 HTTP 4xx 拒绝 `image_url`） | 记录真实返回（HTTP 状态/超时），用同一模型按纯文字再请求一次（总预算内、最多 2 次调用、不重复扣额度）；仍失败则回退规则标签与原文，不假装看图 |
 
 ---
 
@@ -136,13 +139,14 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
 - 已确认展示字段与服务端校验一致：`displayText`≤40、明信片标题≤12/正文60–100≤2段、建议文案≤150/标签2–10，均在服务端强制校验而非只靠提示词。
 - 已确认失败/数据不足/超时三类均有固定文案或安全回退，真实结果不被模型失败掩盖。
 - 模型网关是否支持图像消息属运行环境事实：代码以真实返回判断并在不支持时回退纯文字，**未在本机假设支持或声称已看图**；需在共享环境用真实网关复验并登记。
+- **真实图片理解（`glm-5.3-flash` 是否接受 `image_url` 并正确理解画面）与真实视频 FFmpeg 抽帧效果，文档明确记录为「待共享环境实测」**：本地自动测试使用桩/本地 HTTP 模拟，只能验证错误路径、预算与回退逻辑，**不能据此宣布多模态能力已完成**；验收结论需由共享环境真实网关联调后补记。
 - 背景图已由配置地址补全为真实深大实景照片文件 + 服务端路由 + 署名说明（`specs/contracts/postcard-backgrounds.md`），未使用 AI 生成图片；小程序端加载与视觉规范仍待 M05 及真机验收。真实模型看图、视频抽帧仍需共享环境实测，不记通过。
 
-## 自动测试结果（2026-12-18 第5周复核与二次加固后）
+## 自动测试结果（2026-12-19 复核后）
 
 - `cd src/backend && JAVA_HOME=<JDK21> ./mvnw.cmd -DskipTests compile` 通过。
-- `cd src/backend/modules/media && ../../mvnw.cmd test`：**65 项全部通过**
-  - MediaInnovationUnitTest 4、MediaInputAndRangeTest 17、MediaIntegrationTest 12、PostcardIntegrationTest 14、PostcardMigrationUpgradeTest 1、SearchAndHotIntegrationTest 14、SuggestionMediaResolverTest 3。
+- `cd src/backend/modules/media && ../../mvnw.cmd test`：**68 项全部通过**
+  - MediaInnovationUnitTest 4、MediaInputAndRangeTest 17、MediaIntegrationTest 12、PostcardIntegrationTest 14、PostcardMigrationUpgradeTest 1、SearchAndHotIntegrationTest 17、SuggestionMediaResolverTest 3。
 - 新增整改与复核修复覆盖：
   - 首次并发读取明信片：首个请求调用模型阻塞期间，同账号第二请求返回 200 + `generating=true`、不发生 409，模型仅调用 1 次、仅 1 条记录；完成后再次读取返回已有结果。
   - 跨周到无动态周：本次回顾卡为 EMPTY 时，更早的未读卡不触发 `hasNew`，只留在历史列表且未读状态保留。
@@ -153,4 +157,6 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
   - 素材处理：`resolve` 非事务、文件读取阶段无活动事务、并发满 429 有界拒绝、过期 PENDING 素材 400 且不调用模型。
   - 发布建议：文案 150 字截断、标签 2–10 字过滤。
   - 背景图：真实资源 200 `image/jpeg`、非法文件名 400、缺失文件 404。
-- 说明：自动测试通过 ≠ 真实网关通过 ≠ 真机通过；真实图像理解、视频抽帧与视觉效果待共享环境与非主机设备复验，不写成通过。
+  - 素材全失败：删除物理文件制造读图全失败后，只有素材无正文返回 400 且不调用模型；有正文时 reason 明确「素材无法解析、未据此生成画面描述」。
+  - 真实网关错误：本地 HTTP 服务返回 400 拒绝 `image_url`，验证接通纯文字回退、恰好 2 次调用（第一次含 `image_url`、第二次不含）、个人额度只给 1 次仍成功（回退不重复扣费）；超时桩验证首次与回退 timeout 均受总预算约束。
+- 说明：自动测试通过 ≠ 真实网关通过 ≠ 真机通过；**真实图像理解、视频抽帧与视觉效果仍待共享环境实测，不写成通过**。

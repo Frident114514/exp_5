@@ -56,8 +56,8 @@ public class SuggestionMediaResolver {
         this.processingSlots = new Semaphore(Math.max(1, properties.getMaxConcurrentMediaProcessing()), true);
     }
 
-    /** 解析结果：dataUrl 为可直接传给模型的多模态内容；skipped 为超预算但被安全跳过的素材数。 */
-    public record ResolvedMedia(List<String> dataUrls, int skipped) {}
+    /** 解析结果：dataUrl 为可直接传给模型的多模态内容；skipped 为超预算跳过数，failed 为解析失败数。 */
+    public record ResolvedMedia(List<String> dataUrls, int skipped, int failed) {}
 
     /**
      * 从 mediaIds 解析出模型可用的图片 data URL。所有素材必须属于当前账号且处于可用/未过期状态。
@@ -66,7 +66,7 @@ public class SuggestionMediaResolver {
      */
     public ResolvedMedia resolve(long actorId, List<Long> mediaIds) {
         if (mediaIds == null || mediaIds.isEmpty()) {
-            return new ResolvedMedia(List.of(), 0);
+            return new ResolvedMedia(List.of(), 0, 0);
         }
         if (mediaIds.size() > properties.getMaxMediaCount()) {
             throw new IllegalArgumentException("一次最多选择 " + properties.getMaxMediaCount() + " 个素材");
@@ -87,6 +87,7 @@ public class SuggestionMediaResolver {
         try {
             List<String> dataUrls = new ArrayList<>();
             int skipped = 0;
+            int failed = 0;
             long totalBytes = 0;
 
             for (long id : mediaIds) {
@@ -99,7 +100,8 @@ public class SuggestionMediaResolver {
                     skipped++;
                     continue;
                 }
-                boolean mediaSkipped = false;
+                boolean overBudget = false;
+                boolean parseFailed = false;
                 try {
                     List<String> frames = c.type() == MediaType.IMAGE
                         ? List.of(imageDataUrl(c))
@@ -107,12 +109,12 @@ public class SuggestionMediaResolver {
                     for (String frame : frames) {
                         // 视频可能一素材多帧，帧循环内同样受 maxImageCount 约束。
                         if (dataUrls.size() >= properties.getMaxImageCount()) {
-                            mediaSkipped = true;
+                            overBudget = true;
                             continue;
                         }
                         long bytes = estimateBase64Bytes(frame);
                         if (totalBytes + bytes > properties.getMaxTotalImageBytes()) {
-                            mediaSkipped = true;
+                            overBudget = true;
                             continue;
                         }
                         totalBytes += bytes;
@@ -120,14 +122,17 @@ public class SuggestionMediaResolver {
                     }
                 } catch (Exception ex) {
                     // 抽帧/读图失败：安全跳过，不生成虚构画面描述。
-                    mediaSkipped = true;
+                    parseFailed = true;
                     LOG.warn("素材 {} 解析失败，已跳过: {}", id, ex.getClass().getSimpleName());
                 }
-                if (mediaSkipped) {
+                if (overBudget) {
                     skipped++;
                 }
+                if (parseFailed) {
+                    failed++;
+                }
             }
-            return new ResolvedMedia(List.copyOf(dataUrls), skipped);
+            return new ResolvedMedia(List.copyOf(dataUrls), skipped, failed);
         } finally {
             processingSlots.release();
         }

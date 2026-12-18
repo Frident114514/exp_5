@@ -3,6 +3,8 @@ package edu.szu.moments.mediatest;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -12,12 +14,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
 import edu.szu.moments.media.*;
 import edu.szu.moments.media.search.*;
 import edu.szu.moments.media.search.SearchModels.CampusEntityItem;
@@ -64,6 +68,7 @@ class SearchAndHotIntegrationTest {
     @Autowired MediaRepository mediaRepository;
     @Autowired LlmGatewayClient llmGatewayClient;
     @Autowired SearchProperties searchProperties;
+    @Autowired SuggestionMediaProperties suggestionMediaProperties;
 
     @TestConfiguration(proxyBeanMethods = false)
     static class SearchTestStubsConfig {
@@ -188,8 +193,10 @@ class SearchAndHotIntegrationTest {
         llmGatewayClient.resetTransportToDefault();
         llmGatewayClient.resetQuotaCountersForTest();
         searchProperties.setLlmEnabled(true);
+        searchProperties.setLlmBaseUrl("https://mock-llm.local/v1");
         searchProperties.setLlmDailyGlobalQuota(50);
         searchProperties.setLlmDailyUserQuota(10);
+        suggestionMediaProperties.setTotalTimeoutMs(15000L);
     }
 
     @AfterEach
@@ -780,5 +787,126 @@ class SearchAndHotIntegrationTest {
                 .content("{\"text\":\"过期素材\",\"mediaIds\":[" + mediaId + "]}"))
             .andExpect(status().isBadRequest());
         assertThat(calls).hasValue(0);
+    }
+
+    @Test
+    void suggestionRejectsWhenAllMediaFailToParseWithoutText() throws Exception {
+        long mediaId = uploadImageForSuggestion("broken.png");
+        // 删除物理文件制造读图失败：素材校验仍通过，但解析阶段全部失败
+        try (Stream<Path> walk = Files.walk(tempStorageDir)) {
+            walk.filter(Files::isRegularFile).forEach(p -> {
+                try { Files.deleteIfExists(p); } catch (IOException ignored) {}
+            });
+        }
+        AtomicInteger calls = new AtomicInteger();
+        llmGatewayClient.setTransportForTest(new LlmGatewayClient.LlmTransport() {
+            @Override
+            public String chatCompletion(String s, String u, Duration t) {
+                calls.incrementAndGet();
+                return "{\"suggestedText\":\"通用文案\",\"suggestedTags\":[],\"reason\":\"通用生成\"}";
+            }
+            @Override
+            public String chatCompletionWithImages(String s, String u, List<String> i, Duration t) {
+                calls.incrementAndGet();
+                return "{}";
+            }
+        });
+
+        // 只有素材、全部解析失败：明确提示重新选择素材或填写想法，绝不以通用文案冒充素材分析成功
+        mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"\",\"mediaIds\":[" + mediaId + "]}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("请重新选择素材或填写想法")));
+        assertThat(calls).hasValue(0);
+
+        // 有正文时可用纯文字建议，但 reason 必须明确说明素材未解析、未据此生成画面描述
+        mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"今天天气不错\",\"mediaIds\":[" + mediaId + "]}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.reason", org.hamcrest.Matchers.containsString("无法解析")))
+            .andExpect(jsonPath("$.data.reason", org.hamcrest.Matchers.containsString("未据此生成画面描述")));
+    }
+
+    @Test
+    void realGatewayHttp400FallsBackToTextWithBoundedCallsAndQuota() throws Exception {
+        long mediaId = uploadImageForSuggestion("real-gateway.png");
+        AtomicInteger requests = new AtomicInteger();
+        List<String> bodies = new CopyOnWriteArrayList<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            int n = requests.incrementAndGet();
+            byte[] payload;
+            if (n == 1) {
+                // 真实网关以 HTTP 400 拒绝 image_url（与测试桩抛 UnsupportedOperationException 不同）
+                payload = "{\"error\":{\"message\":\"image_url content is not supported\"}}"
+                    .getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(400, payload.length);
+            } else {
+                payload = ("{\"choices\":[{\"message\":{\"content\":"
+                    + "\"{\\\"suggestedText\\\":\\\"仅依据文字的建议\\\",\\\"suggestedTags\\\":[\\\"校园日常\\\"],\\\"reason\\\":\\\"文字建议\\\"}\"}}]}")
+                    .getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, payload.length);
+            }
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(payload);
+            }
+        });
+        server.start();
+        String originalBaseUrl = searchProperties.getLlmBaseUrl();
+        searchProperties.setLlmBaseUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/v1");
+        // 只给 1 次个人额度：纯文字回退若重复扣费会失败，借此验证额度只消耗一次
+        searchProperties.setLlmDailyUserQuota(1);
+        llmGatewayClient.resetTransportToDefault();
+        llmGatewayClient.resetQuotaCountersForTest();
+        try {
+            mvc.perform(post("/api/v1/search/post-suggestions")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"text\":\"今天天气不错\",\"mediaIds\":[" + mediaId + "]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.suggestedText").value("仅依据文字的建议"));
+            assertThat(requests).hasValue(2); // 最多 2 次模型调用
+            assertThat(bodies).hasSize(2);
+            assertThat(bodies.get(0)).contains("image_url");
+            assertThat(bodies.get(1)).doesNotContain("image_url");
+        } finally {
+            server.stop(0);
+            searchProperties.setLlmBaseUrl(originalBaseUrl);
+            searchProperties.setLlmDailyUserQuota(10);
+        }
+    }
+
+    @Test
+    void imageFallbackUsesRemainingTotalTimeoutBudget() throws Exception {
+        long mediaId = uploadImageForSuggestion("budget.png");
+        suggestionMediaProperties.setTotalTimeoutMs(1200L);
+        List<Duration> timeouts = new CopyOnWriteArrayList<>();
+        llmGatewayClient.setTransportForTest(new LlmGatewayClient.LlmTransport() {
+            @Override
+            public String chatCompletion(String s, String u, Duration t) {
+                timeouts.add(t);
+                return "{\"suggestedText\":\"文字建议\",\"suggestedTags\":[],\"reason\":\"ok\"}";
+            }
+            @Override
+            public String chatCompletionWithImages(String s, String u, List<String> i, Duration t) {
+                timeouts.add(t);
+                throw new UnsupportedOperationException("网关不支持图像消息");
+            }
+        });
+        try {
+            mvc.perform(post("/api/v1/search/post-suggestions")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"text\":\"今天天气不错\",\"mediaIds\":[" + mediaId + "]}"))
+                .andExpect(status().isOk());
+            assertThat(timeouts).hasSize(SiteSearchService.MAX_SUGGESTION_LLM_CALLS);
+            assertThat(timeouts.get(0).toMillis()).isLessThanOrEqualTo(searchProperties.getLlmTimeoutMs());
+            assertThat(timeouts.get(1).toMillis()).isLessThanOrEqualTo(1200L); // 剩余总预算
+        } finally {
+            suggestionMediaProperties.setTotalTimeoutMs(15000L);
+        }
     }
 }
