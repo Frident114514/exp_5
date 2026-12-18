@@ -138,8 +138,8 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
 - 已逐条比对三处提示词常量与代码实际调用路径：`LlmGatewayClient.parseNaturalQuery`、`PostcardTextGenerator.SYSTEM_PROMPT`、`LlmGatewayClient.suggestPostDraftAndTags` / `suggestPostDraftWithMedia`。
 - 已确认展示字段与服务端校验一致：`displayText`≤40、明信片标题≤12/正文60–100≤2段、建议文案≤150/标签2–10，均在服务端强制校验而非只靠提示词。
 - 已确认失败/数据不足/超时三类均有固定文案或安全回退，真实结果不被模型失败掩盖。
-- 模型网关是否支持图像消息属运行环境事实：代码以真实返回判断并在不支持时回退纯文字，**未在本机假设支持或声称已看图**；需在共享环境用真实网关复验并登记。
-- **真实图片理解（`glm-5.3-flash` 是否接受 `image_url` 并正确理解画面）与真实视频 FFmpeg 抽帧效果，文档明确记录为「待共享环境实测」**：本地自动测试使用桩/本地 HTTP 模拟，只能验证错误路径、预算与回退逻辑，**不能据此宣布多模态能力已完成**；验收结论需由共享环境真实网关联调后补记。
+- 模型网关是否支持图像消息属运行环境事实：代码以真实返回判断并在不支持时回退纯文字，**未在本机假设支持或声称已看图**；2026-12-19 已在本机用真实网关完成复验并登记结论（见「真实环境实测」）。
+- **本地实测补记（2026-12-19）**：此前把「真实图片理解、真实视频 FFmpeg 抽帧」笼统登记为「待共享环境实测」，低估了本机可验证范围。本机实际具备真实网关与真实 FFmpeg 条件，已完成实测并纠正结论，详见下方「真实环境实测」一节；原先只用桩/本地 HTTP 模拟，属于验证方式选择问题，不是环境限制。
 - 背景图已由配置地址补全为真实深大实景照片文件 + 服务端路由 + 署名说明（`specs/contracts/postcard-backgrounds.md`），未使用 AI 生成图片；小程序端加载与视觉规范仍待 M05 及真机验收。真实模型看图、视频抽帧仍需共享环境实测，不记通过。
 
 ## 自动测试结果（2026-12-19 复核后）
@@ -159,4 +159,36 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
   - 背景图：真实资源 200 `image/jpeg`、非法文件名 400、缺失文件 404。
   - 素材全失败：删除物理文件制造读图全失败后，只有素材无正文返回 400 且不调用模型；有正文时 reason 明确「素材无法解析、未据此生成画面描述」。
   - 真实网关错误：本地 HTTP 服务返回 400 拒绝 `image_url`，验证接通纯文字回退、恰好 2 次调用（第一次含 `image_url`、第二次不含）、个人额度只给 1 次仍成功（回退不重复扣费）；超时桩验证首次与回退 timeout 均受总预算约束。
-- 说明：自动测试通过 ≠ 真实网关通过 ≠ 真机通过；**真实图像理解、视频抽帧与视觉效果仍待共享环境实测，不写成通过**。
+- 说明：自动测试通过 ≠ 真实网关稳定通过 ≠ 真机通过；本地已实测「模型能看图」与「FFmpeg 能抽帧」，但**真实链路稳定性、共享环境直连、真机视觉效果仍不写成全面通过**。
+
+## 真实环境实测（2026-12-19 补测，M03 本机）
+
+**条件**：JDK 21 + `application.yml` 中的真实 `llm-base-url=https://api.66api.ai/v1`、`llm-model=glm-5.3-flash`、真实密钥；本机 ffmpeg 可执行文件（不在 PATH，需显式指定 `MOMENTS_MEDIA_FFMPEG_PATH`）。密钥只从环境变量注入测试进程，未写入仓库新文件。
+
+**1. 真实图片理解：能力存在且画面描述准确，但链路不稳定**
+
+| 实测项 | 结果 |
+| --- | --- |
+| `GET /v1/models` | HTTP 200，模型列表含 `glm-5.3-flash`（curl 与 Java HttpClient 均通过） |
+| 纯文字 `/chat/completions` 对照 | HTTP 200，3.2–6.5s；问「主色」时明确回答「我没有收到任何图片」，未瞎猜 |
+| 纯红色 16×16 JPEG（约 321B，data URL + `detail:low`） | HTTP 200，4.3s，回答「红色」；Java HTTP/2 与 HTTP/1.1 均正确 |
+| 深大图书馆背景图缩到 256/512 边（7KB / 35KB） | 成功时 6.7–6.9s，回答「白色多层现代风格大楼、楼前台阶、棕榈树和蓝天」，与图片内容一致 |
+| 未缩放背景图（约 440KB JSON） | 25s 无响应；部分中小图请求也会 25s 无响应（约 1/3 概率挂起，与图片大小无稳定相关） |
+| curl 经本机 `https_proxy=127.0.0.1:61415` 发 `image_url` | 20s/60s 均无响应；**属本机代理路径问题，不能据此判定网关不支持图像**，Java HttpClient 直连同一请求即成功 |
+
+结论：`glm-5.3-flash` 接受 OpenAI 兼容 `image_url` data URL 并能正确理解画面，此前「真实看图待验证」不再是未知项。但链路存在明显长尾挂起，默认 `llm-timeout-ms=15000` / `total-timeout-ms=15000` 下部分请求会走「智能建议响应超时，已切换为本地标签推荐」的规则兜底；**不宣布多模态能力稳定可用**，共享环境直连需复测响应稳定性，必要时由组长评估更长预算或换视觉模型。
+
+**2. 真实视频 FFmpeg 抽帧：路径可用且效果符合预期**
+
+- 用真实 ffmpeg 生成 6 秒 `testsrc` MP4（320×240、10fps、libx264），按 `SuggestionMediaResolver` 同款命令 `-ss 0 / 2`、`-frames:v 1`、`-vf scale='512:-1'` 抽帧，得到 2 张非空可解码 JPEG（约 13–14KB/张），宽度 512，两帧内容不同。
+- 走 `SuggestionMediaResolver.resolve` 真实路径后得到 2 个 `data:image/jpeg;base64,` URL，`skipped=0`、`failed=0`。
+- 损坏视频 / ffmpeg 不可用时抽帧返回空列表。
+
+**3. 实测发现并修复的缺陷**：`SuggestionMediaResolver.resolve` 原先对「视频未产出任何帧」不计 `failed`，素材无声消失——有正文时 reason 不会提示「有素材无法解析，未据此生成画面描述」，容易把纯文字建议误认为已分析画面。现于帧列表为空时记 `parseFailed=true`（`failed=1`），并在上层统一纳入提示/400 逻辑。
+
+**4. 可复现的条件测试**（默认跳过，显式开启才跑，不写死本机路径或密钥）：
+- `RealFfmpegFrameExtractionTest`（2 项）：`MOMENTS_TEST_FFMPEG=<ffmpeg 可执行文件>`；真实 MP4 抽帧可解码且两帧不同；无帧计 `failed=1`。
+- `RealGatewayMultimodalProbeTest`（1 项）：`MOMENTS_TEST_REAL_GATEWAY=true` + `MOMENTS_LLM_API_KEY`；真实 `image_url` 经 `LlmGatewayClient.suggestPostDraftWithMedia` 成功返回且耗时有界。
+- 本机执行结果：两项条件测试共 3 项全部通过；主后端编译通过；media 全量测试（默认不含条件测试）68 项通过。
+
+**仍待共享环境/他人验收**：真实 MySQL 8.4 旧库 Flyway 升级、Linux 多实例并发、共享环境部署时把 `MOMENTS_MEDIA_FFMPEG_PATH` 指向实际 ffmpeg、网关响应稳定性直连复测、M05 前端接入与背景图视觉规范。

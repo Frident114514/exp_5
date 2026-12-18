@@ -106,6 +106,12 @@ public class SuggestionMediaResolver {
                     List<String> frames = c.type() == MediaType.IMAGE
                         ? List.of(imageDataUrl(c))
                         : videoKeyframeDataUrls(c);
+                    if (frames.isEmpty()) {
+                        // 视频抽帧被禁用、ffmpeg 不可用、视频损坏或超时：该素材实际没被分析，
+                        // 必须计入 failed，不能让它无声消失、把纯文字建议说成已分析画面。
+                        parseFailed = true;
+                        LOG.warn("素材 {} 未产出任何可分析画面，已计为解析失败", id);
+                    }
                     for (String frame : frames) {
                         // 视频可能一素材多帧，帧循环内同样受 maxImageCount 约束。
                         if (dataUrls.size() >= properties.getMaxImageCount()) {
