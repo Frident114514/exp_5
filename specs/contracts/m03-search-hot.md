@@ -75,6 +75,7 @@
   "status": "OK",
   "engineMode": "LLM",
   "fallbackReason": null,
+  "displayText": "为你找到与晚霞相关的动态。",
   "parsedIntent": {
     "keyword": "晚霞",
     "tag": null,
@@ -83,7 +84,7 @@
     "contentType": "VIDEO",
     "targetTypes": ["POST"],
     "hotTerm": "晚霞",
-    "intentSummary": "按视频类型检索最近7天关键词“晚霞”的公开动态"
+    "intentSummary": "为你找到与晚霞相关的动态。"
   },
   "items": [
     {
@@ -107,6 +108,7 @@
   "emptyMessage": null
 }
 ```
+- **用户介绍 `displayText`（第5周）**：面向用户的介绍统一为 `displayText`，最多 **40 字符**，三类固定文案——有结果“为你找到与X相关的动态。”、无结果“暂时没找到相关内容，换个关键词试试。”、介绍生成失败仍按有结果短句展示且真实结果照常返回。前端**只展示 `displayText` 与真实结果卡片**，不展示 `engineMode`/`fallbackReason`/提示词/分析过程/内部相关度/接口参数；`engineMode`/`fallbackReason`/`status`/`parsedIntent` 为内部或兼容字段（`intentSummary` 同步为同一条 40 字短句）。介绍格式、长度与字段由服务端校验，不依赖提示词约束。
 - **模型失败/超时/额度耗尽回退与排序**：默认按**相关度降序 → 发布时间倒序 → 稳定 ID 倒序**返回结果。`status` 明确区分 `OK` / `EMPTY` / `TIMEOUT_FALLBACK` / `DEGRADED_FALLBACK`；绝不向客户端返回内部提示词、原始模型响应或异常堆栈。若无匹配结果，`items` 为空、`empty: true`、`emptyMessage` 给出明确引导提示。
 
 ### 3.2 十大热搜榜单

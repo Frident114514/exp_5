@@ -33,6 +33,12 @@ public class SiteSearchService {
     private static final String MODE_FALLBACK = "FALLBACK_KEYWORD";
     private static final String MODE_KEYWORD = "KEYWORD";
 
+    /** 面向用户的固定文案（第5周契约）：有结果 / 无结果 / 失败，均由服务端校验，不依赖模型。 */
+    static final String DISPLAY_RESULT = "为你找到相关的校园动态。";
+    static final String DISPLAY_EMPTY = "暂时没找到相关内容，换个关键词试试。";
+    static final String DISPLAY_FAILURE = "暂时无法搜索，请稍后再试。";
+    private static final int DISPLAY_MAX_CHARS = 40;
+
     private final PostService postService;
     private final MediaService mediaService;
     private final IdentityPort identity;
@@ -41,6 +47,7 @@ public class SiteSearchService {
     private final RuleBasedQueryParser ruleParser;
     private final HotSearchStore hotSearchStore;
     private final SearchProperties properties;
+    private final SuggestionMediaResolver suggestionMediaResolver;
 
     public SiteSearchService(PostService postService,
                              MediaService mediaService,
@@ -49,7 +56,8 @@ public class SiteSearchService {
                              LlmGatewayClient llmClient,
                              RuleBasedQueryParser ruleParser,
                              HotSearchStore hotSearchStore,
-                             SearchProperties properties) {
+                             SearchProperties properties,
+                             SuggestionMediaResolver suggestionMediaResolver) {
         this.postService = postService;
         this.mediaService = mediaService;
         this.identity = identity;
@@ -58,6 +66,7 @@ public class SiteSearchService {
         this.ruleParser = ruleParser;
         this.hotSearchStore = hotSearchStore;
         this.properties = properties;
+        this.suggestionMediaResolver = suggestionMediaResolver;
     }
 
     public NaturalSearchResponse naturalSearch(NaturalSearchRequest request) {
@@ -138,9 +147,6 @@ public class SiteSearchService {
         long total = Math.max(sorted.size(), postTotal + entityResults.size());
 
         boolean empty = paged.isEmpty();
-        String emptyMessage = empty
-            ? "未找到符合条件的公开动态或校园内容，建议更换关键词或放宽日期/类型筛选"
-            : null;
         String status;
         if (empty) {
             status = "EMPTY";
@@ -151,6 +157,15 @@ public class SiteSearchService {
         } else {
             status = "DEGRADED_FALLBACK";
         }
+        // 面向用户的介绍统一为 displayText（三类固定文案，服务端校验 ≤40 字符）。
+        // 介绍生成失败（含模型超时/输出不合格）只影响展示文案，真实检索结果照常返回。
+        String displayText = buildDisplayText(empty, intent, engineMode);
+        String emptyMessage = empty ? DISPLAY_EMPTY : null;
+        // 兼容旧前端：intentSummary 同步为同一条 40 字短句，避免展示 80 字旧介绍或过程信息。
+        intent = new ParsedSearchIntent(
+            intent.keyword(), intent.tag(), intent.dateFrom(), intent.dateTo(),
+            intent.contentType(), intent.targetTypes(), intent.hotTerm(), displayText
+        );
 
         // 只有真实命中公开结果、原始查询不含隐私信息且为已登录普通用户时才记录核心短关键词至热搜，防止零命中刷词、隐私上榜或泄露长句
         if (!empty && activeUserId != null && intent.hotTerm() != null && !hotSearchStore.containsPrivacyInfo(rawQuery)) {
@@ -166,6 +181,7 @@ public class SiteSearchService {
             status,
             engineMode,
             fallbackReason,
+            displayText,
             intent,
             paged,
             page,
@@ -174,6 +190,28 @@ public class SiteSearchService {
             empty,
             emptyMessage
         );
+    }
+
+    /**
+     * 生成面向用户的固定介绍文案：有结果 / 无结果 / 介绍生成失败三类。
+     * 仅用经过清洗的关键词拼接，绝不输出模型原文、引擎模式、降级原因或内部相关度。
+     * 结果性文案最多 DISPLAY_MAX_CHARS 个字符，超长则退回无关键词的固定短句。
+     */
+    private static String buildDisplayText(boolean empty, ParsedSearchIntent intent, String engineMode) {
+        if (empty) {
+            return DISPLAY_EMPTY;
+        }
+        // 模型超时/降级不影响真实结果：介绍按“有结果”固定文案给出，不暴露失败细节。
+        if (intent == null || intent.keyword() == null || intent.keyword().isBlank()) {
+            return DISPLAY_RESULT;
+        }
+        String kw = intent.keyword().replaceAll("\\s+", " ").trim();
+        String candidate = "为你找到与" + kw + "相关的动态。";
+        if (candidate.codePointCount(0, candidate.length()) > DISPLAY_MAX_CHARS) {
+            // 关键词过长时去掉关键词，保证服务端长度校验通过。
+            return DISPLAY_RESULT;
+        }
+        return candidate;
     }
 
     public HotSearchResponse hotSearches() {
@@ -236,15 +274,16 @@ public class SiteSearchService {
 
     /**
      * 动态文案润色与标签建议（只读不自动写库，由前端用户确认后主动采用）。
+     * text 与 mediaIds 可同时存在、也可只有其一；二者都空才拒绝。
+     * 只在开头做短身份校验，不在等待模型期间持有用户行锁或数据库连接。
      */
-    @Transactional
     public PostSuggestionResponse suggestPostDraft(PostSuggestionRequest request) {
         Actor actor = requireRole(Role.USER);
-        identity.lockActiveActor(actor);
-        if (request == null || request.text() == null || request.text().isBlank()) {
-            throw MediaFailure.invalidFile("请先输入动态草稿内容");
+        String rawText = request == null || request.text() == null ? "" : request.text().trim();
+        List<Long> mediaIds = request == null || request.mediaIds() == null ? List.of() : request.mediaIds();
+        if (rawText.isEmpty() && mediaIds.isEmpty()) {
+            throw MediaFailure.invalidFile("请先填写想法或选择素材");
         }
-        String text = request.text().trim();
         int maxTags = request.maxTags() == null ? 5 : Math.max(1, Math.min(8, request.maxTags()));
         List<String> existing = request.existingTags() == null ? List.of() : request.existingTags();
         PostWritingStyle style;
@@ -255,30 +294,51 @@ public class SiteSearchService {
             throw MediaFailure.invalidFile("请选择支持的文案风格");
         }
 
-        LlmOutcome<PostSuggestionPayload> llmOutcome = llmClient.suggestPostDraftAndTags(
-            text, existing, maxTags, actor.id(), style
-        );
+        // 读取并校验本人素材（归属/状态/过期/数量），图片缩放、视频抽帧，全部为只读外部调用。
+        SuggestionMediaResolver.ResolvedMedia resolved;
+        try {
+            resolved = suggestionMediaResolver.resolve(actor.id(), mediaIds, Instant.now());
+        } catch (IllegalArgumentException ex) {
+            throw MediaFailure.invalidFile(ex.getMessage());
+        }
+        String textForRule = rawText;
+
+        LlmOutcome<PostSuggestionPayload> llmOutcome = resolved.dataUrls().isEmpty()
+            ? llmClient.suggestPostDraftAndTags(rawText.isEmpty() ? "为我推荐一些校园标签" : rawText,
+                existing, maxTags, actor.id(), style)
+            : llmClient.suggestPostDraftWithMedia(rawText, existing, maxTags, actor.id(), style, resolved.dataUrls());
+        // 网关不支持图像消息：用同一模型按纯文字再请求一次（不换模型、不假装看图），记录真实限制。
+        boolean imageUnsupported = !llmOutcome.succeeded()
+            && llmOutcome.fallbackReason() != null
+            && llmOutcome.fallbackReason().contains("不支持图像");
+        if (imageUnsupported && !rawText.isEmpty()) {
+            llmOutcome = llmClient.suggestPostDraftAndTags(rawText, existing, maxTags, actor.id(), style);
+        }
+
         if (llmOutcome.succeeded() && llmOutcome.value() != null) {
             PostSuggestionPayload payload = llmOutcome.value();
+            String suggested = payload.suggestedText() != null ? payload.suggestedText() : rawText;
             return new PostSuggestionResponse(
-                MODE_LLM,
-                null,
-                false,
-                payload.suggestedText() != null ? payload.suggestedText() : text,
-                payload.suggestedTags(),
-                payload.reason()
+                MODE_LLM, null, false, suggested, payload.suggestedTags(),
+                buildSuggestionReason(payload.reason(), resolved.skipped())
             );
         }
 
-        List<String> fallbackTags = suggestTagsByRule(text, existing, maxTags);
+        List<String> fallbackTags = suggestTagsByRule(textForRule, existing, maxTags);
         return new PostSuggestionResponse(
             MODE_FALLBACK,
             llmOutcome.fallbackReason(),
             false,
-            text,
+            rawText,
             fallbackTags,
-            "基于正文关键词匹配推荐的校园标签，可自行决定是否采用"
+            buildSuggestionReason("基于真实内容匹配推荐的校园标签，可自行决定是否采用", resolved.skipped())
         );
+    }
+
+    private static String buildSuggestionReason(String base, int skipped) {
+        return skipped > 0
+            ? base + "（有 " + skipped + " 个素材超出分析预算被跳过，可分批选择）"
+            : base;
     }
 
     private List<String> suggestTagsByRule(String text, List<String> existing, int maxTags) {
@@ -564,7 +624,11 @@ public class SiteSearchService {
         return reasons.isEmpty() ? "符合公开动态检索条件" : String.join("；", reasons);
     }
 
-    /** 页面介绍只保留结果性短句，绝不透出模型理解、检索步骤或降级原因。 */
+    /**
+     * 清洗模型返回的意图介绍，剔除过程性/技术性表述。
+     * 该值随后会被 buildDisplayText 生成的固定短句覆盖，仅作为中间防御层保留，
+     * 保证即使后续流程变动也不会把模型原文透出到前端。
+     */
     private static ParsedSearchIntent userFacingIntent(ParsedSearchIntent intent) {
         String summary = intent.intentSummary();
         boolean technical = summary == null || summary.isBlank()
@@ -579,8 +643,8 @@ public class SiteSearchService {
                 : "与“" + intent.keyword() + "”相关的公开内容";
         }
         summary = summary.replaceAll("\\s+", " ").trim();
-        if (summary.codePointCount(0, summary.length()) > 80) {
-            summary = summary.substring(0, summary.offsetByCodePoints(0, 80)).trim() + "…";
+        if (summary.codePointCount(0, summary.length()) > 40) {
+            summary = summary.substring(0, summary.offsetByCodePoints(0, 40)).trim();
         }
         return new ParsedSearchIntent(
             intent.keyword(), intent.tag(), intent.dateFrom(), intent.dateTo(),

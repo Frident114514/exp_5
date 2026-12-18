@@ -1,0 +1,41 @@
+package edu.szu.moments.media.search;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/** 发布联合建议的多模态预算与超时配置（M03，第5周）。 */
+@ConfigurationProperties(prefix = "moments.search.suggestion-media")
+public class SuggestionMediaProperties {
+    /** 单次最多提交的素材个数。 */
+    private int maxMediaCount = 9;
+    /** 最多送入模型的图片/关键帧张数。 */
+    private int maxImageCount = 4;
+    /** 图片最长边缩放上限（像素）。 */
+    private int maxImageEdge = 512;
+    /** 送入模型的所有图片 base64 解码后总字节预算。 */
+    private long maxTotalImageBytes = 3L * 1024 * 1024;
+    /** 是否启用视频关键帧抽取。 */
+    private boolean videoFramesEnabled = true;
+    /** 每个视频最多抽取的关键帧数。 */
+    private int videoFrameCount = 2;
+    /** 关键帧取样间隔（秒）。 */
+    private int videoFrameIntervalSeconds = 2;
+    /** 单个关键帧 FFmpeg 超时（毫秒）。 */
+    private long videoFrameTimeoutMs = 3000L;
+
+    public int getMaxMediaCount() { return maxMediaCount; }
+    public void setMaxMediaCount(int maxMediaCount) { this.maxMediaCount = maxMediaCount; }
+    public int getMaxImageCount() { return maxImageCount; }
+    public void setMaxImageCount(int maxImageCount) { this.maxImageCount = maxImageCount; }
+    public int getMaxImageEdge() { return maxImageEdge; }
+    public void setMaxImageEdge(int maxImageEdge) { this.maxImageEdge = maxImageEdge; }
+    public long getMaxTotalImageBytes() { return maxTotalImageBytes; }
+    public void setMaxTotalImageBytes(long maxTotalImageBytes) { this.maxTotalImageBytes = maxTotalImageBytes; }
+    public boolean isVideoFramesEnabled() { return videoFramesEnabled; }
+    public void setVideoFramesEnabled(boolean videoFramesEnabled) { this.videoFramesEnabled = videoFramesEnabled; }
+    public int getVideoFrameCount() { return videoFrameCount; }
+    public void setVideoFrameCount(int videoFrameCount) { this.videoFrameCount = videoFrameCount; }
+    public int getVideoFrameIntervalSeconds() { return videoFrameIntervalSeconds; }
+    public void setVideoFrameIntervalSeconds(int videoFrameIntervalSeconds) { this.videoFrameIntervalSeconds = videoFrameIntervalSeconds; }
+    public long getVideoFrameTimeoutMs() { return videoFrameTimeoutMs; }
+    public void setVideoFrameTimeoutMs(long videoFrameTimeoutMs) { this.videoFrameTimeoutMs = videoFrameTimeoutMs; }
+}

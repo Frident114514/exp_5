@@ -113,6 +113,7 @@ class SearchAndHotIntegrationTest {
         copyMigration("/db/migration-candidates/m02/posts.sql", migrationDir.resolve("V2__posts.sql"), isH2);
         copyMigration("/db/migration-candidates/m03/media.sql", migrationDir.resolve("V3__media_under_test.sql"), isH2);
         copyMigration("/db/migration-candidates/m03/search_hot.sql", migrationDir.resolve("V4__search_hot.sql"), isH2);
+        copyMigration("/db/migration-candidates/m03/postcard.sql", migrationDir.resolve("V5__postcard.sql"), isH2);
 
         registry.add("spring.datasource.url", () -> url);
         registry.add("spring.datasource.username", () -> Objects.requireNonNullElse(System.getenv("M03_TEST_DB_USER"), "sa"));
@@ -161,6 +162,7 @@ class SearchAndHotIntegrationTest {
                 "post_tags",
                 "posts",
                 "tags",
+                "memory_postcards",
                 "users")) {
             jdbc.update("DELETE FROM " + table);
         }
@@ -416,6 +418,54 @@ class SearchAndHotIntegrationTest {
     }
 
     @Test
+    void displayTextUsesFixedUserFacingCopyWithoutInternalDetails() throws Exception {
+        // 有结果：固定“为你找到与X相关的动态。”，≤40字符，不含引擎/降级/提示词等内部信息
+        createPost("{\"text\":\"南区操场晚霞实拍\"}");
+        llmGatewayClient.setTransportForTest((sys, user, timeout) ->
+            "{\"keyword\":\"晚霞\",\"contentType\":\"ALL\",\"targetTypes\":[\"POST\"],"
+                + "\"hotTerm\":\"晚霞\",\"intentSummary\":\"调用模型检索后发现回退原因：fallback\"}");
+        String hit = mvc.perform(post("/api/v1/search/natural")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"query\":\"晚霞\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("OK"))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        JsonNode data = json.readTree(hit).path("data");
+        String display = data.path("displayText").asText();
+        assertThat(display).startsWith("为你找到与").endsWith("相关的动态。");
+        assertThat(display.codePointCount(0, display.length())).isLessThanOrEqualTo(40);
+        assertThat(display).doesNotContain("检索", "模型", "回退", "fallback", "引擎", "提示词");
+        // 兼容字段 intentSummary 与 displayText 同步，不暴露旧 80 字过程文案
+        assertThat(data.path("parsedIntent").path("intentSummary").asText()).isEqualTo(display);
+
+        // 无结果：统一固定文案
+        llmGatewayClient.setTransportForTest((sys, user, timeout) ->
+            "{\"keyword\":\"不存在的宇宙飞船XYZ\",\"contentType\":\"ALL\",\"targetTypes\":[\"POST\"],\"hotTerm\":\"飞船\"}");
+        mvc.perform(post("/api/v1/search/natural")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"query\":\"不存在的宇宙飞船XYZ\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.empty").value(true))
+            .andExpect(jsonPath("$.data.displayText").value("暂时没找到相关内容，换个关键词试试。"))
+            .andExpect(jsonPath("$.data.emptyMessage").value("暂时没找到相关内容，换个关键词试试。"));
+
+        // 模型超时：介绍生成失败仍返回真实结果，展示文案不暴露超时细节
+        createPost("{\"text\":\"图书馆座位很难找\"}");
+        llmGatewayClient.setTransportForTest((sys, user, timeout) -> {
+            throw new TimeoutException("simulated timeout");
+        });
+        String degraded = mvc.perform(post("/api/v1/search/natural")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"query\":\"图书馆\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(1))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String timeoutDisplay = json.readTree(degraded).path("data").path("displayText").asText();
+        assertThat(timeoutDisplay.codePointCount(0, timeoutDisplay.length())).isLessThanOrEqualTo(40);
+        assertThat(timeoutDisplay).doesNotContain("超时", "回退", "模型", "失败");
+    }
+
+    @Test
     void enforcesHotSearchNaturalWeekDedupPrivacySensitiveMeaninglessFilterAndBlock() throws Exception {
         createPost("{\"text\":\"图书馆今天晚霞好美\"}");
         createPost("{\"text\":\"有人需要违禁词吗\"}");
@@ -590,5 +640,109 @@ class SearchAndHotIntegrationTest {
             .andExpect(jsonPath("$.data.suggestedTags").isArray())
             .andExpect(jsonPath("$.data.suggestedTags[0]").value("校园晚霞"));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM posts", Long.class)).isEqualTo(postsBefore);
+    }
+
+    // ===== 第5周：发布建议 mediaIds 图片/视频联合建议 =====
+
+    private long uploadImageForSuggestion(String name) throws Exception {
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = img.createGraphics();
+        g.setColor(java.awt.Color.ORANGE);
+        g.fillRect(0, 0, 64, 64);
+        g.dispose();
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", out);
+        String body = mvc.perform(multipart("/api/v1/media")
+                .file(new MockMultipartFile("file", name, "image/png", out.toByteArray())))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return json.readTree(body).path("data").path("mediaId").asLong();
+    }
+
+    @Test
+    void postSuggestionsAcceptMediaOnlyWithoutText() throws Exception {
+        long mediaId = uploadImageForSuggestion("only-media.png");
+        // 用显式匿名类实现多模态 transport：捕获图片 data URL，确认是实际图像内容而非文件名/ID/URL
+        AtomicInteger multimodalCalls = new AtomicInteger();
+        llmGatewayClient.setTransportForTest(new LlmGatewayClient.LlmTransport() {
+            @Override
+            public String chatCompletion(String sys, String user, java.time.Duration timeout) {
+                throw new AssertionError("有素材时应走多模态调用");
+            }
+            @Override
+            public String chatCompletionWithImages(String sys, String user, List<String> images, java.time.Duration timeout) {
+                multimodalCalls.incrementAndGet();
+                assertThat(images).hasSize(1);
+                assertThat(images.getFirst()).startsWith("data:image/jpeg;base64,");
+                assertThat(user).doesNotContain("only-media.png", String.valueOf(mediaId), "http://");
+                return "{\"suggestedText\":\"分享一张校园照片\",\"suggestedTags\":[\"校园摄影\"],\"reason\":\"依据画面\"}";
+            }
+        });
+
+        // text 为空、只有 mediaIds：应成功，不报“请先填写想法”
+        mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"\",\"existingTags\":[],\"maxTags\":3,\"mediaIds\":[" + mediaId + "]}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.suggestedText").value("分享一张校园照片"))
+            .andExpect(jsonPath("$.data.suggestedTags[0]").value("校园摄影"));
+        assertThat(multimodalCalls).hasValue(1);
+    }
+
+    @Test
+    void postSuggestionsRejectOthersUnpublishedMediaAndBothEmpty() throws Exception {
+        // text 与 mediaIds 都空 -> 400
+        mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"\",\"mediaIds\":[]}"))
+            .andExpect(status().isBadRequest());
+
+        // 用户1上传素材，用户2（他人）尝试用于自己的建议 -> 400，且不调用模型
+        collaborators.as(1, Role.USER);
+        long mediaId = uploadImageForSuggestion("mine.png");
+        AtomicInteger calls = new AtomicInteger();
+        llmGatewayClient.setTransportForTest(new LlmGatewayClient.LlmTransport() {
+            @Override
+            public String chatCompletion(String s, String u, java.time.Duration t) { calls.incrementAndGet(); return "{}"; }
+            @Override
+            public String chatCompletionWithImages(String s, String u, List<String> i, java.time.Duration t) {
+                calls.incrementAndGet(); return "{}";
+            }
+        });
+        collaborators.as(2, Role.USER);
+        mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"借用素材\",\"mediaIds\":[" + mediaId + "]}"))
+            .andExpect(status().isBadRequest());
+        assertThat(calls).hasValue(0);
+        collaborators.as(1, Role.USER);
+    }
+
+    @Test
+    void postSuggestionsHandleUnsupportedImageGatewayAndOverBudget() throws Exception {
+        long mediaId = uploadImageForSuggestion("gate.png");
+        // 网关明确不支持图像消息：记录真实返回并回退纯文字，不假装看图
+        llmGatewayClient.setTransportForTest(new LlmGatewayClient.LlmTransport() {
+            @Override
+            public String chatCompletion(String sys, String user, java.time.Duration timeout) {
+                assertThat(sys).contains("校园动态发布辅助助手");
+                return "{\"suggestedText\":\"仅依据文字的建议\",\"suggestedTags\":[\"校园日常\"],\"reason\":\"文字建议\"}";
+            }
+            @Override
+            public String chatCompletionWithImages(String sys, String user, List<String> images, java.time.Duration timeout) {
+                throw new UnsupportedOperationException("网关不支持图像消息");
+            }
+        });
+        mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"今天天气不错\",\"mediaIds\":[" + mediaId + "]}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.suggestedText").value("仅依据文字的建议"));
+
+        // 重复素材 ID 触发“ID 无效”，验证边界在调用模型前拦截
+        mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"测试\",\"mediaIds\":[" + mediaId + "," + mediaId + "]}"))
+            .andExpect(status().isBadRequest());
     }
 }

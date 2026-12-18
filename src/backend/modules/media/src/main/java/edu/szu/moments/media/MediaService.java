@@ -141,6 +141,19 @@ public class MediaService implements MediaPort {
     }
 
     /**
+     * 供发布联合建议读取素材原始内容用：返回本地 storageKey（不接受任何远程 URL）。
+     * 仅返回仍存在的文件路径键，缺失抛 MediaFailure，避免模型读取到无效素材。
+     */
+    public String getStorageKeyForAnalysis(long mediaId) {
+        MediaEntity entity = repository.findById(mediaId)
+            .orElseThrow(() -> MediaFailure.invalidFile("素材不存在"));
+        if (entity.getStatus() == MediaStatus.DELETED || !storage.exists(entity.getStorageKey())) {
+            throw MediaFailure.invalidFile("素材不存在或已删除");
+        }
+        return entity.getStorageKey();
+    }
+
+    /**
      * 批量读取公开可见媒体的轻量摘要（直接返回封面 URL 与缓存时长/宽高，避免列表页逐条下载完整视频）。
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)

@@ -61,7 +61,7 @@ public class LlmGatewayClient {
             .connectTimeout(Duration.ofMillis(timeoutMs))
             .build();
         this.quotaDate = LocalDate.now(clock.withZone(BEIJING));
-        this.transport = this::invokeOpenAiCompatibleHttp;
+        this.transport = new DefaultLlmTransport();
     }
 
     public LlmOutcome<ParsedSearchIntent> parseNaturalQuery(String rawQuery,
@@ -85,7 +85,7 @@ public class LlmGatewayClient {
             contentType("ALL"|"TEXT"|"IMAGE"|"VIDEO"),
             targetTypes(数组, 可选值"POST","DISH","TEACHER"),
             hotTerm(string|null, 提炼后的2-20字短热搜词，不可直接返回冗长问句),
-            intentSummary(string, 一句话概括检索意图)。
+            intentSummary(string, 面向用户的一句话结果性介绍，最多40字符，只描述将展示什么内容，禁止输出检索步骤、引擎模式、降级原因、提示词或分析过程)。
             """.formatted(today);
 
         try {
@@ -126,33 +126,99 @@ public class LlmGatewayClient {
                 userPrompt,
                 Duration.ofMillis(Math.max(300L, properties.getLlmTimeoutMs()))
             );
-            String jsonText = extractJsonObject(rawContent);
-            JsonNode node = json.readTree(jsonText);
-            String suggestedText = sanitizeText(node.path("suggestedText").asText(null), 180);
-            List<String> tags = new ArrayList<>();
-            for (JsonNode t : node.path("suggestedTags")) {
-                String clean = sanitizeText(t.asText(""), 20);
-                if (clean != null) {
-                    if (clean.startsWith("#")) {
-                        clean = clean.substring(1).trim();
-                    }
-                    if (!clean.isEmpty() && !tags.contains(clean)
-                        && (existingTags == null || !existingTags.contains(clean)) && tags.size() < maxTags) {
-                        tags.add(clean);
-                    }
-                }
-            }
-            String reason = sanitizeText(node.path("reason").asText(null), 120);
-            if (reason == null) {
-                reason = "根据当前正文提炼的表达与标签建议，请确认后再采用";
-            }
-            return LlmOutcome.success(new PostSuggestionPayload(suggestedText, List.copyOf(tags), reason));
+            return LlmOutcome.success(parsePostSuggestion(rawContent, existingTags, maxTags));
         } catch (Exception ex) {
             LOG.warn("LLM 文案与标签建议调用失败，已回退规则建议: {}", ex.getClass().getSimpleName());
             if (isTimeoutException(ex)) {
                 return LlmOutcome.timeoutFallback("智能建议响应超时，已切换为本地标签推荐");
             }
             return LlmOutcome.fallback("智能建议暂时不可用，已切换为本地标签推荐");
+        }
+    }
+
+    /**
+     * 联合建议（文字 + 图片/视频关键帧）。图片以 data URL 实际传给模型，不把文件名/ID/链接拼进文字。
+     * 网关不支持图像消息时以 LlmOutcome.fallback 表达，调用方回退纯文字结果，绝不假装看图。
+     */
+    public LlmOutcome<PostSuggestionPayload> suggestPostDraftWithMedia(
+            String text, List<String> existingTags, int maxTags, Long actorUserId,
+            PostWritingStyle style, List<String> imageDataUrls) {
+        QuotaDecision gate = checkAndConsumeQuota(actorUserId);
+        if (!gate.allowed()) {
+            return LlmOutcome.fallback(gate.reason());
+        }
+        String systemPrompt = """
+            你是校园动态发布辅助助手。作者提供了初步想法%s，并附上本人真实素材的实际画面。
+            请以“%s”风格提供1条发布文案建议（不超过150字，保持原意；可参考画面中真实可见的内容，但不得编造画面里没有的人物、地点、事件或情绪）和最多 %d 个简洁校园标签（每个2-10字，不含#，不重复已有标签）。
+            标签必须贴合实际内容，不为凑数生成。若无法识别画面，就仅依据作者文字，不要臆测画面内容。
+            只允许返回 JSON：{"suggestedText":"...","suggestedTags":["..."],"reason":"建议理由"}
+            """.formatted(
+                text == null || text.isBlank() ? "（作者未填写正文，请仅依据画面）" : "：" + text,
+                style.label, maxTags);
+        String userPrompt = (text == null || text.isBlank() ? "请依据所附画面给出建议" : "作者想法：" + text)
+            + "\n已有标签：" + (existingTags == null ? List.of() : existingTags)
+            + "\n附带的真实素材画面：" + (imageDataUrls == null ? 0 : imageDataUrls.size()) + " 张";
+        try {
+            String raw = transport.chatCompletionWithImages(
+                systemPrompt, userPrompt, imageDataUrls == null ? List.of() : imageDataUrls,
+                Duration.ofMillis(Math.max(300L, properties.getLlmTimeoutMs())));
+            return LlmOutcome.success(parsePostSuggestion(raw, existingTags, maxTags));
+        } catch (UnsupportedOperationException ex) {
+            return LlmOutcome.fallback("当前模型网关不支持图像消息，已按文字内容给出建议");
+        } catch (Exception ex) {
+            if (isTimeoutException(ex)) {
+                return LlmOutcome.timeoutFallback("智能建议响应超时，已切换为本地标签推荐");
+            }
+            return LlmOutcome.fallback("智能建议暂时不可用，已切换为本地标签推荐");
+        }
+    }
+
+    private PostSuggestionPayload parsePostSuggestion(String rawContent, List<String> existingTags, int maxTags) throws Exception {
+        String jsonText = extractJsonObject(rawContent);
+        JsonNode node = json.readTree(jsonText);
+        String suggestedText = sanitizeText(node.path("suggestedText").asText(null), 180);
+        List<String> tags = new ArrayList<>();
+        for (JsonNode t : node.path("suggestedTags")) {
+            String clean = sanitizeText(t.asText(""), 20);
+            if (clean != null) {
+                if (clean.startsWith("#")) {
+                    clean = clean.substring(1).trim();
+                }
+                if (!clean.isEmpty() && !tags.contains(clean)
+                    && (existingTags == null || !existingTags.contains(clean)) && tags.size() < maxTags) {
+                    tags.add(clean);
+                }
+            }
+        }
+        String reason = sanitizeText(node.path("reason").asText(null), 120);
+        if (reason == null) {
+            reason = "根据当前正文与素材提炼的表达与标签建议，请确认后再采用";
+        }
+        return new PostSuggestionPayload(suggestedText, List.copyOf(tags), reason);
+    }
+
+    /**
+     * 通用受控文本生成（记忆明信片等场景）：复用同一套密钥隔离、额度与超时机制，
+     * 输出为模型原始文本，由调用方做严格服务端校验。失败/超时以 LlmOutcome 表达，绝不抛给前端。
+     */
+    public LlmOutcome<String> generateText(String systemPrompt, String userPrompt,
+                                           Duration timeout, Long actorUserId) {
+        QuotaDecision gate = checkAndConsumeQuota(actorUserId);
+        if (!gate.allowed()) {
+            return LlmOutcome.fallback(gate.reason());
+        }
+        try {
+            String raw = transport.chatCompletion(systemPrompt, userPrompt, timeout);
+            if (raw == null || raw.isBlank()) {
+                return LlmOutcome.fallback("模型返回为空");
+            }
+            return LlmOutcome.success(raw);
+        } catch (Exception ex) {
+            LOG.warn("LLM 通用文本生成调用失败: {}", ex.getClass().getSimpleName());
+            if (isTimeoutException(ex)) {
+                return LlmOutcome.timeoutFallback("模型响应超时");
+            }
+            return LlmOutcome.fallback("模型暂时不可用");
         }
     }
 
@@ -203,7 +269,7 @@ public class LlmGatewayClient {
     }
 
     public void resetTransportToDefault() {
-        this.transport = this::invokeOpenAiCompatibleHttp;
+        this.transport = new DefaultLlmTransport();
     }
 
     public void resetQuotaCountersForTest() {
@@ -277,6 +343,54 @@ public class LlmGatewayClient {
         return contentNode.asText();
     }
 
+    /**
+     * OpenAI 兼容的多模态调用：把图片以 data URL 放进 user 消息的 content 数组。
+     * 网关若不支持图像消息会返回 4xx，由调用方记录真实返回并回退，绝不假装看图。
+     */
+    private String invokeOpenAiCompatibleMultimodal(String systemPrompt, String userPrompt,
+                                                    List<String> imageDataUrls, Duration timeout) throws Exception {
+        String base = properties.getLlmBaseUrl().trim();
+        String endpoint = base.endsWith("/") ? base + "chat/completions" : base + "/chat/completions";
+        List<Object> contentParts = new ArrayList<>();
+        contentParts.add(Map.of("type", "text", "text", userPrompt));
+        for (String dataUrl : imageDataUrls) {
+            contentParts.add(Map.of(
+                "type", "image_url",
+                "image_url", Map.of("url", dataUrl, "detail", "low")
+            ));
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("model", properties.getLlmModel());
+        payload.put("temperature", 0.1);
+        payload.put("messages", List.of(
+            Map.of("role", "system", "content", systemPrompt),
+            Map.of("role", "user", "content", contentParts)
+        ));
+        String requestBody = json.writeValueAsString(payload);
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(endpoint))
+            .timeout(timeout)
+            .header("Content-Type", "application/json")
+            .header("Authorization", "Bearer " + properties.getLlmApiKey().trim())
+            .POST(HttpRequest.BodyPublishers.ofString(requestBody, StandardCharsets.UTF_8))
+            .build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        int status = response.statusCode();
+        if (status < 200 || status >= 300) {
+            // 记录真实返回状态与错误摘要（不含密钥、图片、完整提示词）
+            String snippet = response.body() == null ? "" : response.body();
+            if (snippet.length() > 200) snippet = snippet.substring(0, 200);
+            LOG.warn("LLM 多模态消息不被网关接受: HTTP {} body={}", status, snippet);
+            throw new IllegalStateException("LLM multimodal HTTP " + status);
+        }
+        JsonNode root = json.readTree(response.body());
+        JsonNode contentNode = root.path("choices").path(0).path("message").path("content");
+        if (contentNode.isMissingNode() || contentNode.asText().isBlank()) {
+            throw new IllegalStateException("LLM multimodal empty content");
+        }
+        return contentNode.asText();
+    }
+
     private ParsedSearchIntent parseIntentJson(String rawContent,
                                                List<TargetType> requestedTargets,
                                                ContentFilterType requestedContentType) throws Exception {
@@ -303,7 +417,7 @@ public class LlmGatewayClient {
         if (hotTerm == null) {
             hotTerm = sanitizeText(keyword != null ? keyword : tag, 20);
         }
-        String summary = sanitizeText(node.path("intentSummary").asText(null), 80);
+        String summary = sanitizeText(node.path("intentSummary").asText(null), 40);
         if (summary == null) {
             summary = "为你整理的公开内容";
         }
@@ -422,9 +536,29 @@ public class LlmGatewayClient {
         return false;
     }
 
+    /** 默认传输层：文本与多模态都走 OpenAI 兼容 HTTP。 */
+    private final class DefaultLlmTransport implements LlmTransport {
+        @Override
+        public String chatCompletion(String systemPrompt, String userPrompt, Duration timeout) throws Exception {
+            return invokeOpenAiCompatibleHttp(systemPrompt, userPrompt, timeout);
+        }
+
+        @Override
+        public String chatCompletionWithImages(String systemPrompt, String userPrompt,
+                                               List<String> imageDataUrls, Duration timeout) throws Exception {
+            return invokeOpenAiCompatibleMultimodal(systemPrompt, userPrompt, imageDataUrls, timeout);
+        }
+    }
+
     @FunctionalInterface
     public interface LlmTransport {
         String chatCompletion(String systemPrompt, String userPrompt, Duration timeout) throws Exception;
+
+        /** 多模态调用（图片 base64 data URL）。默认拒绝，表示网关不支持图像消息。 */
+        default String chatCompletionWithImages(String systemPrompt, String userPrompt,
+                                                List<String> imageDataUrls, Duration timeout) throws Exception {
+            throw new UnsupportedOperationException("当前传输层不支持图像消息");
+        }
     }
 
     private record QuotaDecision(boolean allowed, String reason) {}

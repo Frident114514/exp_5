@@ -70,6 +70,24 @@ moments:
     hot-window-days: ${MOMENTS_SEARCH_HOT_WINDOW_DAYS:7}
     hot-top-limit: ${MOMENTS_SEARCH_HOT_TOP_LIMIT:10}
     hot-max-terms-per-user-per-day: ${MOMENTS_SEARCH_HOT_USER_DAILY_CAP:30}
+    suggestion-media:
+      max-media-count: ${MOMENTS_SUGGESTION_MAX_MEDIA:9}
+      max-image-count: ${MOMENTS_SUGGESTION_MAX_IMAGES:4}
+      max-image-edge: ${MOMENTS_SUGGESTION_IMAGE_EDGE:512}
+      max-total-image-bytes: ${MOMENTS_SUGGESTION_MAX_IMAGE_BYTES:3145728}
+      video-frames-enabled: ${MOMENTS_SUGGESTION_VIDEO_FRAMES:true}
+      video-frame-count: ${MOMENTS_SUGGESTION_VIDEO_FRAME_COUNT:2}
+      video-frame-interval-seconds: ${MOMENTS_SUGGESTION_VIDEO_FRAME_INTERVAL:2}
+      video-frame-timeout-ms: ${MOMENTS_SUGGESTION_FRAME_TIMEOUT_MS:3000}
+  postcard:
+    # 审核后的深圳大学背景图库（同源相对路径），按周稳定挑选；来源与许可由 M08 审核登记。
+    background-images: ${MOMENTS_POSTCARD_BACKGROUNDS:/api/v1/media/postcard/backgrounds/szu-gate.jpg,/api/v1/media/postcard/backgrounds/szu-lake.jpg,/api/v1/media/postcard/backgrounds/szu-library.jpg}
+    max-concurrent-generations: ${MOMENTS_POSTCARD_MAX_CONCURRENT:2}
+    generation-timeout-ms: ${MOMENTS_POSTCARD_TIMEOUT_MS:12000}
+    title-max-chars: 12
+    body-min-chars: 60
+    body-max-chars: 100
+    max-tags: 3
   reservations:
     expiry-scan-ms: ${MOMENTS_RESERVATION_EXPIRY_SCAN_MS:60000}
     expiry-initial-delay-ms: ${MOMENTS_RESERVATION_EXPIRY_INITIAL_DELAY_MS:60000}

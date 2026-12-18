@@ -3,9 +3,11 @@ package edu.szu.moments.media;
 import java.time.Clock;
 import java.util.List;
 
+import edu.szu.moments.media.postcard.PostcardProperties;
 import edu.szu.moments.media.search.CampusEntityCatalogPort;
 import edu.szu.moments.media.search.SearchProperties;
 import edu.szu.moments.media.search.SearchSensitiveWordPort;
+import edu.szu.moments.media.search.SuggestionMediaProperties;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
@@ -20,7 +22,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @ComponentScan(basePackageClasses = MediaModuleConfiguration.class)
 @EntityScan(basePackageClasses = MediaEntity.class)
 @EnableJpaRepositories(basePackageClasses = MediaRepository.class)
-@EnableConfigurationProperties({MediaProperties.class, SearchProperties.class})
+@EnableConfigurationProperties({MediaProperties.class, SearchProperties.class, PostcardProperties.class, SuggestionMediaProperties.class})
 public class MediaModuleConfiguration {
     @Bean
     @ConditionalOnMissingBean(name = "mediaClock")

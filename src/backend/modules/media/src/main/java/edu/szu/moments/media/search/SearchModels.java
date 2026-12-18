@@ -68,6 +68,8 @@ public final class SearchModels {
         String status,
         String engineMode,
         String fallbackReason,
+        /** 面向用户的结果性短介绍，最多 40 字符；不含提示词/分析/引擎/降级等过程信息。 */
+        String displayText,
         ParsedSearchIntent parsedIntent,
         List<SearchResultItem> items,
         int page,
@@ -151,8 +153,15 @@ public final class SearchModels {
         String text,
         List<String> existingTags,
         Integer maxTags,
-        String style
-    ) {}
+        String style,
+        /** 已上传成功的素材 ID（本人所有）；可与 text 共同生成建议，二者皆空才拒绝。 */
+        List<Long> mediaIds
+    ) {
+        /** 兼容纯文字调用（旧前端只传 text/existingTags/maxTags/style）。 */
+        public PostSuggestionRequest(String text, List<String> existingTags, Integer maxTags, String style) {
+            this(text, existingTags, maxTags, style, List.of());
+        }
+    }
 
     public enum PostWritingStyle {
         NATURAL("自然日常"), LITERARY("清新文艺"), MELANCHOLY("含蓄伤感"),
