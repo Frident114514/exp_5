@@ -79,15 +79,17 @@ moments:
       video-frame-count: ${MOMENTS_SUGGESTION_VIDEO_FRAME_COUNT:2}
       video-frame-interval-seconds: ${MOMENTS_SUGGESTION_VIDEO_FRAME_INTERVAL:2}
       video-frame-timeout-ms: ${MOMENTS_SUGGESTION_FRAME_TIMEOUT_MS:3000}
+      max-concurrent-media-processing: ${MOMENTS_SUGGESTION_MAX_CONCURRENT:2}
   postcard:
-    # 审核后的深圳大学背景图库（同源相对路径），按周稳定挑选；来源与许可由 M08 审核登记。
-    background-images: ${MOMENTS_POSTCARD_BACKGROUNDS:/api/v1/media/postcard/backgrounds/szu-gate.jpg,/api/v1/media/postcard/backgrounds/szu-lake.jpg,/api/v1/media/postcard/backgrounds/szu-library.jpg}
+    # 审核后的深圳大学实景背景图库（服务端资源渲染，来源与许可见 specs/contracts/postcard-backgrounds.md）
+    background-images: ${MOMENTS_POSTCARD_BACKGROUNDS:/api/v1/media/postcard-background/cover?name=szu-library.jpg,/api/v1/media/postcard-background/cover?name=szu-wenshan-lake.jpg,/api/v1/media/postcard-background/cover?name=szu-humanities.jpg}
     max-concurrent-generations: ${MOMENTS_POSTCARD_MAX_CONCURRENT:2}
     generation-timeout-ms: ${MOMENTS_POSTCARD_TIMEOUT_MS:12000}
     title-max-chars: 12
     body-min-chars: 60
     body-max-chars: 100
     max-tags: 3
+    source-sample-limit: ${MOMENTS_POSTCARD_SOURCE_SAMPLE:50}
   reservations:
     expiry-scan-ms: ${MOMENTS_RESERVATION_EXPIRY_SCAN_MS:60000}
     expiry-initial-delay-ms: ${MOMENTS_RESERVATION_EXPIRY_INITIAL_DELAY_MS:60000}

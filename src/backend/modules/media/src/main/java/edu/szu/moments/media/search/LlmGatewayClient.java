@@ -176,18 +176,25 @@ public class LlmGatewayClient {
     private PostSuggestionPayload parsePostSuggestion(String rawContent, List<String> existingTags, int maxTags) throws Exception {
         String jsonText = extractJsonObject(rawContent);
         JsonNode node = json.readTree(jsonText);
-        String suggestedText = sanitizeText(node.path("suggestedText").asText(null), 180);
+        String suggestedText = sanitizeText(node.path("suggestedText").asText(null), 150);
         List<String> tags = new ArrayList<>();
         for (JsonNode t : node.path("suggestedTags")) {
-            String clean = sanitizeText(t.asText(""), 20);
-            if (clean != null) {
-                if (clean.startsWith("#")) {
-                    clean = clean.substring(1).trim();
-                }
-                if (!clean.isEmpty() && !tags.contains(clean)
-                    && (existingTags == null || !existingTags.contains(clean)) && tags.size() < maxTags) {
-                    tags.add(clean);
-                }
+            String raw = t.asText("");
+            String clean = raw == null ? null : raw.replaceAll("\\s+", " ").trim();
+            if (clean == null || clean.isEmpty()) {
+                continue;
+            }
+            if (clean.startsWith("#")) {
+                clean = clean.substring(1).trim();
+            }
+            int tagChars = clean == null ? 0 : clean.codePointCount(0, clean.length());
+            // 标签必须 2–10 字；不截断、不凑数，不合规标签直接跳过。
+            if (tagChars < 2 || tagChars > 10) {
+                continue;
+            }
+            if (!tags.contains(clean)
+                && (existingTags == null || !existingTags.contains(clean)) && tags.size() < maxTags) {
+                tags.add(clean);
             }
         }
         String reason = sanitizeText(node.path("reason").asText(null), 120);

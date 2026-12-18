@@ -113,7 +113,7 @@ class SearchAndHotIntegrationTest {
         copyMigration("/db/migration-candidates/m02/posts.sql", migrationDir.resolve("V2__posts.sql"), isH2);
         copyMigration("/db/migration-candidates/m03/media.sql", migrationDir.resolve("V3__media_under_test.sql"), isH2);
         copyMigration("/db/migration-candidates/m03/search_hot.sql", migrationDir.resolve("V4__search_hot.sql"), isH2);
-        copyMigration("/db/migration-candidates/m03/postcard.sql", migrationDir.resolve("V5__postcard.sql"), isH2);
+        TestMigrations.copyPostcardFormal(migrationDir.resolve("V5__postcard.sql"), isH2);
 
         registry.add("spring.datasource.url", () -> url);
         registry.add("spring.datasource.username", () -> Objects.requireNonNullElse(System.getenv("M03_TEST_DB_USER"), "sa"));
@@ -156,6 +156,7 @@ class SearchAndHotIntegrationTest {
         for (String table : List.of(
                 "search_hot_blocked_terms",
                 "search_hot_records",
+                "appointments",
                 "fixture_audit",
                 "fixture_ratings",
                 "media",
@@ -744,5 +745,40 @@ class SearchAndHotIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"text\":\"测试\",\"mediaIds\":[" + mediaId + "," + mediaId + "]}"))
             .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void suggestionEnforces150CharsAnd2To10CharTags() throws Exception {
+        String overlong = "晚".repeat(200);
+        llmGatewayClient.setTransportForTest((sys, user, timeout) ->
+            "{\"suggestedText\":\"" + overlong + "\",\"suggestedTags\":"
+                + "[\"图\",\"#校园晚霞\",\"超过十个字的标签名称太长了\",\"正常标签\",\"A\"],\"reason\":\"ok\"}");
+        String responseBody = mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"操场看晚霞\",\"existingTags\":[],\"maxTags\":5}"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        JsonNode data = json.readTree(responseBody).path("data");
+        String suggested = data.path("suggestedText").asText();
+        assertThat(suggested.codePointCount(0, suggested.length())).isEqualTo(150);
+        assertThat(data.path("suggestedTags").size()).isEqualTo(2);
+        assertThat(data.path("suggestedTags").get(0).asText()).isEqualTo("校园晚霞");
+        assertThat(data.path("suggestedTags").get(1).asText()).isEqualTo("正常标签");
+    }
+
+    @Test
+    void suggestionRejectsExpiredPendingMediaBeforeCallingModel() throws Exception {
+        long mediaId = uploadImageForSuggestion("expired.png");
+        clock.advance(Duration.ofHours(25));
+        AtomicInteger calls = new AtomicInteger();
+        llmGatewayClient.setTransportForTest((sys, user, timeout) -> {
+            calls.incrementAndGet();
+            return "{}";
+        });
+        mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"过期素材\",\"mediaIds\":[" + mediaId + "]}"))
+            .andExpect(status().isBadRequest());
+        assertThat(calls).hasValue(0);
     }
 }

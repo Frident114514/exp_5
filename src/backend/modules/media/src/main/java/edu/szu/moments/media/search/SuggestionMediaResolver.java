@@ -10,28 +10,30 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 import javax.imageio.ImageIO;
 
+import edu.szu.moments.media.MediaFailure;
+import edu.szu.moments.media.MediaModels.MediaAnalysisCandidate;
 import edu.szu.moments.media.MediaProperties;
 import edu.szu.moments.media.MediaService;
 import edu.szu.moments.media.MediaStorage;
-import edu.szu.moments.posts.PostModels.MediaCandidate;
-import edu.szu.moments.posts.PostModels.MediaStatus;
 import edu.szu.moments.posts.PostModels.MediaType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 发布联合建议的素材解析（M03，第5周）：
- * 校验当前账号归属、文件状态、过期与数量；图片按预算缩放；视频复用 FFmpeg 在固定预算内抽少量关键帧。
- * 绝不接收远程 URL 或让模型抓取私网地址；等待模型期间不持有用户行锁与数据库连接。
+ * 发布联合建议的素材解析（M03，第5周整改）：
+ * 1. 数据库只做短事务校验（归属/状态/过期/数量），返回后事务即结束；
+ * 2. 图片读取缩放、视频 FFmpeg 抽帧全部在事务外执行，不持有数据库连接或行锁；
+ * 3. 文件处理有明确并发上限，已满时直接 429 有界拒绝，不排队、不阻塞；
+ * 4. 绝不接收远程 URL 或让模型抓取私网地址。
  */
 @Component
 public class SuggestionMediaResolver {
@@ -41,6 +43,7 @@ public class SuggestionMediaResolver {
     private final MediaStorage storage;
     private final MediaProperties mediaProperties;
     private final SuggestionMediaProperties properties;
+    private final Semaphore processingSlots;
 
     public SuggestionMediaResolver(MediaService mediaService, MediaStorage storage,
                                    MediaProperties mediaProperties, SuggestionMediaProperties properties) {
@@ -48,18 +51,18 @@ public class SuggestionMediaResolver {
         this.storage = storage;
         this.mediaProperties = mediaProperties;
         this.properties = properties;
+        this.processingSlots = new Semaphore(Math.max(1, properties.getMaxConcurrentMediaProcessing()), true);
     }
 
     /** 解析结果：dataUrl 为可直接传给模型的多模态内容；skipped 为超预算但被安全跳过的素材数。 */
     public record ResolvedMedia(List<String> dataUrls, int skipped) {}
 
     /**
-     * 从 mediaIds 解析出模型可用的图片 data URL。所有素材必须属于当前账号且处于可用状态。
+     * 从 mediaIds 解析出模型可用的图片 data URL。所有素材必须属于当前账号且处于可用/未过期状态。
      * 超出张数/字节预算的素材被跳过并返回计数，由上层给出可操作提示，不无限放大。
-     * 本方法为短事务：只做素材锁定校验与内容读取，返回后即提交释放锁；模型等待在事务外进行。
+     * 本方法本身不开启事务：先由 MediaService 的短事务完成校验，再在事务外做文件处理。
      */
-    @Transactional
-    public ResolvedMedia resolve(long actorId, List<Long> mediaIds, Instant now) {
+    public ResolvedMedia resolve(long actorId, List<Long> mediaIds) {
         if (mediaIds == null || mediaIds.isEmpty()) {
             return new ResolvedMedia(List.of(), 0);
         }
@@ -71,58 +74,57 @@ public class SuggestionMediaResolver {
             throw new IllegalArgumentException("素材 ID 无效");
         }
 
-        // lockAndInspect 只做短事务读取与锁定，随后立即释放；模型等待不在其中。
-        List<MediaCandidate> candidates = mediaService.lockAndInspect(mediaIds);
-        Map<Long, MediaCandidate> byId = new java.util.HashMap<>();
+        // 短事务：只查询数据库元数据并校验归属/状态/过期，方法返回后事务与连接立即释放。
+        List<MediaAnalysisCandidate> candidates = mediaService.inspectForSuggestion(actorId, mediaIds);
+        Map<Long, MediaAnalysisCandidate> byId = new HashMap<>();
         candidates.forEach(c -> byId.put(c.id(), c));
-        List<String> dataUrls = new ArrayList<>();
-        int skipped = 0;
-        long totalBytes = 0;
 
-        for (long id : mediaIds) {
-            MediaCandidate c = byId.get(id);
-            if (c == null || c.status() == MediaStatus.DELETED) {
-                throw new IllegalArgumentException("素材不存在或已删除：" + id);
-            }
-            if (c.uploadedBy() != actorId) {
-                throw new IllegalArgumentException("不能使用他人上传的素材");
-            }
-            // 本人未公开的 PENDING 素材可用于本人建议；过期 PENDING 拒绝。
-            if (c.status() == MediaStatus.PENDING) {
-                Instant created = c.type() == MediaType.IMAGE ? null : null; // 状态即可，过期由存储侧 cleanup 处理
-                if (created != null && now.isAfter(created.plus(Duration.ofHours(mediaProperties.getPendingExpireHours())))) {
-                    throw new IllegalArgumentException("素材已过期，请重新上传");
-                }
-            }
-            if (dataUrls.size() >= properties.getMaxImageCount()) {
-                skipped++;
-                continue;
-            }
-            try {
-                List<String> frames = c.type() == MediaType.IMAGE
-                    ? List.of(imageDataUrl(c.id(), c))
-                    : videoKeyframeDataUrls(c.id(), c);
-                for (String frame : frames) {
-                    long bytes = estimateBase64Bytes(frame);
-                    if (totalBytes + bytes > properties.getMaxTotalImageBytes()) {
-                        skipped++;
-                        continue;
-                    }
-                    totalBytes += bytes;
-                    dataUrls.add(frame);
-                }
-            } catch (Exception ex) {
-                // 抽帧/读图失败：安全跳过，不生成虚构画面描述。
-                skipped++;
-                LOG.warn("素材 {} 解析失败，已跳过: {}", id, ex.getClass().getSimpleName());
-            }
+        if (!processingSlots.tryAcquire()) {
+            throw MediaFailure.tooManyRequests("素材处理繁忙，请稍后重试");
         }
-        return new ResolvedMedia(List.copyOf(dataUrls), skipped);
+        try {
+            List<String> dataUrls = new ArrayList<>();
+            int skipped = 0;
+            long totalBytes = 0;
+
+            for (long id : mediaIds) {
+                MediaAnalysisCandidate c = byId.get(id);
+                if (c == null) {
+                    // 校验阶段应已拦截；防御性处理，避免静默漏素材。
+                    throw new IllegalArgumentException("素材不存在或已删除：" + id);
+                }
+                if (dataUrls.size() >= properties.getMaxImageCount()) {
+                    skipped++;
+                    continue;
+                }
+                try {
+                    List<String> frames = c.type() == MediaType.IMAGE
+                        ? List.of(imageDataUrl(c))
+                        : videoKeyframeDataUrls(c);
+                    for (String frame : frames) {
+                        long bytes = estimateBase64Bytes(frame);
+                        if (totalBytes + bytes > properties.getMaxTotalImageBytes()) {
+                            skipped++;
+                            continue;
+                        }
+                        totalBytes += bytes;
+                        dataUrls.add(frame);
+                    }
+                } catch (Exception ex) {
+                    // 抽帧/读图失败：安全跳过，不生成虚构画面描述。
+                    skipped++;
+                    LOG.warn("素材 {} 解析失败，已跳过: {}", id, ex.getClass().getSimpleName());
+                }
+            }
+            return new ResolvedMedia(List.copyOf(dataUrls), skipped);
+        } finally {
+            processingSlots.release();
+        }
     }
 
-    private String imageDataUrl(long id, MediaCandidate c) throws IOException {
+    private String imageDataUrl(MediaAnalysisCandidate c) throws IOException {
         // 通过 storage 安全路径读取原始字节（仅本地存储，不接受远程 URL）。
-        Path path = resolveStoredPath(id, c);
+        Path path = resolveStoredPath(c);
         byte[] raw = Files.readAllBytes(path);
         if (raw.length > mediaProperties.getMaxImageBytes()) {
             throw new IOException("图片超出大小预算");
@@ -138,11 +140,11 @@ public class SuggestionMediaResolver {
         return "data:image/jpeg;base64," + base64;
     }
 
-    private List<String> videoKeyframeDataUrls(long id, MediaCandidate c) {
+    private List<String> videoKeyframeDataUrls(MediaAnalysisCandidate c) {
         if (!properties.isVideoFramesEnabled()) {
             return List.of();
         }
-        Path path = resolveStoredPath(id, c);
+        Path path = resolveStoredPath(c);
         Path framesDir = null;
         try {
             framesDir = Files.createTempDirectory("m03-frames-");
@@ -180,12 +182,9 @@ public class SuggestionMediaResolver {
         }
     }
 
-    /** 由 storageKey 解析本地安全路径；storageKey 来自上传，绝不接受任意远程 URL。 */
-    private Path resolveStoredPath(long id, MediaCandidate c) {
-        // media 表的 storageKey 通过 mediaService 暴露的摘要不可直接取，这里按 id 使用约定路径前缀定位。
-        // storage.resolveSafePath 会做路径穿越校验，非法 key 直接拒绝。
-        String key = mediaService.getStorageKeyForAnalysis(id);
-        return storage.resolveSafePath(key);
+    /** storageKey 来自数据库记录，绝不接受任意远程 URL；resolveSafePath 做路径穿越校验。 */
+    private Path resolveStoredPath(MediaAnalysisCandidate c) {
+        return storage.resolveSafePath(c.storageKey());
     }
 
     private static BufferedImage scaleDown(BufferedImage img, int maxEdge) {

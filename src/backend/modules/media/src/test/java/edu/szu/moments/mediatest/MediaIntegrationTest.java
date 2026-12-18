@@ -76,7 +76,7 @@ class MediaIntegrationTest {
         copyMigration("/fixtures/users-and-dependencies.sql", migrationDir.resolve("V1__test_dependencies.sql"), isH2);
         copyMigration("/db/migration-candidates/m02/posts.sql", migrationDir.resolve("V2__posts.sql"), isH2);
         copyMigration("/db/migration-candidates/m03/media.sql", migrationDir.resolve("V3__media_under_test.sql"), isH2);
-        copyMigration("/db/migration-candidates/m03/postcard.sql", migrationDir.resolve("V5__postcard.sql"), isH2);
+        TestMigrations.copyPostcardFormal(migrationDir.resolve("V5__postcard.sql"), isH2);
 
         registry.add("spring.datasource.url", () -> url);
         registry.add("spring.datasource.username", () -> Objects.requireNonNullElse(System.getenv("M03_TEST_DB_USER"), "sa"));
@@ -112,7 +112,7 @@ class MediaIntegrationTest {
 
     @BeforeEach
     void resetState() throws IOException {
-        for (String table : List.of("fixture_audit", "fixture_ratings", "media", "post_tags", "posts", "tags", "memory_postcards", "users")) {
+        for (String table : List.of("appointments", "fixture_audit", "fixture_ratings", "media", "post_tags", "posts", "tags", "memory_postcards", "users")) {
             jdbc.update("DELETE FROM " + table);
         }
         jdbc.update(

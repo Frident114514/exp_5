@@ -297,7 +297,7 @@ public class SiteSearchService {
         // 读取并校验本人素材（归属/状态/过期/数量），图片缩放、视频抽帧，全部为只读外部调用。
         SuggestionMediaResolver.ResolvedMedia resolved;
         try {
-            resolved = suggestionMediaResolver.resolve(actor.id(), mediaIds, Instant.now());
+            resolved = suggestionMediaResolver.resolve(actor.id(), mediaIds);
         } catch (IllegalArgumentException ex) {
             throw MediaFailure.invalidFile(ex.getMessage());
         }

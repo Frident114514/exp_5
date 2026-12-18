@@ -81,6 +81,15 @@ public final class MediaModels {
         VideoProbeInfo videoInfo
     ) {}
 
+    /** 发布建议素材校验结果：只含短事务内读到的元数据，文件处理在事务外进行。 */
+    public record MediaAnalysisCandidate(
+        long id,
+        MediaType type,
+        MediaStatus status,
+        String storageKey,
+        Instant createdAt
+    ) {}
+
     public record MediaSummaryView(
         long id,
         MediaType type,

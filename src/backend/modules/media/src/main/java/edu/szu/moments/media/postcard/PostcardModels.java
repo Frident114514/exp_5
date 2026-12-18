@@ -17,6 +17,7 @@ public final class PostcardModels {
         int postCount,
         List<String> topTags,
         String backgroundUrl,
+        String backgroundAttribution,
         boolean read,
         String createdAt
     ) {}

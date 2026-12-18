@@ -41,4 +41,9 @@ public class MediaFailure extends PostFailure {
     public static MediaFailure storageFailure(String message) {
         return new MediaFailure(500, "INTERNAL_ERROR", message);
     }
+
+    /** 有界拒绝：素材处理并发已满，不排队，提示稍后重试。 */
+    public static MediaFailure tooManyRequests(String message) {
+        return new MediaFailure(429, "RATE_LIMITED", message);
+    }
 }

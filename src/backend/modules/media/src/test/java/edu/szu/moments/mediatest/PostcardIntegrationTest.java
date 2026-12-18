@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -66,7 +67,7 @@ class PostcardIntegrationTest {
         copyMigration("/db/migration-candidates/m02/posts.sql", migrationDir.resolve("V2__posts.sql"), isH2);
         copyMigration("/db/migration-candidates/m03/media.sql", migrationDir.resolve("V3__media_under_test.sql"), isH2);
         copyMigration("/db/migration-candidates/m03/search_hot.sql", migrationDir.resolve("V4__search_hot.sql"), isH2);
-        copyMigration("/db/migration-candidates/m03/postcard.sql", migrationDir.resolve("V5__postcard.sql"), isH2);
+        TestMigrations.copyPostcardFormal(migrationDir.resolve("V5__postcard.sql"), isH2);
 
         registry.add("spring.datasource.url", () -> url);
         registry.add("spring.datasource.username", () -> "sa");
@@ -103,12 +104,13 @@ class PostcardIntegrationTest {
 
     @BeforeEach
     void resetState() {
-        for (String table : List.of("memory_postcards", "fixture_audit", "fixture_ratings", "media", "post_tags", "posts", "tags", "users")) {
+        for (String table : List.of("memory_postcards", "appointments", "fixture_audit", "fixture_ratings", "media", "post_tags", "posts", "tags", "users")) {
             jdbc.update("DELETE FROM " + table);
         }
         jdbc.update("INSERT INTO users(id, nickname, role, status) VALUES (1,'陈同学','USER','ACTIVE'),(2,'林同学','USER','ACTIVE')");
         // 北京时间 2026-12-18 周五 18:00，上一自然周 12-01~12-07
         clock.set(Instant.parse("2026-12-18T10:00:00Z"));
+        postcardProperties.setSourceSampleLimit(50);
         collaborators.as(1, Role.USER);
         llmGatewayClient.resetTransportToDefault();
         llmGatewayClient.resetQuotaCountersForTest();
@@ -260,5 +262,103 @@ class PostcardIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.items.length()").value(0));
         assertThat(jdbc.queryForObject("SELECT status FROM memory_postcards", String.class)).isEqualTo("EMPTY");
+    }
+
+    private long insertRawPost(long authorId, String text, String kind, Instant createdAt) {
+        String sql = "INSERT INTO posts(author_id, text, status, kind, aid_status, created_at, updated_at) "
+            + "VALUES (?, ?, 'ACTIVE', ?, NULL, ?, ?)";
+        Timestamp ts = Timestamp.from(createdAt);
+        jdbc.update(sql, authorId, text, kind, ts, ts);
+        return jdbc.queryForObject("SELECT MAX(id) FROM posts WHERE author_id = ? AND text = ?", Long.class, authorId, text);
+    }
+
+    private void insertAppointment(long postId, Instant publishAt, String visibility) {
+        jdbc.update("INSERT INTO appointments(post_id, publish_at, deadline, visibility_status) VALUES (?, ?, ?, ?)",
+            postId, Timestamp.from(publishAt), Timestamp.from(publishAt.plus(Duration.ofDays(3))), visibility);
+    }
+
+    @Test
+    void appointmentPostsAreAttributedByActualPublishTimeAndHiddenExcluded() throws Exception {
+        // a: 上周之前创建，预约在上周实际公开 -> 应计入上周
+        long scheduledLastWeek = insertRawPost(1, "上周公开的预约动态", "HELP_WANTED",
+            Instant.parse("2026-12-01T02:00:00Z"));
+        insertAppointment(scheduledLastWeek, Instant.parse("2026-12-10T02:00:00Z"), "PUBLIC");
+        // b: 上周创建，但预约到本周才公开 -> 不计入上周
+        long scheduledThisWeek = insertRawPost(1, "本周才公开的预约动态", "HELP_WANTED",
+            Instant.parse("2026-12-10T02:00:00Z"));
+        insertAppointment(scheduledThisWeek, Instant.parse("2026-12-16T02:00:00Z"), "PUBLIC");
+        // c: 普通动态 -> 计入
+        insertRawPost(1, "上周普通动态", "NORMAL", Instant.parse("2026-12-11T02:00:00Z"));
+        // d: 预约被隐藏 -> 不计入
+        long hidden = insertRawPost(1, "被隐藏的预约动态", "HELP_WANTED", Instant.parse("2026-12-10T02:00:00Z"));
+        insertAppointment(hidden, Instant.parse("2026-12-10T03:00:00Z"), "HIDDEN");
+        // e: 尚未到公开时间（SCHEDULED）-> 不计入
+        long future = insertRawPost(1, "尚未公开的预约动态", "HELP_WANTED", Instant.parse("2026-12-10T02:00:00Z"));
+        insertAppointment(future, Instant.parse("2026-12-20T02:00:00Z"), "SCHEDULED");
+
+        String body = mvc.perform(get("/api/v1/postcards/latest"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.postcard.postCount").value(2))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        JsonNode card = json.readTree(body).path("data").path("postcard");
+        assertThat(card.path("body").asText()).contains("2条动态");
+        // 只统计了 a 与 c，共 2 条（b 归属本周、d/e 不可见）
+        assertThat(jdbc.queryForObject("SELECT source_post_ids FROM memory_postcards", String.class))
+            .contains(String.valueOf(scheduledLastWeek)).contains(String.valueOf(scheduledLastWeek + 2))
+            .doesNotContain(String.valueOf(scheduledThisWeek))
+            .doesNotContain(String.valueOf(hidden))
+            .doesNotContain(String.valueOf(future));
+    }
+
+    @Test
+    void hidingAppointmentInvalidatesExistingPostcardUsingFullVisibilityRules() throws Exception {
+        long postId = createPostInLastWeek("稍后被隐藏的预约动态", "[\"校园\"]");
+        // 生成时先让它成为已公开预约动态
+        insertAppointment(postId, Instant.parse("2026-12-10T02:00:00Z"), "PUBLIC");
+        llmGatewayClient.setTransportForTest((sys, user, timeout) ->
+            "{\"title\":\"校园一周\",\"body\":\"这一周你在校园留下一条真实动态，图书馆的灯和操场的风都记得，慢慢翻看时仍会觉得温暖而踏实。\"}");
+        mvc.perform(get("/api/v1/postcards/latest"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.postcard.postCount").value(1));
+        assertThat(jdbc.queryForObject("SELECT status FROM memory_postcards", String.class)).isEqualTo("READY");
+
+        // 动态本身仍为 ACTIVE，但预约被改为 HIDDEN：完整公开可见性规则应判定来源失效并重算为空
+        jdbc.update("UPDATE appointments SET visibility_status = 'HIDDEN' WHERE post_id = ?", postId);
+        mvc.perform(get("/api/v1/postcards"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(0));
+        assertThat(jdbc.queryForObject("SELECT status FROM memory_postcards", String.class)).isEqualTo("EMPTY");
+    }
+
+    @Test
+    void postCountIsTrueDatabaseTotalNotSampleSize() throws Exception {
+        postcardProperties.setSourceSampleLimit(2);
+        for (int i = 1; i <= 5; i++) {
+            createPostInLastWeek("上周动态" + i, i <= 4 ? "[\"图书馆\"]" : "[\"操场\"]");
+        }
+        llmGatewayClient.setTransportForTest((sys, user, timeout) -> {
+            assertThat(user).contains("本人真实公开动态数量：5");
+            return "{\"title\":\"晚霞与书页\",\"body\":\"这一周你在图书馆安静自习，也在操场看了一场很美的晚霞，还和朋友在食堂吃了饭。这些真实的片段，值得被好好收进这张校园明信片里。\"}";
+        });
+        String body = mvc.perform(get("/api/v1/postcards/latest"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.postcard.postCount").value(5))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        JsonNode card = json.readTree(body).path("data").path("postcard");
+        // 标签由数据库对全部 5 条动态聚合（而不是只对 2 条采样聚合）
+        assertThat(card.path("topTags").size()).isEqualTo(2);
+        assertThat(card.path("topTags").get(0).asText()).isEqualTo("图书馆");
+        assertThat(card.path("topTags").get(1).asText()).isEqualTo("操场");
+    }
+
+    @Test
+    void servesBundledBackgroundImagesFromClasspathRoute() throws Exception {
+        mvc.perform(get("/api/v1/media/postcard-background/cover").param("name", "szu-library.jpg"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.IMAGE_JPEG));
+        mvc.perform(get("/api/v1/media/postcard-background/cover").param("name", "../secret.jpg"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/media/postcard-background/cover").param("name", "missing.jpg"))
+            .andExpect(status().isNotFound());
     }
 }

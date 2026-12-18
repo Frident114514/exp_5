@@ -141,6 +141,43 @@ public class MediaService implements MediaPort {
     }
 
     /**
+     * 发布建议素材的短事务校验：只读查询归属、状态、是否过期并返回 storageKey，
+     * 不在事务内读取图片或调用 FFmpeg；文件处理由调用方在事务提交后执行。
+     */
+    public List<MediaAnalysisCandidate> inspectForSuggestion(long actorId, List<Long> mediaIds) {
+        if (mediaIds == null || mediaIds.isEmpty()) {
+            return List.of();
+        }
+        List<Long> requested = mediaIds.stream().distinct().sorted().toList();
+        Map<Long, MediaEntity> byId = new HashMap<>();
+        repository.findAllById(requested).forEach(m -> byId.put(m.getId(), m));
+        Instant now = clock.instant();
+        Instant pendingCutoff = now.minus(Duration.ofHours(Math.max(1L, properties.getPendingExpireHours())));
+        List<MediaAnalysisCandidate> result = new ArrayList<>();
+        for (long id : requested) {
+            MediaEntity entity = byId.get(id);
+            if (entity == null || entity.getStatus() == MediaStatus.DELETED) {
+                throw MediaFailure.invalidFile("素材不存在或已删除：" + id);
+            }
+            if (entity.getUploadedBy() != actorId) {
+                throw MediaFailure.invalidFile("不能使用他人上传的素材");
+            }
+            if (entity.getStatus() == MediaStatus.PENDING
+                    && entity.getCreatedAt() != null && entity.getCreatedAt().isBefore(pendingCutoff)) {
+                throw MediaFailure.invalidFile("素材已过期，请重新上传");
+            }
+            result.add(new MediaAnalysisCandidate(
+                entity.getId(),
+                entity.getType(),
+                entity.getStatus(),
+                entity.getStorageKey(),
+                entity.getCreatedAt()
+            ));
+        }
+        return result;
+    }
+
+    /**
      * 供发布联合建议读取素材原始内容用：返回本地 storageKey（不接受任何远程 URL）。
      * 仅返回仍存在的文件路径键，缺失抛 MediaFailure，避免模型读取到无效素材。
      */

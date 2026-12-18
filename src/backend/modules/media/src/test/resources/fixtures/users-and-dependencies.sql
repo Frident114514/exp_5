@@ -20,3 +20,13 @@ CREATE TABLE fixture_audit (
     post_id BIGINT NOT NULL,
     created_at DATETIME(6) NOT NULL
 ) ENGINE=InnoDB;
+
+-- 明信片公开可见性测试夹具：只保留明信片查询涉及的预约公开时间/可见性列（正式结构见 V8/V13）。
+CREATE TABLE appointments (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    post_id BIGINT NOT NULL,
+    publish_at DATETIME(6) NOT NULL,
+    deadline DATETIME(6) NOT NULL,
+    visibility_status VARCHAR(20) NOT NULL,
+    CONSTRAINT uq_appointments_post UNIQUE (post_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
