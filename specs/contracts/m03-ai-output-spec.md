@@ -88,6 +88,7 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
 
 ### 服务端控制
 每自然周一张（唯一键幂等，正式迁移 `V16__memory_postcards.sql`，已接入主工程 Flyway）；生成任务并发上限（默认 2，超限不排队直接跳过）、单次超时（默认 12s）；登录请求不因模型无限阻塞；只本人可查；来源动态删除、隐藏、作者禁用或改期后读取时使用完整公开可见性规则校验并自动失效重算。
+**首次并发读取与提醒范围（2026-12-18 修复）**：按“用户＋自然周”唯一键原子插入 `GENERATING` 占位取得生成资格，只有一个请求调用模型；其他并发请求直接返回已有结果，或返回 200 且 `generating=true`、`postcard=null`（不返回 409、不重复生成）；来源失效重算同样通过 `READY→GENERATING` 原子状态迁移取得资格。`/postcards/latest` 只针对本次回顾周期（上一自然周）：该周 `READY` 且未读才 `hasNew=true`，该周 `EMPTY` 或正在生成不拿更早的未读卡提醒；更早周次的未读卡只保留在 `/postcards` 历史列表。
 
 ---
 
@@ -116,6 +117,7 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
 ### 素材预算与并发/事务（2026-12-18 整改）
 张数≤9、送入模型图片/关键帧≤4、图片最长边≤512px、总字节≤3MB；视频用 FFmpeg 在固定预算内抽≤2 张关键帧（间隔2s、单帧超时3s）；未公开本人素材可用、未公开他人素材拒绝、`PENDING` 超过 24 小时视为过期拒绝；超限给可操作提示，跳过不无限放大；临时文件清理。
 **数据库校验与文件处理分离**：`MediaService.inspectForSuggestion` 只读短事务校验归属/状态/过期并返回 storageKey，事务立即结束；图片缩放与视频抽帧在事务外执行，等待模型期间不持有用户行锁或数据库连接。素材处理并发上限默认 **2**（`moments.search.suggestion-media.max-concurrent-media-processing`），已满时直接 HTTP 429 `RATE_LIMITED` 有界拒绝，不排队。
+**透明 PNG 处理**：任何图片（含小尺寸直出与需缩放图片）先合成到不透明白底 RGB，再编码为 JPEG，并检查 `ImageIO.write` 返回值与输出字节数非 0；编码失败按解析失败安全跳过，绝不把 0 字节或无法解码内容传给模型。
 
 ### 三类样例
 | 场景 | 结果 |
@@ -134,12 +136,15 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
 - 模型网关是否支持图像消息属运行环境事实：代码以真实返回判断并在不支持时回退纯文字，**未在本机假设支持或声称已看图**；需在共享环境用真实网关复验并登记。
 - 背景图已由配置地址补全为真实深大实景照片文件 + 服务端路由 + 署名说明（`specs/contracts/postcard-backgrounds.md`），未使用 AI 生成图片；小程序端加载与视觉规范仍待 M05 及真机验收。真实模型看图、视频抽帧仍需共享环境实测，不记通过。
 
-## 自动测试结果（2026-12-18 第5周整改后）
+## 自动测试结果（2026-12-18 第5周复核修复后）
 
 - `cd src/backend && JAVA_HOME=<JDK21> ./mvnw.cmd -DskipTests compile` 通过。
-- `cd src/backend/modules/media && ../../mvnw.cmd test`：**59 项全部通过**
-  - MediaInnovationUnitTest 4、MediaInputAndRangeTest 17、MediaIntegrationTest 12、PostcardIntegrationTest 10、PostcardMigrationUpgradeTest 1、SearchAndHotIntegrationTest 14、SuggestionMediaResolverTest 1。
-- 新增整改覆盖：
+- `cd src/backend/modules/media && ../../mvnw.cmd test`：**62 项全部通过**
+  - MediaInnovationUnitTest 4、MediaInputAndRangeTest 17、MediaIntegrationTest 12、PostcardIntegrationTest 12、PostcardMigrationUpgradeTest 1、SearchAndHotIntegrationTest 14、SuggestionMediaResolverTest 2。
+- 新增整改与复核修复覆盖：
+  - 首次并发读取明信片：首个请求调用模型阻塞期间，同账号第二请求返回 200 + `generating=true`、不发生 409，模型仅调用 1 次、仅 1 条记录；完成后再次读取返回已有结果。
+  - 跨周到无动态周：本次回顾卡为 EMPTY 时，更早的未读卡不触发 `hasNew`，只留在历史列表且未读状态保留。
+  - 透明 PNG：小图（不缩放）与大图（缩放）透明底均被合成为白底 RGB、输出非空可解码 JPEG，原不透明前景保留。
   - 正式迁移 `V16__memory_postcards.sql` 在模拟旧库（已有 users/posts 历史数据）上升级成功、旧数据不变、唯一键/外键生效、重复 migrate 幂等；M03 集成测试全部改为直接加载正式迁移 SQL。
   - 明信片按作者+上周实际公开时间筛选、独立真实总数（采样上限调小仍统计到全部）、预约上周公开/本周公开/隐藏/未到时间四类归属、隐藏预约使缓存失效重算、标签数据库聚合。
   - 素材处理：`resolve` 非事务、文件读取阶段无活动事务、并发满 429 有界拒绝、过期 PENDING 素材 400 且不调用模型。

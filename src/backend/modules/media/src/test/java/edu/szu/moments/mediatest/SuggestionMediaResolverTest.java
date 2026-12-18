@@ -3,9 +3,11 @@ package edu.szu.moments.mediatest;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -38,6 +40,72 @@ import static org.mockito.Mockito.*;
 class SuggestionMediaResolverTest {
     @TempDir
     Path tempDir;
+
+    @Test
+    void transparentPngIsFlattenedOntoWhiteRgbAndEncodedAsNonEmptyJpeg() throws Exception {
+        // 小图（不缩放，最容易直接把 ARGB 交给 JPEG 编码器）与大图（走缩放）都使用透明 PNG
+        Path small = writeTransparentPng(tempDir.resolve("transparent-small.png"), 48, 32);
+        Path large = writeTransparentPng(tempDir.resolve("transparent-large.png"), 200, 100);
+
+        MediaService mediaService = mock(MediaService.class);
+        MediaStorage storage = mock(MediaStorage.class);
+        MediaProperties mediaProperties = new MediaProperties();
+        SuggestionMediaProperties properties = new SuggestionMediaProperties();
+        properties.setMaxImageEdge(64);
+        SuggestionMediaResolver resolver = new SuggestionMediaResolver(mediaService, storage, mediaProperties, properties);
+
+        when(mediaService.inspectForSuggestion(eq(1L), anyList())).thenReturn(List.of(
+            new MediaAnalysisCandidate(10L, MediaType.IMAGE, MediaStatus.ACTIVE, "key/small.png", Instant.now()),
+            new MediaAnalysisCandidate(11L, MediaType.IMAGE, MediaStatus.ACTIVE, "key/large.png", Instant.now())
+        ));
+        when(storage.resolveSafePath("key/small.png")).thenReturn(small);
+        when(storage.resolveSafePath("key/large.png")).thenReturn(large);
+
+        SuggestionMediaResolver.ResolvedMedia resolved = resolver.resolve(1L, List.of(10L, 11L));
+        assertThat(resolved.skipped()).isZero();
+        assertThat(resolved.dataUrls()).hasSize(2);
+
+        for (int i = 0; i < 2; i++) {
+            String url = resolved.dataUrls().get(i);
+            assertThat(url).startsWith("data:image/jpeg;base64,");
+            byte[] jpeg = Base64.getDecoder().decode(url.substring(url.indexOf(',') + 1));
+            assertThat(jpeg.length).isGreaterThan(0);
+            BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(jpeg));
+            assertThat(decoded).isNotNull();
+            if (i == 0) {
+                // 小图保持原尺寸；透明像素应合成到白底而不是透明/黑色
+                assertThat(decoded.getWidth()).isEqualTo(48);
+                assertThat(decoded.getHeight()).isEqualTo(32);
+                int corner = decoded.getRGB(0, 0);
+                assertThat((corner >> 16) & 0xff).isGreaterThan(230);
+                assertThat((corner >> 8) & 0xff).isGreaterThan(230);
+                assertThat(corner & 0xff).isGreaterThan(230);
+                // 不透明红色区域仍保留
+                int center = decoded.getRGB(24, 16);
+                assertThat((center >> 16) & 0xff).isGreaterThan(180);
+                assertThat((center >> 8) & 0xff).isLessThan(90);
+            } else {
+                // 大图按最长边 64 缩放
+                assertThat(decoded.getWidth()).isEqualTo(64);
+                assertThat(decoded.getHeight()).isEqualTo(32);
+                int corner = decoded.getRGB(0, 0);
+                assertThat((corner >> 16) & 0xff).isGreaterThan(230);
+                assertThat((corner >> 8) & 0xff).isGreaterThan(230);
+                assertThat(corner & 0xff).isGreaterThan(230);
+            }
+        }
+    }
+
+    private static Path writeTransparentPng(Path target, int width, int height) throws Exception {
+        BufferedImage rgba = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = rgba.createGraphics();
+        // 默认全透明；中间画一块不透明红色，验证透明底与真实前景都被正确编码
+        g.setColor(new Color(255, 0, 0, 255));
+        g.fillRect(width / 4, height / 4, width / 2, height / 2);
+        g.dispose();
+        ImageIO.write(rgba, "png", target.toFile());
+        return target;
+    }
 
     @Test
     void resolveIsNotTransactionalAndRejectsWhenProcessingConcurrencyIsFull() throws Exception {

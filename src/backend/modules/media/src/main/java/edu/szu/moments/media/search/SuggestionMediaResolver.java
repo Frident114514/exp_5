@@ -1,5 +1,7 @@
 package edu.szu.moments.media.search;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -133,11 +135,30 @@ public class SuggestionMediaResolver {
         if (img == null) {
             throw new IOException("无法识别的图片格式");
         }
-        BufferedImage scaled = scaleDown(img, properties.getMaxImageEdge());
+        // 透明 PNG（ARGB/Indexed）先合成白底 RGB，避免 JPEG 编码器因 alpha 通道失败或产出 0 字节。
+        BufferedImage rgb = flattenToRgb(img);
+        BufferedImage scaled = scaleDown(rgb, properties.getMaxImageEdge());
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        ImageIO.write(scaled, "jpg", out);
+        boolean written = ImageIO.write(scaled, "jpg", out);
+        if (!written || out.size() == 0) {
+            throw new IOException("图片编码失败");
+        }
         String base64 = Base64.getEncoder().encodeToString(out.toByteArray());
         return "data:image/jpeg;base64," + base64;
+    }
+
+    /** 合成到不透明白底 RGB：清掉透明通道，小图直接缩放也不会因 ARGB JPEG 写入失败。 */
+    private static BufferedImage flattenToRgb(BufferedImage img) {
+        BufferedImage rgb = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = rgb.createGraphics();
+        try {
+            g.setColor(Color.WHITE);
+            g.fillRect(0, 0, rgb.getWidth(), rgb.getHeight());
+            g.drawImage(img, 0, 0, null);
+        } finally {
+            g.dispose();
+        }
+        return rgb;
     }
 
     private List<String> videoKeyframeDataUrls(MediaAnalysisCandidate c) {

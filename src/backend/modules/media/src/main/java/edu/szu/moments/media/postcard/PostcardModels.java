@@ -22,10 +22,15 @@ public final class PostcardModels {
         String createdAt
     ) {}
 
-    /** GET /postcards/latest：本周首次登录提醒；hasNew=true 且内容非空才提示一次。 */
+    /**
+     * GET /postcards/latest：仅针对本次回顾周期（上一自然周）的明信片提醒。
+     * 本周回顾卡 READY 且未读时 hasNew=true；其他请求正在生成时 generating=true、postcard=null；
+     * 更早周次的未读卡不再触发提醒，只保留在历史列表。
+     */
     public record LatestPostcardResponse(
         boolean hasNew,
-        PostcardView postcard
+        PostcardView postcard,
+        boolean generating
     ) {}
 
     public record PostcardListResponse(List<PostcardView> items) {}

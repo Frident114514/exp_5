@@ -16,6 +16,7 @@ import edu.szu.moments.posts.PostModels.Actor;
 import edu.szu.moments.posts.PostModels.Role;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,8 @@ public class PostcardService {
     static final String STATUS_READY = "READY";
     static final String STATUS_EMPTY = "EMPTY";
     static final String STATUS_GENERATING = "GENERATING";
+    /** 超过该时长仍为 GENERATING 视为上次生成异常中断，可由后续请求原子接管重试。 */
+    static final long GENERATION_STALE_MS = 60_000L;
 
     private static final ZoneId BEIJING = ZoneId.of("Asia/Shanghai");
 
@@ -83,22 +86,35 @@ public class PostcardService {
         this.clock = clock;
     }
 
-    /** 本周首次登录提醒：有新（未读）明信片才 hasNew=true。 */
+    /**
+     * 本次回顾周期（上一自然周）的首次登录提醒：只针对该周明信片。
+     * 只有该周 READY 且未读才 hasNew=true；更早周次的未读卡不会触发提醒（仍在历史列表展示）。
+     * 该周正在生成（可能是其他并发请求）时返回 generating=true，不重复调用模型。
+     */
     public LatestPostcardResponse latest() {
         Actor actor = requireUser();
         ensureCurrentWeekPostcard(actor.id());
-        List<PostcardEntity> all = repository.findByUserIdOrderByWeekStartDesc(actor.id());
-        for (PostcardEntity e : all) {
-            refreshIfSourcesInvalid(actor.id(), e);
+        WeekWindow window = previousWeek();
+        PostcardEntity current = repository.findByUserIdAndWeekStart(actor.id(), window.start()).orElse(null);
+        if (current != null) {
+            refreshIfSourcesInvalid(actor.id(), current);
+            current = repository.findById(current.getId()).orElse(current);
         }
-        List<PostcardEntity> ready = all.stream()
-            .filter(e -> STATUS_READY.equals(e.getStatus()))
-            .toList();
-        PostcardEntity newest = ready.isEmpty() ? null : ready.getFirst();
-        boolean hasNew = newest != null && newest.getReadAt() == null;
-        return new LatestPostcardResponse(hasNew, newest == null ? null : toView(newest));
+        if (current == null) {
+            return new LatestPostcardResponse(false, null, false);
+        }
+        if (STATUS_GENERATING.equals(current.getStatus())) {
+            return new LatestPostcardResponse(false, null, true);
+        }
+        if (!STATUS_READY.equals(current.getStatus())) {
+            // EMPTY：本次回顾周期没有可展示内容，不提示旧卡。
+            return new LatestPostcardResponse(false, null, false);
+        }
+        boolean unread = current.getReadAt() == null;
+        return new LatestPostcardResponse(unread, toView(current), false);
     }
 
+    /** 历史列表：全部 READY 明信片（含更早周次未读卡）；读取时按完整公开可见性校验失效来源。 */
     public PostcardListResponse list() {
         Actor actor = requireUser();
         ensureCurrentWeekPostcard(actor.id());
@@ -106,7 +122,8 @@ public class PostcardService {
         for (PostcardEntity e : all) {
             refreshIfSourcesInvalid(actor.id(), e);
         }
-        List<PostcardView> items = all.stream()
+        // 并发下可能已有请求完成重算，重新读取保证返回持久化后的真实状态。
+        List<PostcardView> items = repository.findByUserIdOrderByWeekStartDesc(actor.id()).stream()
             .filter(e -> STATUS_READY.equals(e.getStatus()))
             .map(this::toView)
             .toList();
@@ -147,7 +164,8 @@ public class PostcardService {
 
     /**
      * 读取前检查 READY 明信片来源动态是否仍满足完整公开可见性规则（含作者状态、预约隐藏/公开时间）
-     * 且仍归属该自然周；若已失效则清空并重新按真实数据生成。
+     * 且仍归属该自然周；若已失效则以唯一状态迁移（READY→GENERATING）取得重算资格，
+     * 并发读取时只有一个请求调用模型，其余返回持久化后的生成中状态。
      */
     private void refreshIfSourcesInvalid(long userId, PostcardEntity e) {
         if (e == null || !STATUS_READY.equals(e.getStatus())) {
@@ -165,14 +183,24 @@ public class PostcardService {
                 && sourcesStillPublicInWindow(ids, window, now)) {
             return;
         }
-        e.invalidateAfterSourceDeletion(now);
-        repository.save(e);
+        // 原子状态迁移：同一份 READY 快照只有一个请求能从 READY 转为 GENERATING 并重算。
+        int claimed = repository.claimReadyForRegeneration(
+            e.getId(), "这一周的校园", now, e.getUpdatedAt());
+        if (claimed != 1) {
+            return;
+        }
         if (!tryAcquireGeneration()) {
             LOG.info("明信片 {} 来源已失效但生成并发已满，留待稍后重算", e.getId());
             return;
         }
         try {
-            generateForWeek(userId, window, e);
+            PostcardEntity fresh = repository.findById(e.getId()).orElse(null);
+            if (fresh != null) {
+                generateForWeek(userId, window, fresh);
+            }
+        } catch (RuntimeException ex) {
+            releaseClaimForRetry(e.getId(), now);
+            throw ex;
         } finally {
             inFlight.decrementAndGet();
         }
@@ -209,18 +237,49 @@ public class PostcardService {
         return out;
     }
 
-    /** 确保“上一自然周”的明信片存在；无符合动态则记录 EMPTY；已 READY/EMPTY 不重复生成（幂等）。 */
+    /**
+     * 确保“上一自然周”的明信片存在；无符合动态则记录 EMPTY；已 READY/EMPTY 不重复生成（幂等）。
+     * 首次并发读取时先按“用户＋自然周”唯一键原子插入 GENERATING 占位取得生成资格：
+     * 只有一个请求调用模型，其他请求直接返回已有结果或生成中状态，绝不因唯一键冲突返回 409。
+     */
     private void ensureCurrentWeekPostcard(long userId) {
         WeekWindow window = previousWeek();
-        Optional<PostcardEntity> existing = repository.findByUserIdAndWeekStart(userId, window.start());
-        if (existing.isPresent() && !STATUS_GENERATING.equals(existing.get().getStatus())) {
-            // 若来源已失效，refreshIfSourcesInvalid 会处理；READY/EMPTY 均视为稳定结果。
-            return;
-        }
-        if (existing.isPresent() && STATUS_GENERATING.equals(existing.get().getStatus())
-                && existing.get().getUpdatedAt() != null
-                && Duration.between(existing.get().getUpdatedAt(), Instant.now(clock)).toMillis() < 60_000L) {
-            // 近期刚生成过但仍是 GENERATING（例如上次并发失败），避免反复重试。
+        Instant now = Instant.now(clock);
+        PostcardEntity existing = repository.findByUserIdAndWeekStart(userId, window.start()).orElse(null);
+        if (existing != null) {
+            if (!STATUS_GENERATING.equals(existing.getStatus())) {
+                // READY / EMPTY 均视为稳定结果（来源失效由 refreshIfSourcesInvalid 单独处理）。
+                return;
+            }
+            Instant staleBefore = now.minusMillis(GENERATION_STALE_MS);
+            if (existing.getUpdatedAt() == null || existing.getUpdatedAt().isAfter(staleBefore)) {
+                // 已有请求正在生成：直接返回生成中状态，不重复调用模型。
+                return;
+            }
+            // 超时遗留的 GENERATING：仅原子接管成功的请求可以重试。
+            if (!tryAcquireGeneration()) {
+                // 并发上限：不排队、不无限等待，接口直接返回，下次再取。
+                LOG.info("明信片生成并发已满，本次跳过 userId={}", userId);
+                return;
+            }
+            try {
+                int reclaimed = repository.reclaimStaleGeneration(existing.getId(), now, staleBefore);
+                if (reclaimed != 1) {
+                    return;
+                }
+                PostcardEntity claimed = repository.findById(existing.getId()).orElse(null);
+                if (claimed == null) {
+                    return;
+                }
+                try {
+                    generateForWeek(userId, window, claimed);
+                } catch (RuntimeException ex) {
+                    releaseClaimForRetry(claimed.getId(), now);
+                    throw ex;
+                }
+            } finally {
+                inFlight.decrementAndGet();
+            }
             return;
         }
 
@@ -230,9 +289,35 @@ public class PostcardService {
             return;
         }
         try {
-            generateForWeek(userId, window, existing.orElse(null));
+            PostcardEntity created;
+            try {
+                created = repository.saveAndFlush(new PostcardEntity(userId, window.start(), window.end(), now));
+            } catch (DataIntegrityViolationException duplicate) {
+                // 另一个请求已先取得本周生成资格：不发模型，返回已有结果或生成中状态。
+                return;
+            }
+            try {
+                generateForWeek(userId, window, created);
+            } catch (RuntimeException ex) {
+                releaseClaimForRetry(created.getId(), now);
+                throw ex;
+            }
         } finally {
             inFlight.decrementAndGet();
+        }
+    }
+
+    /** 生成异常中断时把占位标记为可立即重试（保留 GENERATING，updated_at 调到 stale 之前）。 */
+    private void releaseClaimForRetry(long id, Instant now) {
+        try {
+            repository.findById(id).ifPresent(e -> {
+                if (STATUS_GENERATING.equals(e.getStatus())) {
+                    e.invalidateAfterSourceDeletion(now.minusMillis(GENERATION_STALE_MS + 1000L));
+                    repository.save(e);
+                }
+            });
+        } catch (Exception ignored) {
+            // 清除失败时留待 stale 超时后正常接管
         }
     }
 

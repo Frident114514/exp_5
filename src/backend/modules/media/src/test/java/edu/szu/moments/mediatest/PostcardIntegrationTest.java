@@ -12,7 +12,13 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -349,6 +355,90 @@ class PostcardIntegrationTest {
         assertThat(card.path("topTags").size()).isEqualTo(2);
         assertThat(card.path("topTags").get(0).asText()).isEqualTo("图书馆");
         assertThat(card.path("topTags").get(1).asText()).isEqualTo("操场");
+    }
+
+    @Test
+    void concurrentFirstReadClaimsSingleGenerationAndReturnsGeneratingStatus() throws Exception {
+        createPostInLastWeek("并发首读动态", "[\"图书馆\"]");
+        AtomicInteger modelCalls = new AtomicInteger();
+        CountDownLatch modelEntered = new CountDownLatch(1);
+        CountDownLatch releaseModel = new CountDownLatch(1);
+        llmGatewayClient.setTransportForTest((sys, user, timeout) -> {
+            modelCalls.incrementAndGet();
+            modelEntered.countDown();
+            assertThat(releaseModel.await(5, TimeUnit.SECONDS)).isTrue();
+            return "{\"title\":\"校园一周\",\"body\":\"这一周你在校园留下一条真实动态，图书馆的灯和操场的风都记得，慢慢翻看时仍会觉得温暖而踏实。\"}";
+        });
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<String> first = pool.submit(() -> {
+                collaborators.as(1, Role.USER);
+                var resp = mvc.perform(get("/api/v1/postcards/latest")).andReturn().getResponse();
+                return resp.getStatus() + "|" + resp.getContentAsString(StandardCharsets.UTF_8);
+            });
+            assertThat(modelEntered.await(3, TimeUnit.SECONDS)).isTrue();
+
+            // 首个请求正在调用模型时，同一账号并发再读：应返回 200 生成中状态，不再调用模型、不冲突 409。
+            Future<String> second = pool.submit(() -> {
+                collaborators.as(1, Role.USER);
+                var resp = mvc.perform(get("/api/v1/postcards/latest")).andReturn().getResponse();
+                return resp.getStatus() + "|" + resp.getContentAsString(StandardCharsets.UTF_8);
+            });
+            String secondResult = second.get(3, TimeUnit.SECONDS);
+            assertThat(secondResult).startsWith("200|");
+            JsonNode secondData = json.readTree(secondResult.substring(secondResult.indexOf('|') + 1)).path("data");
+            assertThat(secondData.path("generating").asBoolean()).isTrue();
+            assertThat(secondData.path("hasNew").asBoolean()).isFalse();
+            assertThat(secondData.path("postcard").isNull() || secondData.path("postcard").isMissingNode()).isTrue();
+            assertThat(modelCalls.get()).isEqualTo(1);
+
+            releaseModel.countDown();
+            String firstResult = first.get(3, TimeUnit.SECONDS);
+            assertThat(firstResult).startsWith("200|");
+            assertThat(modelCalls.get()).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM memory_postcards", Integer.class)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT status FROM memory_postcards", String.class)).isEqualTo("READY");
+
+            // 生成完成后再次读取：返回已有结果，不重新生成
+            mvc.perform(get("/api/v1/postcards/latest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.hasNew").value(true))
+                .andExpect(jsonPath("$.data.generating").value(false))
+                .andExpect(jsonPath("$.data.postcard.postCount").value(1));
+            assertThat(modelCalls.get()).isEqualTo(1);
+        } finally {
+            releaseModel.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void nextWeekWithoutPostsDoesNotPromptOldUnreadPostcard() throws Exception {
+        createPostInLastWeek("上周动态", "[\"图书馆\"]");
+        llmGatewayClient.setTransportForTest((sys, user, timeout) ->
+            "{\"title\":\"校园一周\",\"body\":\"这一周你在校园留下一条真实动态，图书馆的灯和操场的风都记得，慢慢翻看时仍会觉得温暖而踏实。\"}");
+        mvc.perform(get("/api/v1/postcards/latest"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.hasNew").value(true))
+            .andExpect(jsonPath("$.data.postcard.weekStartDate").value("2026-12-07"));
+
+        // 不标记已读，跨到下一周：本周回顾周期（12-14~12-20）无动态，不应拿更早的未读卡提醒
+        clock.set(Instant.parse("2026-12-25T10:00:00Z"));
+        String body = mvc.perform(get("/api/v1/postcards/latest"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        JsonNode data = json.readTree(body).path("data");
+        assertThat(data.path("hasNew").asBoolean()).isFalse();
+        assertThat(data.path("postcard").isNull() || data.path("postcard").isMissingNode()).isTrue();
+        assertThat(data.path("generating").asBoolean()).isFalse();
+
+        // 旧卡仍保留在历史列表，且仍是未读
+        mvc.perform(get("/api/v1/postcards"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(1))
+            .andExpect(jsonPath("$.data.items[0].weekStartDate").value("2026-12-07"))
+            .andExpect(jsonPath("$.data.items[0].read").value(false));
     }
 
     @Test
