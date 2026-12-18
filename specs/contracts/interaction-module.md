@@ -82,3 +82,18 @@ GET /api/v1/users/me/post-stats 仅本人普通用户，拒绝 userId。200 的 
 同用户相同 clientRequestId 只创建一次。相同键换图、换正文或换帖返回 409 CONFLICT。无键图片依靠媒体独占约束防止二次绑定。示例成功项 {"id":81,"author":{"id":9,"nickname":"测试同学"},"content":"","createdAt":"2026-12-17T08:00:00Z","images":[{"id":21,"url":"/api/v1/media/21/content","thumbnailUrl":"/api/v1/media/21/thumbnail","width":640,"height":480}]}。旧评论 images 为 []。正文与图片皆空返回 400，提交 4 张图片的提示为“最多选择三张图片”。
 
 称号 code 为 LIKES、COMMENTS、RATING，各只取最高级。点赞与评论按 10、50、200；评分至少 10 条并用总分和记录数直接比较 4.0、4.5、4.8。currentValue 为展示数值，level 为 1–3，最高档 nextThreshold=null。统计采用单条查询，复用 M02 当前公开条件，排除本人和失效账号，按互动类型分别累计。不得提交其他人的 userId。
+
+## 第五周 · 本人创作足迹（M04，2026-12-18）
+
+普通用户携带 Bearer 登录凭证请求 GET /api/v1/users/me/creation-footprint?range=WEEK。仅允许一个可选参数 range，取 WEEK、MONTH 或 ALL（默认）。未登录 401，管理身份 403，非法范围、重复参数或指定 userId 等返回 400。成功响应 data 示例：
+
+```json
+{
+  "overview": {"postCount":2,"activeDays":1},
+  "trend":[{"date":"2026-12-18","postCount":2}],
+  "topTags":[{"name":"校园","postCount":2}],
+  "interactions":{"totalLikes":1,"totalComments":0,"rating":{"average":3.7,"count":3}}
+}
+```
+
+按本人当前公开动态的发布时间选帖（预约用 publish_at，其余用 created_at）。北京时间周一或每月 1 日零时起，至下一周期零时前。ALL 不设周期限制。趋势按北京时间升序，仅含有发布的日期。标签按关联帖子数降序，平局按名称 UTF-8 字节序、ID 升序，最多五项。无帖时计数为零、列表为空。互动统计所选帖子截至查询时的有效外部互动，评分按所有有效记录等权计算，四舍五入一位，无评分 average 为 null。累计称号仍读取 post-stats，不按周期重新授予。无需模型、提示词、缓存或额外上传。M05 直接读取四组字段，M03 继续维护明信片失效机制。

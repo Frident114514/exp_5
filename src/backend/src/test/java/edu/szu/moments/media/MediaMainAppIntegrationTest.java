@@ -201,6 +201,39 @@ class MediaMainAppIntegrationTest {
     }
 
     @Test
+    void privateFootprintGroupsByShanghaiDayAndLimitsTags() throws Exception {
+        String url = "/users/me/creation-footprint";
+        String owner = newUser();
+        String other = newUser();
+        request(null, HttpMethod.GET, url, null, 401);
+        for (String query : List.of("?userId=1", "?range=DAY", "?range=WEEK&range=ALL")) {
+            request(other, HttpMethod.GET, url + query, null, 400);
+        }
+        long old = request(owner, HttpMethod.POST, "/posts",
+            Map.of("text","旧动态","mediaIds",List.of(),"tags",List.of("a","b","c","d","z")),200).path("id").asLong();
+        db.update("UPDATE posts SET created_at='2001-01-01 16:00:00' WHERE id=?",old);
+        request(owner, HttpMethod.POST, "/posts",
+            Map.of("text","新动态","mediaIds",List.of(),"tags",List.of("e","z")),200);
+        var empty = request(other,HttpMethod.GET,url,null,200);
+        assertThat(empty.path("overview").path("postCount").asInt(-1)).isZero();
+        assertThat(empty.at("/interactions/rating/average").isNull()).isTrue();
+        for (String range : List.of("WEEK","MONTH")) {
+            var recent = request(owner,HttpMethod.GET,url+"?range="+range,null,200);
+            assertThat(recent.at("/overview/postCount").asInt()).isOne();
+            assertThat(recent.path("topTags").size()).isEqualTo(2);
+        }
+        var all = request(owner,HttpMethod.GET,url,null,200);
+        assertThat(all).isEqualTo(request(owner,HttpMethod.GET,url+"?range=ALL",null,200));
+        assertThat(all.size()).isEqualTo(4);
+        assertThat(all.at("/overview/activeDays").asInt()).isEqualTo(2);
+        assertThat(all.at("/trend/0/date").asText()).isEqualTo("2001-01-02");
+        assertThat(all.path("topTags").size()).isEqualTo(5);
+        assertThat(all.at("/topTags/0/name").asText()).isEqualTo("z");
+        assertThat(all.at("/topTags/0/postCount").asInt()).isEqualTo(2);
+        assertThat(all.at("/topTags/4/name").asText()).isEqualTo("d");
+    }
+
+    @Test
     void weightedStatsExcludeSelfAndRetractWhenHidden() throws Exception {
         String owner = newUser();
         String first = newUser();
@@ -223,15 +256,28 @@ class MediaMainAppIntegrationTest {
         assertThat(result.path("totalLikes").asInt()).isOne();
         assertThat(result.path("ratingCount").asInt()).isEqualTo(3);
         assertThat(result.path("rating").path("average").asDouble()).isEqualTo(3.7);
+        String footprint = "/users/me/creation-footprint";
+        var received = request(owner,HttpMethod.GET,footprint,null,200).path("interactions");
+        assertThat(received.path("rating")).isEqualTo(result.path("rating"));
+        assertThat(received.path("totalLikes").asInt()).isOne();
+        request(second,HttpMethod.PUT,path+"/rating",Map.of("score",3),200);
+        var changed = request(owner,HttpMethod.GET,footprint,null,200);
+        assertThat(changed.at("/interactions/rating/average").asDouble()).isEqualTo(3.0);
+        assertThat(changed.at("/interactions/rating/count").asInt()).isEqualTo(3);
         request(first,HttpMethod.DELETE,path+"/like",null,200);
         assertThat(request(owner,HttpMethod.GET,stats,null,200).path("totalLikes").asInt()).isZero();
         long image = uploadFile(first, "c.png", MediaType.IMAGE_PNG, createTestPng(20,20));
         request(first,HttpMethod.POST,path+"/comments",Map.of("content","图文","imageIds",List.of(image)),200);
+        assertThat(request(owner,HttpMethod.GET,footprint,null,200).at("/interactions/totalComments").asInt()).isOne();
         db.update("UPDATE posts SET kind='HELP_WANTED' WHERE id=?",a);
+        assertThat(request(owner,HttpMethod.GET,footprint,null,200).at("/overview/postCount").asInt()).isOne();
         assertThat(request(owner,HttpMethod.GET,stats,null,200).path("ratingCount").asInt()).isOne();
         assertThat(http.getForEntity(API+"/media/"+image+"/content",byte[].class).getStatusCode().value()).isEqualTo(404);
         db.update("UPDATE posts SET kind='NORMAL' WHERE id=?",a);
         request(owner,HttpMethod.DELETE,path,null,200);
+        var remaining = request(owner,HttpMethod.GET,footprint,null,200);
+        assertThat(remaining.at("/interactions/totalComments").asInt(-1)).isZero();
+        assertThat(remaining.at("/interactions/rating/count").asInt()).isOne();
         assertThat(request(owner,HttpMethod.GET,stats,null,200).path("totalComments").asInt()).isZero();
         assertThat(http.getForEntity(API+"/media/"+image+"/content",byte[].class).getStatusCode().value()).isEqualTo(404);
     }

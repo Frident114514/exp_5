@@ -4,6 +4,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
+import java.util.HashMap;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.MultiValueMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -21,11 +29,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class PostStatsController {
-    private static final String SQL = """
+    private static final String VISIBLE = """
         WITH visible AS (
-            SELECT p.id FROM posts p LEFT JOIN appointments a ON a.post_id=p.id
+            SELECT p.id, DATE(CONVERT_TZ(COALESCE(a.publish_at,p.created_at),'+00:00','+08:00')) day_key
+            FROM posts p LEFT JOIN appointments a ON a.post_id=p.id
             WHERE p.author_id=:author AND %s
-        ), contributions AS (
+        """.formatted(DatabasePublicPostQuery.VISIBILITY);
+    private static final String CONTRIBUTIONS = """
+        , contributions AS (
             SELECT 1 likes,0 replies,NULL score FROM visible v JOIN post_likes l ON l.post_id=v.id
               JOIN users u ON u.id=l.user_id WHERE l.active AND u.status='ACTIVE' AND u.id<>:author
             UNION ALL
@@ -36,8 +47,8 @@ public class PostStatsController {
             SELECT 0,0,r.score FROM visible v JOIN ratings r ON r.post_id=v.id
               JOIN users u ON u.id=r.user_id WHERE u.status='ACTIVE' AND u.id<>:author
         )
-        SELECT SUM(likes),SUM(replies),SUM(score),COUNT(score) FROM contributions
-        """.formatted(DatabasePublicPostQuery.VISIBILITY);
+        SELECT SUM(likes),SUM(replies),SUM(score),COUNT(score),ROUND(AVG(score),1) FROM contributions
+        """;
 
     private final NamedParameterJdbcTemplate db;
     private final IdentityPort identity;
@@ -58,9 +69,63 @@ public class PostStatsController {
         var actor = identity.requireActor();
         if (actor.role() != Role.USER) throw PostFailure.forbidden("仅普通用户可查看本人统计");
         if (!params.isEmpty()) throw PostFailure.invalid("只能查看本人的统计");
-        var result = db.queryForObject(SQL, Map.of("author", actor.id(), "now", Timestamp.from(clock.instant())),
+        var result = db.queryForObject(VISIBLE + ")" + CONTRIBUTIONS, Map.of("author", actor.id(), "now", Timestamp.from(clock.instant())),
             (rs, row) -> calculate(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4)));
         return ApiResponse.ok(result);
+    }
+
+    record Overview(long postCount, long activeDays) {}
+    record Day(String date, long postCount) {}
+    record Tag(String name, long postCount) {}
+    record Interactions(long totalLikes, long totalComments, RatingSummary rating) {}
+    record Footprint(Overview overview, List<Day> trend, List<Tag> topTags, Interactions interactions) {}
+
+    static String visiblePosts(String range, Instant now, Map<String, Object> args) {
+        if ("ALL".equals(range)) return VISIBLE + ")";
+        var zone = ZoneId.of("Asia/Shanghai");
+        var today = now.atZone(zone).toLocalDate();
+        var start = switch (range) {
+            case "WEEK" -> today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            case "MONTH" -> today.withDayOfMonth(1);
+            default -> throw PostFailure.invalid("range 仅支持 WEEK、MONTH 或 ALL");
+        };
+        var end = "WEEK".equals(range) ? start.plusWeeks(1) : start.plusMonths(1);
+        args.put("start", Timestamp.from(start.atStartOfDay(zone).toInstant()));
+        args.put("end", Timestamp.from(end.atStartOfDay(zone).toInstant()));
+        return VISIBLE + """
+            AND COALESCE(a.publish_at,p.created_at)>=:start
+            AND COALESCE(a.publish_at,p.created_at)<:end)
+            """;
+    }
+
+    @GetMapping("/api/v1/users/me/creation-footprint")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ApiResponse<Footprint> footprint(@RequestParam MultiValueMap<String,String> params) {
+        var actor = identity.requireActor();
+        if (actor.role() != Role.USER) throw PostFailure.forbidden("仅普通用户可查看本人足迹");
+        if (!params.isEmpty() && (params.size() != 1 || !params.containsKey("range")
+                || params.get("range").size() != 1)) {
+            throw PostFailure.invalid("仅可指定一次 range");
+        }
+        var now = clock.instant();
+        var args = new HashMap<String, Object>();
+        args.put("author", actor.id());
+        args.put("now", Timestamp.from(now));
+        String posts = visiblePosts(params.isEmpty() ? "ALL" : params.getFirst("range"), now, args);
+        var overview = db.queryForObject(posts + " SELECT COUNT(*),COUNT(DISTINCT day_key) FROM visible",
+            args, (rs, row) -> new Overview(rs.getLong(1), rs.getLong(2)));
+        var trend = db.query(posts + """
+            SELECT day_key,COUNT(*) FROM visible GROUP BY day_key ORDER BY day_key
+            """, args, (rs, row) -> new Day(rs.getString(1), rs.getLong(2)));
+        var tags = db.query(posts + """
+            SELECT t.name,COUNT(*) AS uses_count FROM visible v JOIN post_tags pt ON pt.post_id=v.id
+            JOIN tags t ON t.id=pt.tag_id GROUP BY t.id,t.name
+            ORDER BY uses_count DESC,CAST(t.name AS BINARY),t.id LIMIT 5
+            """, args, (rs, row) -> new Tag(rs.getString(1), rs.getLong(2)));
+        var received = db.queryForObject(posts + CONTRIBUTIONS, args,
+            (rs, row) -> new Interactions(rs.getLong(1), rs.getLong(2),
+                new RatingSummary(rs.getBigDecimal(5), rs.getLong(4))));
+        return ApiResponse.ok(new Footprint(overview, trend, tags, received));
     }
 
     static Stats calculate(long likes, long comments, long sum, long count) {

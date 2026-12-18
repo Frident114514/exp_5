@@ -1,0 +1,23 @@
+[INFO] Tests run: 139, Failures: 0, Errors: 0, Skipped: 0
+POST auth/register 201 OK
+POST auth/login 200 OK
+POST auth/register 201 OK
+POST auth/login 200 OK
+POST auth/register 201 OK
+POST auth/login 200 OK
+POST posts 200 OK
+POST posts 200 OK
+PUT posts/1/like 200 OK
+POST posts/1/comments 200 OK
+PUT posts/1/rating 200 OK
+PUT posts/2/rating 200 OK
+PUT posts/1/rating 200 OK
+GET users/me/creation-footprint?range=ALL 200 OK
+{'overview': {'postCount': 2, 'activeDays': 1}, 'trend': [{'date': '2026-12-18', 'postCount': 2}], 'topTags': [{'name': '校园', 'postCount': 2}], 'interactions': {'totalLikes': 1, 'totalComments': 1, 'rating': {'average': 3.7, 'count': 3}}}
+GET users/me/creation-footprint?range=WEEK 200 OK
+{'overview': {'postCount': 2, 'activeDays': 1}, 'trend': [{'date': '2026-12-18', 'postCount': 2}], 'topTags': [{'name': '校园', 'postCount': 2}], 'interactions': {'totalLikes': 1, 'totalComments': 1, 'rating': {'average': 3.7, 'count': 3}}}
+GET users/me/creation-footprint?range=MONTH 200 OK
+{'overview': {'postCount': 2, 'activeDays': 1}, 'trend': [{'date': '2026-12-18', 'postCount': 2}], 'topTags': [{'name': '校园', 'postCount': 2}], 'interactions': {'totalLikes': 1, 'totalComments': 1, 'rating': {'average': 3.7, 'count': 3}}}
+DELETE posts/1 200 OK
+GET users/me/creation-footprint 200 OK
+{'overview': {'postCount': 1, 'activeDays': 1}, 'trend': [{'date': '2026-12-18', 'postCount': 1}], 'topTags': [{'name': '校园', 'postCount': 1}], 'interactions': {'totalLikes': 0, 'totalComments': 0, 'rating': {'average': 1.0, 'count': 1}}}
