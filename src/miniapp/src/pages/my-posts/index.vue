@@ -1,5 +1,6 @@
 <template>
   <view class="page-shell">
+    <button @tap="goBack('profile')">返回</button>
     <AppHeader
       eyebrow="我的动态"
       title="我的动态"
@@ -133,7 +134,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onPullDownRefresh, onShow } from '@dcloudio/uni-app'
+import { onBackPress, onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import AppHeader from '@/components/AppHeader.vue'
 import OwnPostCard from '@/components/OwnPostCard.vue'
 import StatusPanel from '@/components/StatusPanel.vue'
@@ -142,6 +143,14 @@ import { getMyPostStats } from '@/api/interaction'
 import type { AuthUser } from '@/api/session'
 import type { MyPostStats, PostStatsBadge, PostView } from '@/api/types'
 import { getErrorMessage } from '@/utils/errors'
+import { goBack } from '@/utils/navigate'
+
+// 发布页为 tab 页，跳转或刷新后可能只剩当前页；不能让默认返回退出 H5。
+onBackPress(() => {
+  if (getCurrentPages().length > 1) return false
+  goBack('profile')
+  return true
+})
 
 const PAGE_SIZE = 5
 const currentUser = ref<AuthUser | null>(getCurrentUser())

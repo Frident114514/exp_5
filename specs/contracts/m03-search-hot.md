@@ -217,3 +217,8 @@
    - `MOMENTS_LLM_TIMEOUT_MS`（默认 `3000` ms）
    - `MOMENTS_LLM_DAILY_GLOBAL_QUOTA` / `MOMENTS_LLM_DAILY_USER_QUOTA`（默认全站 `200` 次/天、单用户 `20` 次/天）
 2. 任何超时、额度耗尽、密钥缺失或第三方 5xx/格式异常都会触发静默降级，保证搜索主链路可用，并在日志中屏蔽敏感密钥。
+# 2026-12-18 发布文案与标签建议补充
+
+`POST /api/v1/search/post-suggestions` 在原有 `text`、`existingTags`、`maxTags` 基础上增加可选 `style`。省略或空白使用 `NATURAL`；支持 `NATURAL`（自然日常）、`LITERARY`（清新文艺）、`MELANCHOLY`（含蓄伤感）、`SUNNY`（阳光积极）、`CHUNIBYO`（中二热血），其他值返回 400。风格只改变表达，不改变原意或编造经历。返回仍为 `suggestedText`、`suggestedTags` 等既有字段，标签去重并排除 `existingTags`，不自动采用、不发布动态。
+
+建议客户端使用 25000ms 超时，普通请求保持 15000ms。模型失败时仍用原草稿和规则标签回退，不声称已经按所选风格生成成功。图片/视频联合建议尚未实现，当前接口仅分析文字；后续 `mediaIds`、素材归属校验和视频关键帧要求见第4周分工的 2026-12-18 追加章节。

@@ -247,9 +247,16 @@ public class SiteSearchService {
         String text = request.text().trim();
         int maxTags = request.maxTags() == null ? 5 : Math.max(1, Math.min(8, request.maxTags()));
         List<String> existing = request.existingTags() == null ? List.of() : request.existingTags();
+        PostWritingStyle style;
+        try {
+            style = request.style() == null || request.style().isBlank()
+                ? PostWritingStyle.NATURAL : PostWritingStyle.valueOf(request.style());
+        } catch (IllegalArgumentException ex) {
+            throw MediaFailure.invalidFile("请选择支持的文案风格");
+        }
 
         LlmOutcome<PostSuggestionPayload> llmOutcome = llmClient.suggestPostDraftAndTags(
-            text, existing, maxTags, actor.id()
+            text, existing, maxTags, actor.id(), style
         );
         if (llmOutcome.succeeded() && llmOutcome.value() != null) {
             PostSuggestionPayload payload = llmOutcome.value();

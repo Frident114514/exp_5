@@ -108,15 +108,17 @@ public class LlmGatewayClient {
     public LlmOutcome<PostSuggestionPayload> suggestPostDraftAndTags(String text,
                                                                      List<String> existingTags,
                                                                      int maxTags,
-                                                                     Long actorUserId) {
+                                                                     Long actorUserId,
+                                                                     PostWritingStyle style) {
         QuotaDecision gate = checkAndConsumeQuota(actorUserId);
         if (!gate.allowed()) {
             return LlmOutcome.fallback(gate.reason());
         }
         String systemPrompt = """
-            你是校园动态发布辅助助手。请根据用户已输入的草稿，提供1条润色文案建议（不超过150字，保持原意不编造事实）和最多 %d 个简洁校园标签（每个2-10字，不含#）。
+            你是校园动态发布辅助助手。请根据用户已输入的初步想法，以“%s”风格提供1条发布文案建议（不超过150字，保持原意不编造事实）和最多 %d 个简洁校园标签（每个2-10字，不含#，不重复已有标签）。
+            风格只影响表达，不能编造地点、人物、事件或经历。标签必须贴合实际内容，不为了凑数而生成。
             只允许返回 JSON：{"suggestedText":"...","suggestedTags":["..."],"reason":"建议理由"}
-            """.formatted(maxTags);
+            """.formatted(style.label, maxTags);
         String userPrompt = "当前正文：" + text + "\n已有标签：" + (existingTags == null ? List.of() : existingTags);
         try {
             String rawContent = transport.chatCompletion(
@@ -134,7 +136,8 @@ public class LlmGatewayClient {
                     if (clean.startsWith("#")) {
                         clean = clean.substring(1).trim();
                     }
-                    if (!clean.isEmpty() && !tags.contains(clean) && tags.size() < maxTags) {
+                    if (!clean.isEmpty() && !tags.contains(clean)
+                        && (existingTags == null || !existingTags.contains(clean)) && tags.size() < maxTags) {
                         tags.add(clean);
                     }
                 }

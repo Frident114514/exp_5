@@ -517,6 +517,37 @@ class SearchAndHotIntegrationTest {
     }
 
     @Test
+    void passesSelectedWritingStyleAndFiltersExistingTags() throws Exception {
+        llmGatewayClient.setTransportForTest((sys, user, timeout) -> {
+            assertThat(sys).contains("清新文艺", "不编造事实");
+            assertThat(user).contains("晚霞", "生活");
+            return "{\"suggestedText\":\"晚霞落在校园的肩头\",\"suggestedTags\":[\"生活\",\"校园晚霞\",\"校园晚霞\"],\"reason\":\"供参考\"}";
+        });
+        mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"操场看晚霞\",\"existingTags\":[\"生活\"],\"maxTags\":3,\"style\":\"LITERARY\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.autoApplied").value(false))
+            .andExpect(jsonPath("$.data.suggestedText").value("晚霞落在校园的肩头"))
+            .andExpect(jsonPath("$.data.suggestedTags.length()").value(1))
+            .andExpect(jsonPath("$.data.suggestedTags[0]").value("校园晚霞"));
+    }
+
+    @Test
+    void rejectsUnknownWritingStyleBeforeCallingModel() throws Exception {
+        AtomicInteger calls = new AtomicInteger();
+        llmGatewayClient.setTransportForTest((sys, user, timeout) -> {
+            calls.incrementAndGet();
+            return "{}";
+        });
+        mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"晚霞\",\"style\":\"UNKNOWN\"}"))
+            .andExpect(status().isBadRequest());
+        assertThat(calls).hasValue(0);
+    }
+
+    @Test
     void returnsReadOnlyDishAndTeacherSuggestionsWithoutAutoWriting() throws Exception {
         long postsBefore = jdbc.queryForObject("SELECT COUNT(*) FROM posts", Long.class);
         long mediaBefore = mediaRepository.count();

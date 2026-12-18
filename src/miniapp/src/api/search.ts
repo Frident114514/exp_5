@@ -97,6 +97,7 @@ export function suggestPostText(
   text: string,
   existingTags: string[] = [],
   maxTags = 4,
+  style = 'NATURAL',
 ): Promise<PostSuggestionResult> {
   const trimmed = text.trim()
   if (trimmed.length === 0) {
@@ -106,7 +107,8 @@ export function suggestPostText(
     text: trimmed,
     existingTags,
     maxTags,
-  })
+    style,
+  }, { timeout: SEARCH_TIMEOUT })
 }
 
 /** 菜品/老师关联候选；必须由用户确认后随发帖/编辑提交，此处不做写入。 */
@@ -123,5 +125,5 @@ export function suggestEntities(
     text: trimmed,
     targetTypes,
     maxSuggestions,
-  })
+  }, { timeout: SEARCH_TIMEOUT })
 }

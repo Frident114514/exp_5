@@ -38,13 +38,17 @@ export function openRoute(name: RouteName, params: RouteParams = {}, options: Op
 }
 
 /** 返回上一页；没有上一页（例如从分享进入）时回到首页。 */
-export function goBack(): void {
+export function goBack(fallback: RouteName = 'home'): void {
   const pages = getCurrentPages()
   if (pages.length > 1) {
     uni.navigateBack({ delta: 1 })
     return
   }
-  uni.reLaunch({ url: ROUTES.home.path })
+  if (fallback === 'home') {
+    uni.reLaunch({ url: ROUTES.home.path })
+    return
+  }
+  openRoute(fallback, {}, { replace: true })
 }
 
 /** 当前页面的完整路径（含查询串），用于登录后回跳。 */

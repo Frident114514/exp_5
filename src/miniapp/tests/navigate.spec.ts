@@ -3,6 +3,7 @@ import { installUniStub, type UniStub } from './helpers/uni-stub'
 import { authStore, resetAuthStoreForTest } from '../src/stores/auth'
 import {
   currentRouteUrl,
+  goBack,
   decodeRouteParam,
   isSafeInternalPath,
   navigateAfterLogin,
@@ -11,6 +12,19 @@ import {
 } from '../src/utils/navigate'
 
 let stub: UniStub
+
+describe('我的动态返回', () => {
+  it('有上一页时正常返回，不另建页面', () => {
+    stub.setPages([{ route: 'pages/profile/index' }, { route: 'pages/my-posts/index' }])
+    goBack('profile')
+    expect(stub.calls.navigations).toEqual([{ type: 'navigateBack', delta: 1 }])
+  })
+  it('直接进入或刷新后回个人资料 tab，不退出到浏览器起始页', () => {
+    stub.setPages([{ route: 'pages/my-posts/index' }])
+    goBack('profile')
+    expect(stub.calls.navigations).toEqual([{ type: 'switchTab', url: '/pages/profile/index' }])
+  })
+})
 
 beforeEach(() => {
   stub = installUniStub()

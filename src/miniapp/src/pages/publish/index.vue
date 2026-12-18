@@ -179,6 +179,9 @@
 
         <!-- 文案与标签建议：只读建议，用户确认后采用 -->
         <view class="suggest-section">
+          <picker :range="writingStyles" range-key="label" :value="writingStyleIndex" @change="writingStyleIndex = Number($event.detail.value)">
+            <view>文案风格：{{ writingStyles[writingStyleIndex].label }} ▾</view>
+          </picker>
           <view class="suggest-head">
             <text class="section-label">文案与标签建议</text>
             <view
@@ -378,6 +381,14 @@ const apiErrorMessage = ref('')
 const submitHint = ref('')
 
 const suggestion = ref<PostSuggestionResult | null>(null)
+const writingStyles = [
+  { value: 'NATURAL', label: '自然日常' },
+  { value: 'LITERARY', label: '清新文艺' },
+  { value: 'MELANCHOLY', label: '含蓄伤感' },
+  { value: 'SUNNY', label: '阳光积极' },
+  { value: 'CHUNIBYO', label: '中二热血' },
+]
+const writingStyleIndex = ref(0)
 const suggestLoading = ref(false)
 const suggestError = ref('')
 
@@ -705,8 +716,15 @@ async function requestSuggestions(): Promise<void> {
   }
   suggestLoading.value = true
   suggestError.value = ''
+  suggestion.value = null
+  const draftSnapshot = JSON.stringify([text.value, tags.value, writingStyleIndex.value])
   try {
-    suggestion.value = await suggestPostText(text.value, tags.value, Math.max(1, MAX_TAGS - tags.value.length))
+    const result = await suggestPostText(text.value, tags.value, Math.max(1, MAX_TAGS - tags.value.length), writingStyles[writingStyleIndex.value].value)
+    if (draftSnapshot !== JSON.stringify([text.value, tags.value, writingStyleIndex.value])) {
+      suggestError.value = '内容或风格已修改，请重新获取建议'
+      return
+    }
+    suggestion.value = result
   } catch (error) {
     suggestError.value = describeError(error)
     suggestion.value = null

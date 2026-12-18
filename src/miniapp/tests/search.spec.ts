@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { installUniStub, type UniStub } from './helpers/uni-stub'
 import { resetUnauthorizedThrottle } from '../src/api/http'
-import { searchNatural } from '../src/api/search'
+import { searchNatural, suggestPostText, suggestEntities } from '../src/api/search'
 import { resetAuthStoreForTest } from '../src/stores/auth'
 
 let stub: UniStub
@@ -20,6 +20,15 @@ function respondOk(data: unknown): void {
 }
 
 describe('searchNatural', () => {
+  it('发布建议和关联建议等待服务端模型预算，不沿用 15 秒的普通请求超时', async () => {
+    respondOk({ suggestedText: '周末校园散步', suggestedTags: ['校园'] })
+    await suggestPostText(' 校园散步 ', ['生活'], 3, 'LITERARY')
+    expect(stub.calls.requests[0].timeout).toBe(25000)
+    expect(stub.calls.requests[0].data).toEqual({ text: '校园散步', existingTags: ['生活'], maxTags: 3, style: 'LITERARY' })
+    respondOk({ suggestions: [] })
+    await suggestEntities('饭堂推荐')
+    expect(stub.calls.requests[1].timeout).toBe(25000)
+  })
   it('搜索专用超时为 25 秒，通用请求默认预算不受影响', async () => {
     respondOk({
       query: '食堂',

@@ -10,6 +10,7 @@ import {
   resolveMediaOrigin,
 } from '../src/config/env'
 
+
 describe('normalizeBaseUrl', () => {
   it('去掉末尾斜杠，避免拼出双斜杠路径', () => {
     expect(normalizeBaseUrl('http://127.0.0.1:8080/api/v1/', DEFAULT_API_BASE_URL)).toBe(
@@ -65,6 +66,11 @@ describe('buildMediaUrl', () => {
 })
 
 describe('absoluteMediaUrl', () => {
+  it('H5 同源代理下，列表缩略图和详情原图不指向访问者的 localhost', () => {
+    expect(absoluteMediaUrl('/api/v1/media/13/thumbnail', '')).toBe('/api/v1/media/13/thumbnail')
+    expect(absoluteMediaUrl('/api/v1/media/13/content', '')).toBe('/api/v1/media/13/content')
+  })
+
   it('服务端 url 已含 /api/v1，只补协议与主机，不重复拼接', () => {
     expect(absoluteMediaUrl('/api/v1/media/33/content', 'http://host:8080')).toBe(
       'http://host:8080/api/v1/media/33/content'

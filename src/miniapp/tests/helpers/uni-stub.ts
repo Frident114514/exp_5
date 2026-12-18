@@ -16,7 +16,7 @@ export interface UniRequestOptions {
 }
 
 export interface UniNavigationCall {
-  type: 'navigateTo' | 'redirectTo' | 'reLaunch' | 'navigateBack'
+  type: 'navigateTo' | 'redirectTo' | 'reLaunch' | 'navigateBack' | 'switchTab'
   url?: string
   delta?: number
 }
@@ -78,6 +78,9 @@ export function installUniStub(options: { respond?: Responder } = {}): UniStub {
     },
     reLaunch: (nav: { url: string }) => {
       navigations.push({ type: 'reLaunch', url: nav.url })
+    },
+    switchTab: (nav: { url: string }) => {
+      navigations.push({ type: 'switchTab', url: nav.url })
     },
     navigateBack: (nav: { delta?: number } = {}) => {
       navigations.push({ type: 'navigateBack', delta: nav.delta })

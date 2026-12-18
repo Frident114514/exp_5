@@ -150,8 +150,17 @@ public final class SearchModels {
     public record PostSuggestionRequest(
         String text,
         List<String> existingTags,
-        Integer maxTags
+        Integer maxTags,
+        String style
     ) {}
+
+    public enum PostWritingStyle {
+        NATURAL("自然日常"), LITERARY("清新文艺"), MELANCHOLY("含蓄伤感"),
+        SUNNY("阳光积极"), CHUNIBYO("中二热血");
+
+        public final String label;
+        PostWritingStyle(String label) { this.label = label; }
+    }
 
     public record PostSuggestionResponse(
         String engineMode,

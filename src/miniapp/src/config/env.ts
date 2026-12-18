@@ -75,7 +75,10 @@ export function absoluteMediaUrl(url: string, origin: string = resolveMediaOrigi
   if (/^https?:\/\//i.test(url)) {
     return url
   }
-  const normalizedOrigin = normalizeBaseUrl(origin, DEFAULT_MEDIA_ORIGIN)
   const path = url.startsWith('/') ? url : `/${url}`
+  // H5 的 /api/v1 走同源代理，空媒体源必须保留相对路径。
+  // 回退到 localhost 会让手机向自身的 8080 请求图片和视频。
+  if (!origin.trim()) return path
+  const normalizedOrigin = normalizeBaseUrl(origin, DEFAULT_MEDIA_ORIGIN)
   return `${normalizedOrigin}${path}`
 }
