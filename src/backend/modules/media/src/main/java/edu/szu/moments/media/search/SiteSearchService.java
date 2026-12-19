@@ -352,11 +352,21 @@ public class SiteSearchService {
 
         if (llmOutcome.succeeded() && llmOutcome.value() != null) {
             PostSuggestionPayload payload = llmOutcome.value();
-            String suggested = payload.suggestedText() != null ? payload.suggestedText() : rawText;
-            return new PostSuggestionResponse(
-                MODE_LLM, null, false, suggested, payload.suggestedTags(),
-                buildSuggestionReason(payload.reason(), resolved)
-            );
+            if (hasUsableSuggestion(payload)) {
+                String suggested = payload.suggestedText() != null ? payload.suggestedText() : rawText;
+                return new PostSuggestionResponse(
+                    MODE_LLM, null, false, suggested, payload.suggestedTags(),
+                    buildSuggestionReason(payload.reason(), resolved)
+                );
+            }
+            // 模型“成功”却既无文案也无合规标签：同样不能让前端误判为已生成建议。
+            llmOutcome = LlmOutcome.fallback("模型未产出可用建议");
+        }
+
+        if (rawText.isEmpty()) {
+            // 只有素材（含视频关键帧）、没有文字想法，且模型超时/失败/空结果时：
+            // 返回明确失败状态与可操作提示，不回传空文案 + 凭空规则标签，也不把未经看图的通用文案包装成看图成果。
+            throw MediaFailure.invalidFile("暂时无法根据素材生成建议，请补充文字想法或稍后重试");
         }
 
         List<String> fallbackTags = suggestTagsByRule(textForRule, existing, maxTags);
@@ -366,8 +376,18 @@ public class SiteSearchService {
             false,
             rawText,
             fallbackTags,
-            buildSuggestionReason("基于真实内容匹配推荐的校园标签，可自行决定是否采用", resolved)
+            buildSuggestionReason("先按文字内容匹配了校园标签，可继续手动编辑或稍后重试", resolved)
         );
+    }
+
+    /** 只有非空文案或非空合规标签才算一条可展示的建议，避免 200 空结果被当成建议成功。 */
+    private static boolean hasUsableSuggestion(PostSuggestionPayload payload) {
+        if (payload == null) {
+            return false;
+        }
+        String text = payload.suggestedText();
+        return (text != null && !text.isBlank())
+            || (payload.suggestedTags() != null && !payload.suggestedTags().isEmpty());
     }
 
     /** 计算总预算内的剩余超时，并受单次调用上限约束。 */

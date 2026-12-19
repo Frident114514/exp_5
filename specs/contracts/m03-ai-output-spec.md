@@ -129,7 +129,58 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
 | 正常（纯文字/单图/多图/视频/只有媒体） | 返回 `suggestedText` + 去重标签，`autoApplied=false` |
 | 数据不足（上传未完成/他人素材/删除过期素材） | 400 明确提示，或安全跳过超预算素材并在 reason 中提示分批，不调用/不虚构 |
 | 只有素材且全部解析失败（无正文） | 400「请重新选择素材或填写想法」，不调用模型、不返回通用文案 |
+| 只有素材、模型超时/失败/返回空结果（无正文，2026-12-19 复验整改） | 400「暂时无法根据素材生成建议，请补充文字想法或稍后重试」，**不再返回 200 空文案 + 凭空「校园日常」标签** |
 | 模型超时/不支持图像消息（含真实 HTTP 4xx 拒绝 `image_url`） | 记录真实返回（HTTP 状态/超时），用同一模型按纯文字再请求一次（总预算内、最多 2 次调用、不重复扣额度）；仍失败则回退规则标签与原文，不假装看图 |
+
+### 失败时前端可用结果约定（2026-12-19 复验整改，供 M05 接线）
+
+**字段分工**：`engineMode`、`fallbackReason` 为内部/诊断字段，**不作为用户展示文案**；`reason` 是可展示的简短建议理由与可操作提示；`autoApplied` 恒为 `false`，不自动改草稿、不自动发布。前端不展示提示词、网络路径、内部异常、超时/回退过程字样。
+
+**服务端判定**：模型返回「成功」但 `suggestedText` 为空且 `suggestedTags` 为空时，视为**未产出可用建议**，与超时/失败同样处理；无正文时一律走明确失败状态，有正文时才允许回退原文 + 规则标签。
+
+| 类别 | HTTP | 可展示结果 | 按钮恢复 |
+| --- | --- | --- | --- |
+| 成功 | 200 + `engineMode=LLM` | 非空 `suggestedText`、合规 `suggestedTags`、`reason` | 恢复「重新建议」按钮，展示「采用」 |
+| 部分素材不可用 | 200（`reason` 含「有 N 个素材无法解析…请重新选择素材或仅依据文字」或「超出分析预算被跳过，可分批选择」） | 依据可用素材/文字生成的建议 + 简短提示 | 恢复按钮，允许用户重新选素材后再请求 |
+| 超时/模型不可用（有正文） | 200 + `engineMode=FALLBACK_KEYWORD` | 原文 + 按文字匹配的标签，`reason`=「先按文字内容匹配了校园标签，可继续手动编辑或稍后重试」 | 恢复按钮，可继续手动编辑或稍后重试，不自动重试 |
+| 无有效输入 / 只有素材且无法生成 | 400 | 顶层 `message` 简短提示（见下方示例） | 恢复按钮并展示 `message`，不显示「采用」 |
+
+**JSON 示例**（统一包装为 `code/data/message`，示例值均为脱敏测试数据）：
+
+1. 成功（`code=OK`，`data` 内为建议字段）：
+
+```json
+{"code":"OK","data":{"engineMode":"LLM","fallbackReason":null,"autoApplied":false,
+  "suggestedText":"分享一张校园照片","suggestedTags":["校园摄影"],
+  "reason":"依据画面与文字给出的建议"},"message":""}
+```
+
+2. 部分素材不可用（`reason` 给出可操作提示，仍可展示依据文字/可用素材的建议）：
+
+```json
+{"code":"OK","data":{"engineMode":"LLM","fallbackReason":null,"autoApplied":false,
+  "suggestedText":"今天在图书馆看到晚霞","suggestedTags":["校园晚霞"],
+  "reason":"依据文字给出建议（有 1 个素材无法解析，未据此生成画面描述，请重新选择素材或仅依据文字）"},"message":""}
+```
+
+3. 超时（有正文，规则兜底；`fallbackReason` 为内部诊断字段，不下发前端展示）：
+
+```json
+{"code":"OK","data":{"engineMode":"FALLBACK_KEYWORD",
+  "fallbackReason":"智能建议响应超时，已切换为本地标签推荐","autoApplied":false,
+  "suggestedText":"今天在图书馆看到晚霞","suggestedTags":["校园晚霞"],
+  "reason":"先按文字内容匹配了校园标签，可继续手动编辑或稍后重试"},"message":""}
+```
+
+4. 无有效输入 / 只有素材且模型超时（失败状态，`data=null`，前端展示 `message`）：
+
+```json
+{"code":"VALIDATION_ERROR","data":null,"message":"暂时无法根据素材生成建议，请补充文字想法或稍后重试"}
+```
+
+同类 400 文案还有「请先填写想法或选择素材」「所选素材无法分析，请重新选择素材或填写想法」。
+
+**接入注意**：前端只按 HTTP 状态 + `data.suggestedText/suggestedTags/reason` 决定展示；200 但 `suggestedText` 为空且 `suggestedTags` 为空时不显示「建议成功」，按可操作提示处理。本轮未新增字段、未改变既有字段类型，M05 可直接按上表接线；若后续需要更细的状态码，需先更新本契约并给 JSON 示例。
 
 ---
 
@@ -145,8 +196,12 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
 ## 自动测试结果（2026-12-19 二次复核后）
 
 - `cd src/backend && JAVA_HOME=<JDK21> ./mvnw.cmd -DskipTests compile` 通过。
-- `cd src/backend/modules/media && ../../mvnw.cmd test`：**72 项全部通过 + 4 项条件实测默认跳过**
-  - MediaInnovationUnitTest 4、MediaInputAndRangeTest 17、MediaIntegrationTest 12、PostcardIntegrationTest 14、PostcardMigrationUpgradeTest 1、SearchAndHotIntegrationTest 17、SuggestionMediaResolverTest 5、SuggestionBudgetTest 2；跳过的是仅显式开启的 `RealFfmpegFrameExtractionTest` 3 项与 `RealGatewayMultimodalProbeTest` 1 项。
+- `cd src/backend/modules/media && ../../mvnw.cmd test`：**76 项全部通过 + 5 项条件实测默认跳过**（2026-12-19 复验追加后）
+  - MediaInnovationUnitTest 4、MediaInputAndRangeTest 17、MediaIntegrationTest 12、PostcardIntegrationTest 14、PostcardMigrationUpgradeTest 1、SearchAndHotIntegrationTest 20、SuggestionMediaResolverTest 6、SuggestionBudgetTest 2；跳过的是仅显式开启的 `RealFfmpegFrameExtractionTest` 3 项、`RealGatewayMultimodalProbeTest` 1 项、`RealServiceSampleSeriesTest` 1 项。
+- 复验追加新增覆盖：
+  - 只有素材、模型超时 → 400「补充文字想法或稍后重试」且不发起纯文字回退；模型返回空 JSON → 同样 400，不标 `LLM` 成功；有正文超时 → 200 原文 + 规则标签与可操作提示，不暴露内部字样。
+  - FFmpeg 可执行文件不存在 → `failed=1`、抽帧临时目录 `m03-frames-*` 在 `finally` 释放。
+  - 真实服务连续样本 30 次（见「本轮复验：真实服务连续样本」）：显式开启后单独执行，结果单列，不计入常规测试通过数。
 - 二次复核新增覆盖：
   - 请求级预算：慢素材处理 300ms 后模型只拿到 ≤1200ms 的剩余预算；500ms 素材处理耗尽 350ms 总预算时不再调用模型、返回 `FALLBACK_KEYWORD` 且总耗时有界。
   - 连续抽帧超时：9 个视频各模拟 150ms 慢抽帧、400ms 请求预算下最多尝试 3 个，其余计 `skipped`；真实 ffmpeg 的 5 视频连续超时用例中 120ms 预算内只尝试 4 个，总耗时 <1.5s。
@@ -163,7 +218,7 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
   - 背景图：真实资源 200 `image/jpeg`、非法文件名 400、缺失文件 404。
   - 素材全失败：删除物理文件制造读图全失败后，只有素材无正文返回 400 且不调用模型；有正文时 reason 明确「素材无法解析、未据此生成画面描述」。
   - 真实网关错误：本地 HTTP 服务返回 400 拒绝 `image_url`，验证接通纯文字回退、恰好 2 次调用（第一次含 `image_url`、第二次不含）、个人额度只给 1 次仍成功（回退不重复扣费）；超时桩验证首次与回退 timeout 均受总预算约束。
-- 说明：自动测试通过 ≠ 真实网关稳定通过 ≠ 真机通过；本地已实测「模型能看图」与「FFmpeg 能抽帧」，但**图像请求存在约 1/3 的 25s 长尾挂起，不能称为稳定通过**；真实链路稳定性、共享环境直连、真机视觉效果仍不写成全面通过。
+- 说明：自动测试通过 ≠ 真实网关稳定通过 ≠ 真机通过；本地已实测「模型能看图」与「FFmpeg 能抽帧」，但**本机 30 次连续样本中 20 次在 15s 预算内未返回（纯文字同样受影响），不能称为稳定通过**；真实链路稳定性、共享环境直连、真机视觉效果仍不写成全面通过，详见「本轮复验：真实服务连续样本」。
 
 ## 真实环境实测（2026-12-19 补测，M03 本机）
 
@@ -193,9 +248,60 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
 **4. 可复现的条件测试**（默认跳过，显式开启才跑，不写死本机路径或密钥）：
 - `RealFfmpegFrameExtractionTest`（3 项）：`MOMENTS_TEST_FFMPEG=<ffmpeg 可执行文件>`；真实 MP4 抽帧可解码且两帧不同；无帧计 `failed=1`；5 个视频连续抽帧超时受 120ms 请求预算约束、剩余视频直接跳过。
 - `RealGatewayMultimodalProbeTest`（1 项）：`MOMENTS_TEST_REAL_GATEWAY=true` + `MOMENTS_LLM_API_KEY`；真实 `image_url` 经 `LlmGatewayClient.suggestPostDraftWithMedia` 成功返回且耗时有界。
-- 本机执行结果：条件测试 4 项全部通过；主后端编译通过；media 全量测试（默认不含条件测试）72 项通过、4 项条件测试跳过。
-- **稳定通过声明边界**：条件测试单次通过只说明「这次链路可用」，此前多轮探针中约 1/3 图像请求 25s 无响应，因此**不把真实网关看图登记为稳定通过**；默认测试集不包含任何依赖外网/ffmpeg 的用例，CI 结果不受该长尾影响。
+- `RealServiceSampleSeriesTest`（1 项，含 30 次串行真实接口调用）：`MOMENTS_TEST_SAMPLE_SERIES=true` + `MOMENTS_LLM_API_KEY` + `MOMENTS_TEST_FFMPEG`；统计与结论见「本轮复验：真实服务连续样本」。
+- 本机执行结果（历史批次）：条件测试曾 4 项全部通过；主后端编译通过；media 全量测试（默认不含条件测试）当时 72 项通过、4 项条件测试跳过。
+- **最近一次显式开启（2026-12-19 复验追加后）**：`RealFfmpegFrameExtractionTest` 3 项通过；`RealGatewayMultimodalProbeTest` 1 项**失败**——网关 20s 未返回，`succeeded=false`，与 30 次连续样本中 20 次超时的长尾一致。这是真实链路不稳定的直接证据，**不改写断言、不重试到通过、不记为通过**；`RealServiceSampleSeriesTest` 本轮单独执行成功（EXIT=0，30 次样本全部有归类）。常规测试集默认跳过这些用例，不受影响。
+- **稳定通过声明边界**：条件测试单次通过只说明「这次链路可用」，单次失败也只说明「这次链路不可用」；结论以连续样本的统计分布为准，**不把真实网关看图登记为稳定通过**；默认测试集不包含任何依赖外网/ffmpeg 的用例，CI 结果不受该长尾影响。
 
 **5. 二次复核整改（2026-12-19）**：请求级 deadline 从入口起算并贯穿素材处理/模型/回退；`ImageReader` 先读宽高校验像素再解码。详见「素材预算与并发/事务」与「自动测试结果」两节。
 
-**仍待共享环境/他人验收**：真实 MySQL 8.4 旧库 Flyway 升级、Linux 多实例并发、共享环境部署时把 `MOMENTS_MEDIA_FFMPEG_PATH` 指向实际 ffmpeg、网关响应稳定性直连复测（长尾挂起约 1/3，需连发统计）、M05 前端接入与背景图视觉规范。
+**仍待共享环境/他人验收**：真实 MySQL 8.4 旧库 Flyway 升级、Linux 多实例并发、共享环境直连复测网关响应稳定性（本机 30 次样本 20 次超时，纯文字同样受影响）、共享环境真实账号上传素材后复验、M05 前端接线确认与背景图视觉规范。
+
+## 本轮复验：真实服务连续样本（2026-12-19，30 次串行）
+
+**可复现入口**：`RealServiceSampleSeriesTest`（默认跳过），`MOMENTS_TEST_SAMPLE_SERIES=true` + `MOMENTS_LLM_API_KEY` + `MOMENTS_TEST_FFMPEG=<ffmpeg 绝对路径>`；走完整 HTTP 接口路径 `MockMvc -> Controller -> SiteSearchService -> SuggestionMediaResolver -> LlmGatewayClient 默认 HTTP 传输层 -> 真实网关`，不是桩、不是 curl、也不是单独调用网关客户端。结果打印 `[M03-SAMPLE]` 并写入 `target/m03-sample-series.json`（不入库）。
+
+**固定条件**：`glm-5.3-flash`、`llm-timeout-ms=15000`、`total-timeout-ms=15000`、`video-frame-count=2`、并发上限 2、`video-frames-enabled=true`；额度在本隔离测试环境放大到 500/500 以避免额度干扰（生产默认 200/20）。代码版本 `ce016bd8` 之后的 M03 工作副本；串行 3 类各 10 次，无额外并发试验、不隐藏重试、不擅自延长预算、不换模型。
+
+| 实际环境记录项 | 值 |
+| --- | --- |
+| Java 出口 | `https.proxyHost=null`、`https.proxyPort=null`、`http.proxyHost=null`；`HTTPS_PROXY=http://127.0.0.1:61415` 环境变量存在，但 **Java HttpClient 不读取该变量，本次为直连，代理未生效**（此前 curl 代理路径挂起不能推断 Java 服务失败） |
+| FFmpeg | `F:/LenovoSoftstore/Install/tupanyasuodashi/ffmpeg.exe`，`ffmpeg version git-2020-08-31-4a11a6f`（2020 版，显式配置，不在 PATH） |
+| 素材 | 小图 mediaId=1（64×64 PNG）、常见照片 mediaId=2（深大图书馆 440KB JPEG）、视频 mediaId=3（6s testsrc MP4）；交替覆盖小图/常见照片，视频关键帧由真实 FFmpeg 抽取，送入模型前统一缩到 512 边 JPEG、≤4 张、≤3MB |
+| 模型耗时 | 网关响应无耗时字段，无法单独拆分模型耗时；下表为**客户端总耗时**（素材处理 + 模型 + 回退共用同一预算） |
+
+**样本统计**（成功 = `engineMode=LLM` 且有非空 `suggestedText`；超时/失败/回退单列，回退不计入模型成功率）：
+
+| 类别 | 请求总数 | 模型生成成功 | 超时 | 其他失败 | 规则回退 | 明确失败(400) | 不支持图像回退 | 总耗时 P50 | P95 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 仅文字 | 10 | 5 | 5 | 0 | 0 | 0 | 0 | 14595ms | 15017ms |
+| 想法＋图片 | 10 | 2 | 8 | 0 | 0 | 0 | 0 | 15011ms | 15018ms |
+| 想法＋视频关键帧 | 10 | 2 | 7 | 0 | 1 | 0 | 0 | 15005ms | 15017ms |
+| 合计 | 30 | 9 | 20 | 0 | 1 | 0 | 0 | — | — |
+
+**结论与限制（如实登记，不宣布稳定通过）**：
+- 本机 30 次中仅 9 次（30%）拿到模型建议，20 次（66.7%）在 15s 总预算内未返回而走超时回退，1 次「智能建议暂时不可用」回退；成功样本耗时 4.9–14.6s，超时样本统一收敛在约 15.0s，P95 ≤15018ms，**请求总耗时有界、未突破前端 25s 限制**。
+- 关键纠正：**长尾不是图像消息特有的**——仅文字也 5/10 超时。此前「约 1/3 图像请求挂起」属探索性样本，不能推断与图片大小或 `image_url` 有关；本批样本指向网关整体响应慢/挂起，但仍未定位到网关内部根因，也不能推断所有部署路径都如此。
+- HTTP 200 ≠ 模型成功：`FALLBACK_KEYWORD` 与内部 `fallbackReason` 记录真实失败，用户可见 `reason` 只给可操作提示，不暴露超时/回退/模型字样。
+- 未触发「不支持图像消息」的纯文字回退（0 次），故不存在隐藏的第二次调用；一次用户请求仍最多 2 次模型调用、回退复用首次额度（由 `realGatewayHttp400FallsBackToTextWithBoundedCallsAndQuota` 等既有集成测试保证）。
+- **不延长所有超时预算**：当前 15s 收敛行为可控但成功率偏低，保留可用回退并明确限制；是否调整 `llm-timeout-ms`/`total-timeout-ms` 或更换模型，需共享环境直连复测后由组长决定。本机样本受本机直连网络与代理环境影响，不能当作共享环境结论。
+- 证据脱敏：只记录次数、耗时、状态与素材类型/大小，不提交密钥、完整 data URL、私人动态或原始敏感输入。
+
+## 共享部署的 FFmpeg 配置与检查方法（2026-12-19 复验追加）
+
+**配置位置**：`application.yml` 的 `moments.media.ffmpeg-path` 由环境变量 `MOMENTS_MEDIA_FFMPEG_PATH` 注入，默认值 `ffmpeg` 仅表示依赖部署进程 PATH，**不保证存在**。`SuggestionMediaResolver` 的 `mediaProperties.getFfmpegPath()` 读取的就是这个值；视频关键帧是否可用完全取决于它。
+
+**部署时必做（由主机维护者在共享环境执行，M03 本轮无权操作共享服务）**：
+1. 在共享主机确认可执行文件绝对路径，启动脚本显式设置 `MOMENTS_MEDIA_FFMPEG_PATH=<绝对路径>`（Windows 如 `F:/.../ffmpeg.exe`，Linux 如 `/usr/bin/ffmpeg`），确认服务进程环境变量生效（不要只在交互式 shell 里 export）。
+2. 检查版本：`"$MOMENTS_MEDIA_FFMPEG_PATH" -version`，记录首行版本信息。
+3. 用真实用户视频走代码同款命令验证抽帧：`"$MOMENTS_MEDIA_FFMPEG_PATH" -y -ss 0 -i <视频> -frames:v 1 -vf "scale='512:-1'" <临时目录>/probe.jpg`，确认输出非空且可被 `ImageIO.read` 解码；再按 2s 间隔抽第 2 帧，确认两帧内容不同。
+4. 显式启用条件测试复核（不写死路径）：`MOMENTS_TEST_FFMPEG=<绝对路径> ../../mvnw.cmd -Dtest=RealFfmpegFrameExtractionTest -Dsurefire.failIfNoSpecifiedTests=false test`。
+5. 用真实账号上传视频后调用发布建议接口，核对返回与「素材无法解析/超出分析预算」提示；服务日志不应出现「视频关键帧抽取失败」。**仅开发机 PATH 能抽帧、或单独脚本能抽帧，都不算部署完成**。
+
+**相关运行参数**（均可在不改代码的情况下用环境变量调整，本轮未改默认值）：`MOMENTS_SUGGESTION_VIDEO_FRAMES`（默认 true）、`..._FRAME_COUNT`（2）、`..._FRAME_INTERVAL`（2s）、`..._FRAME_TIMEOUT_MS`（3000）、`MOMENTS_SUGGESTION_TOTAL_TIMEOUT_MS`（15000）、`MOMENTS_SUGGESTION_MAX_CONCURRENT`（2）。
+
+**异常与资源行为（代码现状，供共享环境核对）**：
+- 无 FFmpeg（路径为空 / 显式 `nonexistent-ffmpeg` / 可执行文件不存在）、损坏视频、单帧超时、FFmpeg 返回 0 字节或超单图大小 → 抽帧返回空列表，`resolve` 记 `failed=1`，上层按 reason 提示或 400 可操作结果处理；连续多个视频的抽帧时间受**同一个请求 deadline** 约束，预算耗尽时剩余素材记 `skipped`，不逐步重新计时。
+- 抽帧临时目录 `m03-frames-*` 在 `finally` 中递归删除；数据库归属/状态/过期校验走 `MediaService.inspectForSuggestion` 只读短事务，事务结束才做文件处理与模型等待，不持有用户行锁或数据库连接。
+- 媒体处理并发上限默认 2，已满直接 HTTP 429 `RATE_LIMITED` 有界拒绝，不排队；一次建议最多 2 次模型调用，纯文字回退复用首次额度。
+- 抽帧只是抽样看画面，**不宣称理解完整视频或音频**。

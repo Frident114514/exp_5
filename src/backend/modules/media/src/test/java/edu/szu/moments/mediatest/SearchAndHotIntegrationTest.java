@@ -830,6 +830,75 @@ class SearchAndHotIntegrationTest {
     }
 
     @Test
+    void mediaOnlySuggestionReturnsActionableFailureOnModelTimeout() throws Exception {
+        long mediaId = uploadImageForSuggestion("timeout-only-media.png");
+        AtomicInteger multimodalCalls = new AtomicInteger();
+        AtomicInteger textCalls = new AtomicInteger();
+        llmGatewayClient.setTransportForTest(new LlmGatewayClient.LlmTransport() {
+            @Override
+            public String chatCompletion(String s, String u, Duration t) {
+                textCalls.incrementAndGet();
+                return "{\"suggestedText\":\"通用文案\",\"suggestedTags\":[\"校园日常\"],\"reason\":\"通用生成\"}";
+            }
+            @Override
+            public String chatCompletionWithImages(String s, String u, List<String> i, Duration t) throws Exception {
+                multimodalCalls.incrementAndGet();
+                throw new TimeoutException("simulated gateway long tail");
+            }
+        });
+
+        // 只有素材、没有文字想法、模型超时：明确失败状态 + 可操作提示，不返回空文案/凭空标签。
+        String body = mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"\",\"mediaIds\":[" + mediaId + "]}"))
+            .andExpect(status().isBadRequest())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(body).contains("补充文字想法或稍后重试")
+            .doesNotContain("suggestedText", "TimeoutException", "网关", "回退", "模型");
+        assertThat(multimodalCalls).hasValue(1);
+        assertThat(textCalls).hasValue(0); // 无正文不发起纯文字回退，额度只扣一次
+    }
+
+    @Test
+    void mediaOnlySuggestionRejectsEmptyModelPayload() throws Exception {
+        long mediaId = uploadImageForSuggestion("empty-payload.png");
+        llmGatewayClient.setTransportForTest(new LlmGatewayClient.LlmTransport() {
+            @Override
+            public String chatCompletion(String s, String u, Duration t) {
+                throw new AssertionError("有素材时应走多模态调用");
+            }
+            @Override
+            public String chatCompletionWithImages(String s, String u, List<String> i, Duration t) {
+                // 模型返回 200 但既无文案也无合规标签：不得标成 LLM 成功、不得回传空结果。
+                return "{\"suggestedText\":\"\",\"suggestedTags\":[],\"reason\":\"\"}";
+            }
+        });
+        String body = mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"\",\"mediaIds\":[" + mediaId + "]}"))
+            .andExpect(status().isBadRequest())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(body).contains("补充文字想法或稍后重试").doesNotContain("suggestedText", "\"LLM\"");
+    }
+
+    @Test
+    void textSuggestionStillFallsBackWithActionableReasonOnTimeout() throws Exception {
+        llmGatewayClient.setTransportForTest((s, u, t) -> {
+            throw new TimeoutException("simulated timeout");
+        });
+        String body = mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"今天在图书馆看到晚霞\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.engineMode").value("FALLBACK_KEYWORD"))
+            .andExpect(jsonPath("$.data.suggestedText").value("今天在图书馆看到晚霞"))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String reason = json.readTree(body).path("data").path("reason").asText();
+        assertThat(reason).contains("可继续手动编辑或稍后重试")
+            .doesNotContain("超时", "回退", "模型", "网关");
+    }
+
+    @Test
     void realGatewayHttp400FallsBackToTextWithBoundedCallsAndQuota() throws Exception {
         long mediaId = uploadImageForSuggestion("real-gateway.png");
         AtomicInteger requests = new AtomicInteger();

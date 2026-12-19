@@ -208,6 +208,41 @@ class SuggestionMediaResolverTest {
         assertThat(resolved.skipped()).isGreaterThan(0); // 预算耗尽后剩余素材直接跳过
     }
 
+    @Test
+    void missingFfmpegBinaryCountsAsFailedAndReleasesTemporaryFrames() throws Exception {
+        Path video = tempDir.resolve("clip.mp4");
+        Files.write(video, new byte[]{1, 2, 3, 4});
+        MediaService mediaService = mock(MediaService.class);
+        MediaStorage storage = mock(MediaStorage.class);
+        MediaProperties mediaProperties = new MediaProperties();
+        mediaProperties.setFfmpegPath(tempDir.resolve("not-installed-ffmpeg.exe").toString());
+        SuggestionMediaProperties properties = new SuggestionMediaProperties();
+        properties.setVideoFramesEnabled(true);
+        properties.setVideoFrameCount(2);
+        properties.setVideoFrameTimeoutMs(1000);
+        when(mediaService.inspectForSuggestion(eq(1L), anyList())).thenReturn(List.of(
+            new MediaAnalysisCandidate(10L, MediaType.VIDEO, MediaStatus.ACTIVE, "key/clip.mp4", Instant.now())));
+        when(storage.resolveSafePath("key/clip.mp4")).thenReturn(video);
+        SuggestionMediaResolver resolver =
+            new SuggestionMediaResolver(mediaService, storage, mediaProperties, properties);
+
+        long framesBefore = countFrameTempDirs();
+        SuggestionMediaResolver.ResolvedMedia resolved = resolver.resolve(1L, List.of(10L),
+            System.nanoTime() + TimeUnit.SECONDS.toNanos(5));
+
+        assertThat(resolved.dataUrls()).isEmpty();
+        assertThat(resolved.failed()).as("FFmpeg 不可用必须计入解析失败，不能让素材无声消失").isEqualTo(1);
+        assertThat(resolved.skipped()).isZero();
+        assertThat(countFrameTempDirs()).as("抽帧临时目录必须在 finally 中释放").isEqualTo(framesBefore);
+    }
+
+    private static long countFrameTempDirs() throws Exception {
+        Path tmp = Path.of(System.getProperty("java.io.tmpdir"));
+        try (var stream = Files.list(tmp)) {
+            return stream.filter(p -> p.getFileName().toString().startsWith("m03-frames-")).count();
+        }
+    }
+
     /** 手工构造大尺寸纯色 PNG：只写 IHDR + 高压缩比 IDAT，文件很小但像素巨大。 */
     private static Path writeHugeWhitePng(Path target, int width, int height) throws Exception {
         ByteArrayOutputStream compressed = new ByteArrayOutputStream();
