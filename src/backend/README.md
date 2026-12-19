@@ -39,6 +39,8 @@ Invoke-RestMethod "$api/users/me" -Headers @{ Authorization = "Bearer $($login.d
 
 ## 集成测试
 
+主工程中 posts.created_at、appointments.publish_at 和 deadline 使用 UTC 的 DATETIME(6)。Hikari 为 Connector/J 设置 connectionTimeZone=UTC 和 forceConnectionTimeZoneToSession=true，和 Hibernate 的 UTC 配置保持一致。使用上面的普通 JDBC URL 即可，无需修改主机或 JVM 时区。部署时检查自定义 URL 没有覆盖驱动时区，使用应用连接检查 SELECT @@session.time_zone 应返回 +00:00。已有库升级前先核对备份及历史写入值，禁止直接整体平移时间。复验步骤见[双时区记录](../../tests/evidence/M04/week5/timezone.md)。
+
 让 `MOMENTS_DB_URL` 指向专用的 MySQL 8.4 测试库，设置对应用户名和密码，再执行 `.\mvnw.cmd -B -ntp verify`（macOS/Linux 用 `sh ./mvnw`）。测试会启动随机端口的 HTTP 服务、运行 Flyway，并写入随机账号、修改测试账号状态。不要使用含实际数据的库。Maven 报告位于 `target/surefire-reports/`；验收记录见 [M01 测试证据](../../tests/evidence/M01/README.md)。
 
 Windows 可设置 `MYSQL_BIN` 指向 MySQL 8.4 的 bin 目录，再运行 `./scripts/verify_mysql.ps1`。脚本启动独立临时实例、随机端口和空库，运行 verify 后停止该实例并恢复环境变量；日志与数据保留在输出的临时目录。

@@ -149,3 +149,7 @@ M04 梁国浩，基线 3d27fd4。对照 M03 PostcardService.PUBLIC_AT，足迹�
 旧实现的 appointmentFootprintAcrossWeek 和 appointmentFootprintAcrossMonth 均返回 1 帖，预期 2 帖。回归还检查首日 2 帖、周期内活跃 1 天、全部 3 帖分布在 2 天，以及月界前后各 1 帖和 2 帖。
 
 修复后在 src/backend 运行 `sh ./mvnw -B -o -Dtest=PostStatsTest,MediaMainAppIntegrationTest package`。PostStatsTest 3 项、MediaMainAppIntegrationTest 8 项全部通过，失败、错误和跳过均为 0，打包成功。以上为本地自动化 HTTP 验证，未操作共享环境或真机。
+
+### 2026-12-19 双时区复验结论
+
+原 11 项通过记录使用显式 UTC 连接。按标准裸 URL 复现上海时区 5 项失败后，主工程统一驱动与会话 UTC。两个 JVM 时区分别执行定向 19 项及完整 142 项，四轮均无失败、错误或跳过。预约一小时后公开前四个入口不可见，到期后均可见。上周明信片 1 条、本周足迹 2 条、未公开 1 条排除。[复现与回归表](week5/timezone.md)及[实际 JSON](week5/timezone-samples.json)。本轮为本地 HTTP 自动化，未验证共享部署与真机。

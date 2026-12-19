@@ -200,7 +200,7 @@ class WeekThreeFeedIntegrationTest {
         String tag = tag();
         long draft = post(author, tag, "HELP_WANTED");
         long ordinary = post(author, tag, "NORMAL");
-        Instant start = Instant.now().plusSeconds(3600);
+        Instant start = Instant.now().plusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
         long appointment = createAppointment(author, draft, start, 201).path("id").asLong();
         createAppointment(author, ordinary, start, 409);
         get("/appointments/" + appointment, null, 404);
@@ -208,6 +208,33 @@ class WeekThreeFeedIntegrationTest {
             .path("visibilityStatus").asText()).isEqualTo("SCHEDULED");
         get("/posts/" + draft, author.token(), 404);
         assertThat(ids(get("/posts?tag=" + tag, null, 200))).containsExactly(ordinary);
+        var stored = db.queryForObject("SELECT publish_at FROM appointments WHERE id=?",
+            (rs, row) -> rs.getObject(1, java.time.LocalDateTime.class), appointment);
+        System.out.println("M04 db=" + stored + " instant=" + start + " session="
+            + db.queryForObject("SELECT @@session.time_zone", String.class));
+        assertThat(stored.toInstant(java.time.ZoneOffset.UTC)).isEqualTo(start);
+        assertThat(db.queryForObject("SELECT publish_at FROM appointments WHERE id=?",
+            java.sql.Timestamp.class, appointment).toInstant()).isEqualTo(start);
+        assertPublicEntrances(author, draft, tag, false);
+        // Move only the isolated fixture to its release time. Leave visibility_status scheduled.
+        db.update("UPDATE appointments SET publish_at=UTC_TIMESTAMP(6) WHERE id=?", appointment);
+        assertPublicEntrances(author, draft, tag, true);
+    }
+
+    private void assertPublicEntrances(User author, long post, String tag, boolean expected) {
+        get("/posts/" + post, null, expected ? 200 : 404);
+        for (String path : List.of("/posts", "/users/" + author.id() + "/posts")) {
+            assertThat(ids(get(path + "?tag=" + tag, null, 200)).contains(post)).as(path).isEqualTo(expected);
+        }
+        var search = http.postForEntity("/api/v1/search/natural",
+            Map.of("query", tag, "targetTypes", List.of("POST")), JsonNode.class);
+        assertThat(search.getStatusCode().value()).isEqualTo(200);
+        var found = new ArrayList<Long>();
+        search.getBody().path("data").path("items").forEach(item -> found.add(item.path("targetId").asLong()));
+        assertThat(found.contains(post)).isEqualTo(expected);
+        var stats = get("/users/me/creation-footprint?range=ALL", author.token(), 200);
+        assertThat(stats.at("/overview/postCount").asInt()).isEqualTo(expected ? 2 : 1);
+        System.out.println("M04 release=" + expected + " overview=" + stats.path("overview"));
     }
 
     @Test

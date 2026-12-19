@@ -11,6 +11,9 @@ spring:
       connection-timeout: ${MOMENTS_DB_WAIT_MS:2000}
       validation-timeout: 1000
       data-source-properties:
+        # DATETIME columns store UTC wall times. Match Hibernate for plain JDBC Timestamp bindings.
+        connectionTimeZone: UTC
+        forceConnectionTimeZoneToSession: true
         connectTimeout: 3000
         socketTimeout: 10000
   flyway:

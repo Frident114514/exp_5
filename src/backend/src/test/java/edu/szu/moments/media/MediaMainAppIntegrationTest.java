@@ -278,6 +278,13 @@ class MediaMainAppIntegrationTest {
         }
         String url = "/users/me/creation-footprint";
         var result = request(owner,HttpMethod.GET,url+"?range="+range,null,200);
+        System.out.println("M04 " + range + " " + result);
+        if ("WEEK".equals(range)) {
+            var card = request(owner,HttpMethod.GET,"/postcards/latest",null,200).path("postcard");
+            assertThat(card.path("weekStartDate").asText()).isEqualTo(firstDay.minusWeeks(1).toString());
+            assertThat(card.path("postCount").asInt()).isOne();
+            System.out.println("M04 postcard " + card.path("weekStartDate") + " count=" + card.path("postCount"));
+        }
         assertThat(result.at("/overview/postCount").asInt()).isEqualTo(2);
         assertThat(result.at("/overview/activeDays").asInt()).isOne();
         assertThat(result.at("/trend/0/date").asText()).isEqualTo(firstDay.toString());
