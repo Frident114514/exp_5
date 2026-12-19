@@ -4,9 +4,15 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -15,6 +21,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.LongStream;
+import java.util.zip.CRC32;
+import java.util.zip.DeflaterOutputStream;
 
 import javax.imageio.ImageIO;
 
@@ -133,6 +143,107 @@ class SuggestionMediaResolverTest {
         assertThat(overBudget.failed()).isEqualTo(3); // 解析失败单独计数，供上层明确提示
         assertThat(overBudget.skipped()).isZero();
     }
+
+    @Test
+    void smallFileWithHugeDimensionsIsRejectedBeforeDecodingPixels() throws Exception {
+        // 8000x8000 全白 PNG：deflate 后仅几十 KB，但完整解码需约 256MB 内存。
+        Path huge = writeHugeWhitePng(tempDir.resolve("huge.png"), 8000, 8000);
+        assertThat(Files.size(huge)).as("约 200KB 的文件，解码后却需约 256MB 内存").isLessThan(500_000L);
+
+        MediaService mediaService = mock(MediaService.class);
+        MediaStorage storage = mock(MediaStorage.class);
+        SuggestionMediaProperties properties = new SuggestionMediaProperties();
+        properties.setMaxDecodedPixels(20_000_000L);
+        SuggestionMediaResolver resolver = new SuggestionMediaResolver(
+            mediaService, storage, new MediaProperties(), properties);
+        when(mediaService.inspectForSuggestion(eq(1L), anyList())).thenReturn(List.of(
+            new MediaAnalysisCandidate(10L, MediaType.IMAGE, MediaStatus.ACTIVE, "key/huge.png", Instant.now())
+        ));
+        when(storage.resolveSafePath("key/huge.png")).thenReturn(huge);
+
+        long start = System.nanoTime();
+        SuggestionMediaResolver.ResolvedMedia resolved = resolver.resolve(1L, List.of(10L));
+        long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
+
+        assertThat(resolved.dataUrls()).isEmpty();
+        assertThat(resolved.failed()).isEqualTo(1);
+        assertThat(resolved.skipped()).isZero();
+        assertThat(elapsedMs).as("宽高校验必须在解码前完成，不应出现大内存解码耗时").isLessThan(3000L);
+    }
+
+    @Test
+    void requestBudgetBoundsConsecutiveSlowFrameExtractions() {
+        attempts.set(0);
+        List<Long> ids = LongStream.rangeClosed(1, 9).boxed().toList();
+        MediaService mediaService = mock(MediaService.class);
+        MediaStorage storage = mock(MediaStorage.class);
+        SuggestionMediaProperties properties = new SuggestionMediaProperties();
+        properties.setMaxMediaCount(9);
+        SuggestionMediaResolver resolver = new SuggestionMediaResolver(
+            mediaService, storage, new MediaProperties(), properties) {
+            @Override
+            protected List<String> videoKeyframeDataUrls(MediaAnalysisCandidate c, long deadlineNanos) {
+                attempts.incrementAndGet();
+                try {
+                    Thread.sleep(150); // 模拟一次慢/超时的抽帧
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                }
+                return List.of();
+            }
+        };
+        when(mediaService.inspectForSuggestion(eq(1L), anyList())).thenAnswer(invocation ->
+            ids.stream().map(id -> new MediaAnalysisCandidate(id, MediaType.VIDEO, MediaStatus.ACTIVE,
+                "key/clip-" + id + ".mp4", Instant.now())).toList());
+
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(400);
+        long start = System.nanoTime();
+        SuggestionMediaResolver.ResolvedMedia resolved = resolver.resolve(1L, ids, deadline);
+        long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
+
+        assertThat(elapsedMs).as("连续抽帧失败不得叠加突破请求总预算").isLessThan(1500L);
+        assertThat(attempts.get()).isLessThanOrEqualTo(3);
+        assertThat(resolved.dataUrls()).isEmpty();
+        assertThat(resolved.skipped() + resolved.failed()).isEqualTo(ids.size());
+        assertThat(resolved.skipped()).isGreaterThan(0); // 预算耗尽后剩余素材直接跳过
+    }
+
+    /** 手工构造大尺寸纯色 PNG：只写 IHDR + 高压缩比 IDAT，文件很小但像素巨大。 */
+    private static Path writeHugeWhitePng(Path target, int width, int height) throws Exception {
+        ByteArrayOutputStream compressed = new ByteArrayOutputStream();
+        try (DeflaterOutputStream deflater = new DeflaterOutputStream(compressed)) {
+            byte[] row = new byte[1 + width * 3];
+            Arrays.fill(row, (byte) 0xff);
+            row[0] = 0; // filter: none
+            for (int y = 0; y < height; y++) {
+                deflater.write(row);
+            }
+        }
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
+        png.write(new byte[]{(byte) 137, 80, 78, 71, 13, 10, 26, 10});
+        ByteBuffer ihdr = ByteBuffer.allocate(13).order(ByteOrder.BIG_ENDIAN);
+        ihdr.putInt(width).putInt(height).put((byte) 8).put((byte) 2)
+            .put((byte) 0).put((byte) 0).put((byte) 0);
+        writePngChunk(png, "IHDR", ihdr.array());
+        writePngChunk(png, "IDAT", compressed.toByteArray());
+        writePngChunk(png, "IEND", new byte[0]);
+        Files.write(target, png.toByteArray());
+        return target;
+    }
+
+    private static void writePngChunk(ByteArrayOutputStream out, String type, byte[] data) throws Exception {
+        byte[] typeBytes = type.getBytes(StandardCharsets.US_ASCII);
+        DataOutputStream dos = new DataOutputStream(out);
+        dos.writeInt(data.length);
+        dos.write(typeBytes);
+        dos.write(data);
+        CRC32 crc = new CRC32();
+        crc.update(typeBytes);
+        crc.update(data);
+        dos.writeInt((int) crc.getValue());
+    }
+
+    private static final AtomicInteger attempts = new AtomicInteger();
 
     private static Path writeTransparentPng(Path target, int width, int height) throws Exception {
         BufferedImage rgba = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);

@@ -13,12 +13,15 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
 import edu.szu.moments.media.MediaFailure;
 import edu.szu.moments.media.MediaModels.MediaAnalysisCandidate;
@@ -40,6 +43,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class SuggestionMediaResolver {
     private static final Logger LOG = LoggerFactory.getLogger(SuggestionMediaResolver.class);
+
+    /** 不设请求级预算（测试或不经发布建议入口的调用）。 */
+    public static final long NO_DEADLINE = Long.MAX_VALUE;
 
     private final MediaService mediaService;
     private final MediaStorage storage;
@@ -65,6 +71,14 @@ public class SuggestionMediaResolver {
      * 本方法本身不开启事务：先由 MediaService 的短事务完成校验，再在事务外做文件处理。
      */
     public ResolvedMedia resolve(long actorId, List<Long> mediaIds) {
+        return resolve(actorId, mediaIds, NO_DEADLINE);
+    }
+
+    /**
+     * 带请求级 deadline（System.nanoTime 基准）：读图/抽帧与模型调用共用同一个预算，
+     * 素材阶段耗尽预算后剩余素材直接跳过，不继续叠加文件处理时间。
+     */
+    public ResolvedMedia resolve(long actorId, List<Long> mediaIds, long deadlineNanos) {
         if (mediaIds == null || mediaIds.isEmpty()) {
             return new ResolvedMedia(List.of(), 0, 0);
         }
@@ -91,6 +105,11 @@ public class SuggestionMediaResolver {
             long totalBytes = 0;
 
             for (long id : mediaIds) {
+                if (remainingMs(deadlineNanos) <= 0) {
+                    // 素材阶段已用完请求总预算：不再启动新的读图/抽帧，剩余素材计为超预算跳过。
+                    skipped++;
+                    continue;
+                }
                 MediaAnalysisCandidate c = byId.get(id);
                 if (c == null) {
                     // 校验阶段应已拦截；防御性处理，避免静默漏素材。
@@ -105,7 +124,7 @@ public class SuggestionMediaResolver {
                 try {
                     List<String> frames = c.type() == MediaType.IMAGE
                         ? List.of(imageDataUrl(c))
-                        : videoKeyframeDataUrls(c);
+                        : videoKeyframeDataUrls(c, deadlineNanos);
                     if (frames.isEmpty()) {
                         // 视频抽帧被禁用、ffmpeg 不可用、视频损坏或超时：该素材实际没被分析，
                         // 必须计入 failed，不能让它无声消失、把纯文字建议说成已分析画面。
@@ -151,12 +170,9 @@ public class SuggestionMediaResolver {
         if (raw.length > mediaProperties.getMaxImageBytes()) {
             throw new IOException("图片超出大小预算");
         }
-        BufferedImage img = ImageIO.read(new ByteArrayInputStream(raw));
+        BufferedImage img = decodeWithPixelBudget(raw);
         if (img == null) {
             throw new IOException("无法识别的图片格式");
-        }
-        if ((long) img.getWidth() * img.getHeight() > Math.max(1L, properties.getMaxDecodedPixels())) {
-            throw new IOException("图片像素超出解码预算");
         }
         // 透明 PNG（ARGB/Indexed）先合成白底 RGB，避免 JPEG 编码器因 alpha 通道失败或产出 0 字节。
         BufferedImage rgb = flattenToRgb(img);
@@ -168,6 +184,33 @@ public class SuggestionMediaResolver {
         }
         String base64 = Base64.getEncoder().encodeToString(out.toByteArray());
         return "data:image/jpeg;base64," + base64;
+    }
+
+    /**
+     * 先用 ImageReader 读头部宽高并校验像素预算，通过后才解码像素；
+     * 避免「体积很小但尺寸巨大」的图片在校验前就占用数百 MB 内存。
+     */
+    private BufferedImage decodeWithPixelBudget(byte[] raw) throws IOException {
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(raw))) {
+            if (in == null) {
+                return null;
+            }
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) {
+                return null;
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
+                if (pixels > Math.max(1L, properties.getMaxDecodedPixels())) {
+                    throw new IOException("图片像素超出解码预算");
+                }
+                return reader.read(0);
+            } finally {
+                reader.dispose();
+            }
+        }
     }
 
     /** 合成到不透明白底 RGB：清掉透明通道，小图直接缩放也不会因 ARGB JPEG 写入失败。 */
@@ -184,8 +227,18 @@ public class SuggestionMediaResolver {
         return rgb;
     }
 
-    private List<String> videoKeyframeDataUrls(MediaAnalysisCandidate c) {
-        if (!properties.isVideoFramesEnabled()) {
+    /** 抽帧与素材循环共用的请求级剩余预算；NO_DEADLINE 表示不受请求预算约束。 */
+    static long remainingMs(long deadlineNanos) {
+        if (deadlineNanos == NO_DEADLINE) {
+            return Long.MAX_VALUE;
+        }
+        long nanos = deadlineNanos - System.nanoTime();
+        return nanos <= 0 ? 0 : nanos / 1_000_000L;
+    }
+
+    /** protected 便于在测试中注入确定性的「慢抽帧」，验证连续抽帧不会突破请求总预算。 */
+    protected List<String> videoKeyframeDataUrls(MediaAnalysisCandidate c, long deadlineNanos) {
+        if (!properties.isVideoFramesEnabled() || remainingMs(deadlineNanos) <= 0) {
             return List.of();
         }
         Path path = resolveStoredPath(c);
@@ -199,13 +252,18 @@ public class SuggestionMediaResolver {
             // 固定时间预算内抽取最多 N 张关键帧（-ss 均匀取样），不读入完整视频、不无限抽帧。
             List<String> urls = new ArrayList<>();
             for (int i = 0; i < properties.getVideoFrameCount(); i++) {
+                long remaining = remainingMs(deadlineNanos);
+                if (remaining <= 0) {
+                    break;
+                }
+                long frameTimeoutMs = Math.min(Math.max(1L, properties.getVideoFrameTimeoutMs()), remaining);
                 Path frame = framesDir.resolve("frame-" + i + ".jpg");
                 List<String> cmd = List.of(ffmpeg, "-y", "-ss",
                     String.valueOf(i * properties.getVideoFrameIntervalSeconds()),
                     "-i", path.toString(), "-frames:v", "1", "-vf",
                     "scale='" + properties.getMaxImageEdge() + ":-1'", frame.toString());
                 Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-                if (!p.waitFor(properties.getVideoFrameTimeoutMs(), TimeUnit.MILLISECONDS)) {
+                if (!p.waitFor(frameTimeoutMs, TimeUnit.MILLISECONDS)) {
                     p.destroyForcibly();
                     break;
                 }

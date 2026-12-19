@@ -119,9 +119,9 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
 张数≤9、送入模型图片/关键帧≤4、图片最长边≤512px、总字节≤3MB；视频用 FFmpeg 在固定预算内抽≤2 张关键帧（间隔2s、单帧超时3s）；未公开本人素材可用、未公开他人素材拒绝、`PENDING` 超过 24 小时视为过期拒绝；超限给可操作提示，跳过不无限放大；临时文件清理。
 **数据库校验与文件处理分离**：`MediaService.inspectForSuggestion` 只读短事务校验归属/状态/过期并返回 storageKey，事务立即结束；图片缩放与视频抽帧在事务外执行，等待模型期间不持有用户行锁或数据库连接。素材处理并发上限默认 **2**（`moments.search.suggestion-media.max-concurrent-media-processing`），已满时直接 HTTP 429 `RATE_LIMITED` 有界拒绝，不排队。
 **透明 PNG 处理**：任何图片（含小尺寸直出与需缩放图片）先合成到不透明白底 RGB，再编码为 JPEG，并检查 `ImageIO.write` 返回值与输出字节数非 0；编码失败按解析失败安全跳过，绝不把 0 字节或无法解码内容传给模型。
-**二次加固（2026-12-18 复核）**：解码后像素受 `max-decoded-pixels`（默认 2000 万）约束，避免小体积高像素图占满内存；FFmpeg 输出 0 字节或超单图大小的关键帧直接丢弃；`max-image-count` 在视频多帧的帧循环内同样生效，跳过计数按素材而非按帧；文字素材按 Unicode 码点截断，不产生孤立代理字符。
+**二次加固（2026-12-18 复核）**：解码前先用 `ImageReader` 读 IHDR 宽高并按 `max-decoded-pixels`（默认 2000 万）校验像素预算，通过后才 `read(0)` 解码，避免「体积很小、尺寸巨大」的图在校验前就占用数百 MB（2026-12-19 复核整改）；FFmpeg 输出 0 字节或超单图大小的关键帧直接丢弃；`max-image-count` 在视频多帧的帧循环内同样生效，跳过计数按素材而非按帧；文字素材按 Unicode 码点截断，不产生孤立代理字符。
 **素材全失败与真实网关错误（2026-12-19 复核）**：`ResolvedMedia` 分开统计 `skipped`（超预算）与 `failed`（解析失败）；只有素材、无正文且全部解析失败时返回 400「请重新选择素材或填写想法」，**绝不以「为我推荐一些校园标签」等通用请求冒充素材分析成功**；有正文时可用纯文字建议，但 reason 必须明确「素材无法解析、未据此生成画面描述」。真实网关以 HTTP 4xx 拒绝 `image_url` 时抛 `LlmImageUnsupportedException`，与传输层 `UnsupportedOperationException` 一同映射到「不支持图像」的纯文字回退。
-**总超时与调用次数**：`total-timeout-ms`（默认 15000）覆盖「多模态首次调用 + 纯文字回退」整体；单次超时取 `min(llm-timeout-ms, 剩余预算)`，剩余不足 300ms 不再发起回退；一次联合建议最多 **2 次模型调用**（`MAX_SUGGESTION_LLM_CALLS`），回退复用首次调用已消耗的额度，不重复扣费、不换模型、不假装看图。
+**总超时与调用次数（2026-12-19 复核整改）**：`total-timeout-ms`（默认 15000）从 `suggestPostDraft` 请求入口起算为唯一 `deadline`，**读图/视频抽帧、多模态首次调用、纯文字回退共同扣减同一预算**；`deadline` 由 `SiteSearchService` 传入 `SuggestionMediaResolver.resolve(actorId, mediaIds, deadline)`，每个素材开始前检查剩余预算，耗尽则剩余素材直接计 `skipped`；抽帧的单帧等待取 `min(video-frame-timeout-ms, 剩余预算)`，连续抽帧超时不会叠加突破前端 25 秒限制。单次模型超时取 `min(llm-timeout-ms, 剩余预算)`，剩余不足 300ms 不再发起模型调用，直接返回「素材处理耗时过长，已切换为本地标签推荐」的规则兜底；一次联合建议最多 **2 次模型调用**（`MAX_SUGGESTION_LLM_CALLS`），回退复用首次调用已消耗的额度，不重复扣费、不换模型、不假装看图。
 
 ### 三类样例
 | 场景 | 结果 |
@@ -142,11 +142,15 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
 - **本地实测补记（2026-12-19）**：此前把「真实图片理解、真实视频 FFmpeg 抽帧」笼统登记为「待共享环境实测」，低估了本机可验证范围。本机实际具备真实网关与真实 FFmpeg 条件，已完成实测并纠正结论，详见下方「真实环境实测」一节；原先只用桩/本地 HTTP 模拟，属于验证方式选择问题，不是环境限制。
 - 背景图已由配置地址补全为真实深大实景照片文件 + 服务端路由 + 署名说明（`specs/contracts/postcard-backgrounds.md`），未使用 AI 生成图片；小程序端加载与视觉规范仍待 M05 及真机验收。真实模型看图、视频抽帧仍需共享环境实测，不记通过。
 
-## 自动测试结果（2026-12-19 复核后）
+## 自动测试结果（2026-12-19 二次复核后）
 
 - `cd src/backend && JAVA_HOME=<JDK21> ./mvnw.cmd -DskipTests compile` 通过。
-- `cd src/backend/modules/media && ../../mvnw.cmd test`：**68 项全部通过**
-  - MediaInnovationUnitTest 4、MediaInputAndRangeTest 17、MediaIntegrationTest 12、PostcardIntegrationTest 14、PostcardMigrationUpgradeTest 1、SearchAndHotIntegrationTest 17、SuggestionMediaResolverTest 3。
+- `cd src/backend/modules/media && ../../mvnw.cmd test`：**72 项全部通过 + 4 项条件实测默认跳过**
+  - MediaInnovationUnitTest 4、MediaInputAndRangeTest 17、MediaIntegrationTest 12、PostcardIntegrationTest 14、PostcardMigrationUpgradeTest 1、SearchAndHotIntegrationTest 17、SuggestionMediaResolverTest 5、SuggestionBudgetTest 2；跳过的是仅显式开启的 `RealFfmpegFrameExtractionTest` 3 项与 `RealGatewayMultimodalProbeTest` 1 项。
+- 二次复核新增覆盖：
+  - 请求级预算：慢素材处理 300ms 后模型只拿到 ≤1200ms 的剩余预算；500ms 素材处理耗尽 350ms 总预算时不再调用模型、返回 `FALLBACK_KEYWORD` 且总耗时有界。
+  - 连续抽帧超时：9 个视频各模拟 150ms 慢抽帧、400ms 请求预算下最多尝试 3 个，其余计 `skipped`；真实 ffmpeg 的 5 视频连续超时用例中 120ms 预算内只尝试 4 个，总耗时 <1.5s。
+  - 小文件大尺寸图：约 200KB 的 8000×8000 全白 PNG（解码约需 256MB）在 `ImageReader` 读宽高阶段即被拒绝，`failed=1`、无 data URL、耗时 <3s。
 - 新增整改与复核修复覆盖：
   - 首次并发读取明信片：首个请求调用模型阻塞期间，同账号第二请求返回 200 + `generating=true`、不发生 409，模型仅调用 1 次、仅 1 条记录；完成后再次读取返回已有结果。
   - 跨周到无动态周：本次回顾卡为 EMPTY 时，更早的未读卡不触发 `hasNew`，只留在历史列表且未读状态保留。
@@ -159,7 +163,7 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
   - 背景图：真实资源 200 `image/jpeg`、非法文件名 400、缺失文件 404。
   - 素材全失败：删除物理文件制造读图全失败后，只有素材无正文返回 400 且不调用模型；有正文时 reason 明确「素材无法解析、未据此生成画面描述」。
   - 真实网关错误：本地 HTTP 服务返回 400 拒绝 `image_url`，验证接通纯文字回退、恰好 2 次调用（第一次含 `image_url`、第二次不含）、个人额度只给 1 次仍成功（回退不重复扣费）；超时桩验证首次与回退 timeout 均受总预算约束。
-- 说明：自动测试通过 ≠ 真实网关稳定通过 ≠ 真机通过；本地已实测「模型能看图」与「FFmpeg 能抽帧」，但**真实链路稳定性、共享环境直连、真机视觉效果仍不写成全面通过**。
+- 说明：自动测试通过 ≠ 真实网关稳定通过 ≠ 真机通过；本地已实测「模型能看图」与「FFmpeg 能抽帧」，但**图像请求存在约 1/3 的 25s 长尾挂起，不能称为稳定通过**；真实链路稳定性、共享环境直连、真机视觉效果仍不写成全面通过。
 
 ## 真实环境实测（2026-12-19 补测，M03 本机）
 
@@ -187,8 +191,11 @@ intentSummary(string, 面向用户的一句话结果性介绍，最多40字符�
 **3. 实测发现并修复的缺陷**：`SuggestionMediaResolver.resolve` 原先对「视频未产出任何帧」不计 `failed`，素材无声消失——有正文时 reason 不会提示「有素材无法解析，未据此生成画面描述」，容易把纯文字建议误认为已分析画面。现于帧列表为空时记 `parseFailed=true`（`failed=1`），并在上层统一纳入提示/400 逻辑。
 
 **4. 可复现的条件测试**（默认跳过，显式开启才跑，不写死本机路径或密钥）：
-- `RealFfmpegFrameExtractionTest`（2 项）：`MOMENTS_TEST_FFMPEG=<ffmpeg 可执行文件>`；真实 MP4 抽帧可解码且两帧不同；无帧计 `failed=1`。
+- `RealFfmpegFrameExtractionTest`（3 项）：`MOMENTS_TEST_FFMPEG=<ffmpeg 可执行文件>`；真实 MP4 抽帧可解码且两帧不同；无帧计 `failed=1`；5 个视频连续抽帧超时受 120ms 请求预算约束、剩余视频直接跳过。
 - `RealGatewayMultimodalProbeTest`（1 项）：`MOMENTS_TEST_REAL_GATEWAY=true` + `MOMENTS_LLM_API_KEY`；真实 `image_url` 经 `LlmGatewayClient.suggestPostDraftWithMedia` 成功返回且耗时有界。
-- 本机执行结果：两项条件测试共 3 项全部通过；主后端编译通过；media 全量测试（默认不含条件测试）68 项通过。
+- 本机执行结果：条件测试 4 项全部通过；主后端编译通过；media 全量测试（默认不含条件测试）72 项通过、4 项条件测试跳过。
+- **稳定通过声明边界**：条件测试单次通过只说明「这次链路可用」，此前多轮探针中约 1/3 图像请求 25s 无响应，因此**不把真实网关看图登记为稳定通过**；默认测试集不包含任何依赖外网/ffmpeg 的用例，CI 结果不受该长尾影响。
 
-**仍待共享环境/他人验收**：真实 MySQL 8.4 旧库 Flyway 升级、Linux 多实例并发、共享环境部署时把 `MOMENTS_MEDIA_FFMPEG_PATH` 指向实际 ffmpeg、网关响应稳定性直连复测、M05 前端接入与背景图视觉规范。
+**5. 二次复核整改（2026-12-19）**：请求级 deadline 从入口起算并贯穿素材处理/模型/回退；`ImageReader` 先读宽高校验像素再解码。详见「素材预算与并发/事务」与「自动测试结果」两节。
+
+**仍待共享环境/他人验收**：真实 MySQL 8.4 旧库 Flyway 升级、Linux 多实例并发、共享环境部署时把 `MOMENTS_MEDIA_FFMPEG_PATH` 指向实际 ffmpeg、网关响应稳定性直连复测（长尾挂起约 1/3，需连发统计）、M05 前端接入与背景图视觉规范。

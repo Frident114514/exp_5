@@ -44,13 +44,7 @@ class RealFfmpegFrameExtractionTest {
     void extractsDecodableFramesFromRealMp4() throws Exception {
         String ffmpeg = System.getenv("MOMENTS_TEST_FFMPEG");
         Path video = tempDir.resolve("clip.mp4");
-        Process generate = new ProcessBuilder(ffmpeg, "-y", "-f", "lavfi", "-i",
-            "testsrc=size=320x240:rate=10:duration=6", "-pix_fmt", "yuv420p",
-            "-c:v", "libx264", "-preset", "ultrafast", video.toString())
-            .redirectErrorStream(true).start();
-        assertThat(generate.waitFor(30, TimeUnit.SECONDS)).isTrue();
-        org.junit.jupiter.api.Assumptions.assumeTrue(generate.exitValue() == 0 && Files.size(video) > 0,
-            "本机 ffmpeg 无法生成测试视频");
+        generateVideo(ffmpeg, video);
 
         SuggestionMediaResolver resolver = resolverFor(ffmpeg, video);
         SuggestionMediaResolver.ResolvedMedia resolved = resolver.resolve(1L, List.of(10L));
@@ -84,6 +78,52 @@ class RealFfmpegFrameExtractionTest {
 
         assertThat(resolved.dataUrls()).isEmpty();
         assertThat(resolved.failed()).isEqualTo(1); // 抽不到帧必须显式告知上层
+    }
+
+    @Test
+    void consecutiveRealFrameTimeoutsStayWithinRequestBudget() throws Exception {
+        String ffmpeg = System.getenv("MOMENTS_TEST_FFMPEG");
+        Path video = tempDir.resolve("clip.mp4");
+        generateVideo(ffmpeg, video);
+        List<Long> ids = List.of(10L, 11L, 12L, 13L, 14L);
+
+        MediaService mediaService = mock(MediaService.class);
+        MediaStorage storage = mock(MediaStorage.class);
+        MediaProperties mediaProperties = new MediaProperties();
+        mediaProperties.setFfmpegPath(ffmpeg);
+        SuggestionMediaProperties properties = new SuggestionMediaProperties();
+        properties.setVideoFramesEnabled(true);
+        properties.setVideoFrameCount(2);
+        properties.setVideoFrameTimeoutMs(20); // 真实抽帧必然超时
+        properties.setMaxImageEdge(512);
+        when(mediaService.inspectForSuggestion(eq(1L), anyList())).thenAnswer(invocation -> ids.stream()
+            .map(id -> new MediaAnalysisCandidate(id, MediaType.VIDEO, MediaStatus.ACTIVE,
+                "key/clip-" + id + ".mp4", Instant.now())).toList());
+        for (long id : ids) {
+            when(storage.resolveSafePath("key/clip-" + id + ".mp4")).thenReturn(video);
+        }
+        SuggestionMediaResolver resolver =
+            new SuggestionMediaResolver(mediaService, storage, mediaProperties, properties);
+
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(120);
+        long start = System.nanoTime();
+        SuggestionMediaResolver.ResolvedMedia resolved = resolver.resolve(1L, ids, deadline);
+        long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
+
+        assertThat(elapsedMs).as("连续抽帧超时不得叠加突破请求总预算").isLessThan(1500L);
+        assertThat(resolved.dataUrls()).isEmpty();
+        assertThat(resolved.skipped()).as("预算耗尽后剩余视频直接跳过").isGreaterThan(0);
+        assertThat(resolved.skipped() + resolved.failed()).isEqualTo(ids.size());
+    }
+
+    private static void generateVideo(String ffmpeg, Path video) throws Exception {
+        Process generate = new ProcessBuilder(ffmpeg, "-y", "-f", "lavfi", "-i",
+            "testsrc=size=320x240:rate=10:duration=6", "-pix_fmt", "yuv420p",
+            "-c:v", "libx264", "-preset", "ultrafast", video.toString())
+            .redirectErrorStream(true).start();
+        assertThat(generate.waitFor(30, TimeUnit.SECONDS)).isTrue();
+        org.junit.jupiter.api.Assumptions.assumeTrue(generate.exitValue() == 0 && Files.size(video) > 0,
+            "本机 ffmpeg 无法生成测试视频");
     }
 
     private SuggestionMediaResolver resolverFor(String ffmpeg, Path video) {

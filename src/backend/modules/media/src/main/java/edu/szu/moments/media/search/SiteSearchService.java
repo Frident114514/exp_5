@@ -287,6 +287,11 @@ public class SiteSearchService {
      * 只在开头做短身份校验，不在等待模型期间持有用户行锁或数据库连接。
      */
     public PostSuggestionResponse suggestPostDraft(PostSuggestionRequest request) {
+        // 请求级总预算从入口起算：素材读图/抽帧、模型调用、纯文字回退共用同一个 deadline，
+        // 避免素材处理阶段不计入预算而在前端 25 秒限制之外继续叠加。
+        long totalBudgetMs = Math.max(MIN_FALLBACK_TIMEOUT_MS + 1,
+            suggestionMediaProperties.getTotalTimeoutMs());
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(totalBudgetMs);
         Actor actor = requireRole(Role.USER);
         String rawText = request == null || request.text() == null ? "" : request.text().trim();
         List<Long> mediaIds = request == null || request.mediaIds() == null ? List.of() : request.mediaIds();
@@ -306,7 +311,7 @@ public class SiteSearchService {
         // 读取并校验本人素材（归属/状态/过期/数量），图片缩放、视频抽帧，全部为只读外部调用。
         SuggestionMediaResolver.ResolvedMedia resolved;
         try {
-            resolved = suggestionMediaResolver.resolve(actor.id(), mediaIds);
+            resolved = suggestionMediaResolver.resolve(actor.id(), mediaIds, deadline);
         } catch (IllegalArgumentException ex) {
             throw MediaFailure.invalidFile(ex.getMessage());
         }
@@ -317,20 +322,20 @@ public class SiteSearchService {
         }
         String textForRule = rawText;
 
-        // 总超时预算覆盖“多模态 + 不支持图像时的纯文字回退”，最多 2 次模型调用。
-        long totalBudgetMs = Math.max(MIN_FALLBACK_TIMEOUT_MS + 1,
-            suggestionMediaProperties.getTotalTimeoutMs());
-        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(totalBudgetMs);
+        // 素材处理已消耗的部分同样从总预算扣除；剩余不足一次有效调用时直接规则兜底。
         int llmCalls = 0;
         LlmOutcome<PostSuggestionPayload> llmOutcome;
-        if (!resolved.dataUrls().isEmpty()) {
+        Duration modelBudget = remainingTimeout(deadline, properties.getLlmTimeoutMs());
+        if (modelBudget.toMillis() < MIN_FALLBACK_TIMEOUT_MS) {
+            llmOutcome = LlmOutcome.fallback("素材处理耗时过长，已切换为本地标签推荐");
+        } else if (!resolved.dataUrls().isEmpty()) {
             llmCalls++;
             llmOutcome = llmClient.suggestPostDraftWithMedia(rawText, existing, maxTags, actor.id(), style,
-                resolved.dataUrls(), remainingTimeout(deadline, properties.getLlmTimeoutMs()));
+                resolved.dataUrls(), modelBudget);
         } else {
             llmCalls++;
             llmOutcome = llmClient.suggestPostDraftAndTags(rawText, existing, maxTags, actor.id(), style,
-                remainingTimeout(deadline, properties.getLlmTimeoutMs()));
+                modelBudget);
         }
         // 网关不支持图像消息（含真实 HTTP 4xx）：用同一模型按纯文字再请求一次，不换模型、不假装看图。
         boolean imageUnsupported = !llmOutcome.succeeded()
