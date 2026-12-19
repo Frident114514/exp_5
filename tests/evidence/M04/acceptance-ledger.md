@@ -132,3 +132,20 @@ M04 梁国浩工作站，Codex 执行。版本为 3bf355e 加本次变更，macO
 - 自动测试通过。沿用上述隔离库及候选迁移，运行 sh ./mvnw -B -o -Dtest=PostStatsTest,MediaMainAppIntegrationTest package，9 项通过。两条文字、一条双图、一条视频的占比依次为 0.5、0.25、0.25。检查空用户、周月逐日零值、UTC 1 月 31 日 16 时归入北京时间 2 月、3 月无发布补零。
 - [独立 JAR 真实 HTTP 通过](week5/footprint-http.log)。12 月 18 日发布两条文字，WEEK 返回 7 天、MONTH 返回 31 天、ALL 返回 2026-12 一项，均合计两帖。删帖后月计数降至 1。此前 local-http.log 保留为旧版基线。
 - 共享部署及真机操作未复验。
+
+### 2026-12-19 预约帖归期复核
+
+M04 梁国浩，基线 3d27fd4。对照 M03 PostcardService.PUBLIC_AT，足迹筛选和分组均取创建时间与预约公开时间较晚者。正式 V16 随仓库迁移，使用独立 MySQL 8.4 空库，未加载临时迁移。
+
+以北京时间本周一或本月 1 日零时为 T，每组通过真实登录接口建立用户，发帖后在测试库设置时间，调用 GET /api/v1/users/me/creation-footprint。两组均使用以下数据。
+
+| 创建时间 | 预约时间 | 本周期预期 |
+| --- | --- | --- |
+| T | T 前 1 秒 | 计入首日，防止倒填时间回拨 |
+| T 前 1 秒 | T | 计入首日，保留延迟公开 |
+| T 前 2 秒 | T 前 1 秒 | 仅计入上一周期 |
+| T | T 后 40 天 | 未公开，全部范围同样排除 |
+
+旧实现的 appointmentFootprintAcrossWeek 和 appointmentFootprintAcrossMonth 均返回 1 帖，预期 2 帖。回归还检查首日 2 帖、周期内活跃 1 天、全部 3 帖分布在 2 天，以及月界前后各 1 帖和 2 帖。
+
+修复后在 src/backend 运行 `sh ./mvnw -B -o -Dtest=PostStatsTest,MediaMainAppIntegrationTest package`。PostStatsTest 3 项、MediaMainAppIntegrationTest 8 项全部通过，失败、错误和跳过均为 0，打包成功。以上为本地自动化 HTTP 验证，未操作共享环境或真机。

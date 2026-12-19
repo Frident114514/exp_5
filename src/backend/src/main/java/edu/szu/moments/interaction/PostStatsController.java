@@ -31,12 +31,15 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class PostStatsController {
+    // Match the postcard publication rule for both calendar buckets and range filters.
+    private static final String PUBLIC_AT =
+        "CASE WHEN a.publish_at > p.created_at THEN a.publish_at ELSE p.created_at END";
     private static final String VISIBLE = """
         WITH visible AS (
-            SELECT p.id, DATE(CONVERT_TZ(COALESCE(a.publish_at,p.created_at),'+00:00','+08:00')) day_key
+            SELECT p.id, DATE(CONVERT_TZ(%s,'+00:00','+08:00')) day_key
             FROM posts p LEFT JOIN appointments a ON a.post_id=p.id
             WHERE p.author_id=:author AND %s
-        """.formatted(DatabasePublicPostQuery.VISIBILITY);
+        """.formatted(PUBLIC_AT, DatabasePublicPostQuery.VISIBILITY);
     private static final String CONTRIBUTIONS = """
         , contributions AS (
             SELECT 1 likes,0 replies,NULL score FROM visible v JOIN post_likes l ON l.post_id=v.id
@@ -96,9 +99,9 @@ public class PostStatsController {
         args.put("start", Timestamp.from(start.atStartOfDay(zone).toInstant()));
         args.put("end", Timestamp.from(end.atStartOfDay(zone).toInstant()));
         return VISIBLE + """
-            AND COALESCE(a.publish_at,p.created_at)>=:start
-            AND COALESCE(a.publish_at,p.created_at)<:end)
-            """;
+            AND %1$s>=:start
+            AND %1$s<:end)
+            """.formatted(PUBLIC_AT);
     }
 
     @GetMapping("/api/v1/users/me/creation-footprint")

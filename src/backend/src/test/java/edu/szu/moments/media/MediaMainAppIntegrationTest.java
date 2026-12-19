@@ -22,6 +22,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.DayOfWeek;
+import java.sql.Timestamp;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -244,6 +248,47 @@ class MediaMainAppIntegrationTest {
         assertThat(all.at("/topTags/0/name").asText()).isEqualTo("z");
         assertThat(all.at("/topTags/0/postCount").asInt()).isEqualTo(2);
         assertThat(all.at("/topTags/4/name").asText()).isEqualTo("d");
+    }
+
+    @Test
+    void appointmentFootprintAcrossWeek() throws Exception {
+        checkAppointmentBoundary("WEEK", LocalDate.now(ZoneId.of("Asia/Shanghai")).with(DayOfWeek.MONDAY));
+    }
+
+    @Test
+    void appointmentFootprintAcrossMonth() throws Exception {
+        checkAppointmentBoundary("MONTH", LocalDate.now(ZoneId.of("Asia/Shanghai")).withDayOfMonth(1));
+    }
+
+    private void checkAppointmentBoundary(String range, LocalDate firstDay) throws Exception {
+        String owner = newUser();
+        var boundary = firstDay.atStartOfDay(ZoneId.of("Asia/Shanghai")).toInstant();
+        // Backdated, delayed, previously public and still scheduled, respectively.
+        for (long[] offsets : new long[][]{{0,-1}, {-1,0}, {-2,-1}, {0,40L*86400}}) {
+            long id = request(owner,HttpMethod.POST,"/posts",
+                Map.of("text","预约时间验证","mediaIds",List.of()),200).path("id").asLong();
+            db.update("UPDATE posts SET kind='HELP_WANTED',created_at=? WHERE id=?",
+                Timestamp.from(boundary.plusSeconds(offsets[0])), id);
+            db.update("""
+                INSERT INTO appointments(post_id,author_id,kind,publish_at,deadline,capacity,remaining_count,
+                    visibility_status,business_status,created_at,updated_at)
+                SELECT id,author_id,kind,?,?,2,2,?,'OPEN',created_at,updated_at FROM posts WHERE id=?
+                """, Timestamp.from(boundary.plusSeconds(offsets[1])), Timestamp.from(boundary.plusSeconds(50L*86400)),
+                offsets[1] > 0 ? "SCHEDULED" : "PUBLIC", id);
+        }
+        String url = "/users/me/creation-footprint";
+        var result = request(owner,HttpMethod.GET,url+"?range="+range,null,200);
+        assertThat(result.at("/overview/postCount").asInt()).isEqualTo(2);
+        assertThat(result.at("/overview/activeDays").asInt()).isOne();
+        assertThat(result.at("/trend/0/date").asText()).isEqualTo(firstDay.toString());
+        assertThat(result.at("/trend/0/postCount").asInt()).isEqualTo(2);
+        var all = request(owner,HttpMethod.GET,url,null,200);
+        assertThat(all.at("/overview/postCount").asInt()).isEqualTo(3);
+        assertThat(all.at("/overview/activeDays").asInt()).isEqualTo(2);
+        if ("MONTH".equals(range)) {
+            assertThat(all.at("/trend/0/postCount").asInt()).isOne();
+            assertThat(all.at("/trend/1/postCount").asInt()).isEqualTo(2);
+        }
     }
 
     @Test
