@@ -20,6 +20,15 @@ function respondOk(data: unknown): void {
 }
 
 describe('searchNatural', () => {
+  it('纯素材建议保留上传顺序，空草稿不发请求', async () => {
+    expect(() => suggestPostText('  ')).toThrow()
+    respondOk({ suggestedText: '校园', suggestedTags: [] })
+    await suggestPostText('  ', ['校园'], 2, 'SUNNY', [32, 8])
+    expect(stub.calls.requests).toHaveLength(1)
+    expect(stub.calls.requests[0].data).toEqual({
+      text: '', existingTags: ['校园'], maxTags: 2, style: 'SUNNY', mediaIds: [32, 8],
+    })
+  })
   it('发布建议独立等待 35 秒，关联建议保持 25 秒', async () => {
     respondOk({ suggestedText: '周末校园散步', suggestedTags: ['校园'] })
     await suggestPostText(' 校园散步 ', ['生活'], 3, 'LITERARY')

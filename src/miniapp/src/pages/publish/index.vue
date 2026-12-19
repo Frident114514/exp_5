@@ -186,7 +186,7 @@
             <text class="section-label">文案与标签建议</text>
             <view
               class="suggest-btn"
-              :class="{ 'suggest-btn--disabled': suggestLoading || !text.trim() }"
+              :class="{ 'suggest-btn--disabled': suggestLoading || !!suggestBlock }"
               @tap="requestSuggestions"
             >
               {{ suggestLoading ? '生成中…' : '获取建议' }}
@@ -279,7 +279,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import StatusPanel from '@/components/StatusPanel.vue'
 import { getPostApi } from '@/api/runtime'
@@ -708,25 +708,42 @@ function removeTag(tag: string): void {
   tagError.value = ''
 }
 
+const suggestBlock = computed(() => {
+  if (mediaItems.value.some(item => item.status === 'uploading')) return '请等素材上传完成后再获取建议'
+  if (mediaItems.value.some(item => item.status !== 'done' || !item.mediaId)) return '请重试或移除上传失败的素材'
+  return text.value.trim() || mediaItems.value.length ? '' : '请填写想法或添加图片、视频'
+})
+
+let draftRevision = 0
+let adopting = false
+watch(() => [text.value, tags.value.slice(), writingStyleIndex.value,
+  mediaItems.value.map(item => [item.tempPath, item.status, item.mediaId])], () => {
+  draftRevision++
+  suggestError.value = ''
+  if (!adopting) suggestion.value = null
+}, { flush: 'sync' })
+
 async function requestSuggestions(): Promise<void> {
   if (suggestLoading.value) return
-  if (!text.value.trim()) {
-    suggestError.value = '请先填写动态正文'
+  if (suggestBlock.value) {
+    suggestError.value = suggestBlock.value
     return
   }
   suggestLoading.value = true
   suggestError.value = ''
   suggestion.value = null
-  const draftSnapshot = JSON.stringify([text.value, tags.value, writingStyleIndex.value])
+  const draftSnapshot = draftRevision
   try {
-    const result = await suggestPostText(text.value, tags.value, Math.max(1, MAX_TAGS - tags.value.length), writingStyles[writingStyleIndex.value].value)
-    if (draftSnapshot !== JSON.stringify([text.value, tags.value, writingStyleIndex.value])) {
+    const result = await suggestPostText(text.value, tags.value, Math.max(1, MAX_TAGS - tags.value.length), writingStyles[writingStyleIndex.value].value,
+      mediaItems.value.map(item => item.mediaId!))
+    if (draftSnapshot !== draftRevision) {
       suggestError.value = '内容或风格已修改，请重新获取建议'
       return
     }
     suggestion.value = result
   } catch (error) {
-    suggestError.value = describeError(error)
+    if (draftSnapshot !== draftRevision) return
+    suggestError.value = text.value.trim() ? '暂时无法生成建议，请稍后重试' : '请补充文字想法或重新选择素材后再试'
     suggestion.value = null
   } finally {
     suggestLoading.value = false
@@ -736,14 +753,16 @@ async function requestSuggestions(): Promise<void> {
 function adoptText(): void {
   const suggested = suggestion.value?.suggestedText
   if (!suggested) return
+  adopting = true
   text.value = suggested
+  adopting = false
   suggestion.value = suggestion.value ? { ...suggestion.value, suggestedText: '' } : null
 }
 
 function adoptTag(tag: string): void {
-  if (addTag(tag)) {
-    // addTag 已把该标签从建议列表移除
-  }
+  adopting = true
+  addTag(tag)
+  adopting = false
 }
 
 function dismissSuggestion(): void {

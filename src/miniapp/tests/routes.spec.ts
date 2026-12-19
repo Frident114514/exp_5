@@ -54,9 +54,11 @@ describe('路由表与 pages.json 一致性', () => {
     expect(owners.has('M07')).toBe(true)
   })
 
-  it('合并后共 21 个页面（第 4 周新增作者主页）', () => {
-    expect(routeEntries).toHaveLength(21)
-    expect(pagesConfig.pages).toHaveLength(21)
+  it('第五周新增记忆明信片和创作足迹，均需登录', () => {
+    expect(routeEntries).toHaveLength(23)
+    expect(pagesConfig.pages).toHaveLength(23)
+    expect(ROUTES.postcards.requiresAuth && ROUTES.footprint.requiresAuth).toBe(true)
+    expect(buildRouteUrl('postcards', { id: 42 })).toBe('/pages/postcards/index?id=42')
   })
 })
 

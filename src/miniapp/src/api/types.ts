@@ -534,6 +534,7 @@ export interface SearchItem {
 
 /** `GET/POST /search/natural` 响应。 */
 export interface SearchResult {
+  displayText?: string
   query: string
   engineMode: SearchEngineMode
   fallbackReason: string | null

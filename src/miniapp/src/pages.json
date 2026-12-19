@@ -9,6 +9,8 @@
                                     "onReachBottomDistance":  100
                                 }
                   },
+                  { "path": "pages/postcards/index", "style": { "navigationBarTitleText": "记忆明信片" } },
+                  { "path": "pages/footprint/index", "style": { "navigationBarTitleText": "创作足迹" } },
                   {
                       "path":  "pages/friend-hub/index",
                       "style":  {

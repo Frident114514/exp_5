@@ -279,6 +279,8 @@ function goPlaza(): void {
         <text class="section__title">我的内容</text>
         <view class="stack actions">
           <AppButton type="secondary" @click="goMyPosts">我的动态</AppButton>
+          <AppButton type="secondary" @click="openRoute('postcards')">记忆明信片</AppButton>
+          <AppButton type="secondary" @click="openRoute('footprint')">创作足迹</AppButton>
           <AppButton type="secondary" @click="goPublish">发布动态</AppButton>
         </view>
       </view>

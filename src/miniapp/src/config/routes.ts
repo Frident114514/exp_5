@@ -186,6 +186,22 @@ export const ROUTES = {
     requiredParams: ['id'],
     optionalParams: [],
   },
+  postcards: {
+    path: '/pages/postcards/index',
+    title: '记忆明信片',
+    owner: 'M05',
+    requiresAuth: true,
+    requiredParams: [],
+    optionalParams: ['id'],
+  },
+  footprint: {
+    path: '/pages/footprint/index',
+    title: '创作足迹',
+    owner: 'M05',
+    requiresAuth: true,
+    requiredParams: [],
+    optionalParams: [],
+  },
   rankings: {
     path: '/pages/rankings/index',
     title: '校园榜单',

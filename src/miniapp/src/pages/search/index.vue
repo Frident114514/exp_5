@@ -66,7 +66,7 @@
     <StatePanel
       v-else-if="status === 'error'"
       variant="error"
-      description="暂时无法搜索，请稍后再试"
+      description="暂时无法搜索，请稍后再试。"
       action-text="重新搜索"
       @action="onSearch"
     />
@@ -75,8 +75,7 @@
       <StatePanel
         v-if="postCards.length === 0 && relatedItems.length === 0"
         variant="empty"
-        title="暂时没找到相关动态"
-        description="换个关键词试试"
+        title="暂时没找到相关内容，换个关键词试试。"
         action-text="看看热搜"
         @action="backToHot"
       />
@@ -228,7 +227,7 @@ const hotWeekText = computed(() => {
 
 const showHot = computed(() => status.value === 'idle' || status.value === 'error')
 
-const MAX_SUMMARY_LENGTH = 80
+const MAX_SUMMARY_LENGTH = 40
 const TECHNICAL_SUMMARY_TERMS =
   /模型|检索|查询|候选|匹配|分数|接口|引擎|降级|提示词|请求参数|响应|堆栈|异常|步骤|engine|fallback|prompt|sql|http|json|trace|debug/i
 
@@ -237,7 +236,7 @@ function trimCodePoints(text: string, max: number): string {
   return chars.length > max ? chars.slice(0, max).join('') : text
 }
 
-/** 只保留用户需要的结果说明，去掉 Markdown/过程性内容并限制最多 80 字。 */
+/** 只展示 displayText，限制最多 40 字。 */
 function cleanSummary(raw: string | null | undefined): string {
   if (!raw) return ''
   const text = raw
@@ -252,13 +251,7 @@ function cleanSummary(raw: string | null | undefined): string {
 const shortSummary = computed(() => {
   const current = result.value
   if (!current) return ''
-  // M03 在 parsedIntent.intentSummary 中提供清洗后的结果性短介绍（最多 80 字）。
-  const cleaned = cleanSummary(current.parsedIntent?.intentSummary)
-  if (cleaned) return cleaned
-  const keywordText = searchedKeyword.value.trim()
-  if (!keywordText) return ''
-  const suffix = postCards.value.length > 0 ? '相关的动态' : '相关的内容'
-  return trimCodePoints(`为你找到与“${keywordText}”${suffix}`, MAX_SUMMARY_LENGTH)
+  return cleanSummary(current.displayText)
 })
 
 type MascotState = 'idle' | 'thinking' | 'happy' | 'empty' | 'error'
@@ -280,7 +273,7 @@ const mascotMessage = computed(() => {
     case 'error':
       return '暂时无法搜索，请稍后再试'
     case 'empty':
-      return '暂时没找到相关动态，换个关键词试试'
+      return '暂时没找到相关内容，换个关键词试试。'
     case 'happy':
       return '为你找到了相关动态'
     default:

@@ -98,16 +98,18 @@ export function suggestPostText(
   existingTags: string[] = [],
   maxTags = 4,
   style = 'NATURAL',
+  mediaIds: number[] = [],
 ): Promise<PostSuggestionResult> {
   const trimmed = text.trim()
-  if (trimmed.length === 0) {
-    throw new Error('请先填写动态正文')
+  if (!trimmed && !mediaIds.length) {
+    throw new Error('请填写想法或添加图片、视频')
   }
   return post<PostSuggestionResult>(SEARCH_ENDPOINTS.postSuggestions, {
     text: trimmed,
     existingTags,
     maxTags,
     style,
+    ...(mediaIds.length ? { mediaIds } : {}),
   }, { timeout: POST_SUGGESTION_TIMEOUT })
 }
 
