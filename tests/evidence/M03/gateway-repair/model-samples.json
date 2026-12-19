@@ -1,0 +1,3 @@
+[{"category":"仅文字","total":10,"modelSuccess":2,"timeout":8,"otherFailure":0,"ruleFallback":0,"actionableFailure":0,"imageFallback":0,"p50Ms":15008,"p95Ms":15043},
+{"category":"想法+图片","total":10,"modelSuccess":5,"timeout":5,"otherFailure":0,"ruleFallback":0,"actionableFailure":0,"imageFallback":0,"p50Ms":14292,"p95Ms":15017},
+{"category":"想法+视频关键帧","total":10,"modelSuccess":5,"timeout":5,"otherFailure":0,"ruleFallback":0,"actionableFailure":0,"imageFallback":0,"p50Ms":13275,"p95Ms":15012}]

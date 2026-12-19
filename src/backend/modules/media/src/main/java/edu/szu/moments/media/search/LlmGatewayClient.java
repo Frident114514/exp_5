@@ -58,6 +58,7 @@ public class LlmGatewayClient {
 
     private final Object quotaLock = new Object();
     private volatile LocalDate quotaDate;
+    private final AtomicInteger inFlightHttp = new AtomicInteger(0);
     private final AtomicInteger globalCallsToday = new AtomicInteger(0);
     private final Map<Long, AtomicInteger> userCallsToday = new ConcurrentHashMap<>();
 
@@ -362,8 +363,6 @@ public class LlmGatewayClient {
     }
 
     private String invokeOpenAiCompatibleHttp(String systemPrompt, String userPrompt, Duration timeout) throws Exception {
-        String base = properties.getLlmBaseUrl().trim();
-        String endpoint = base.endsWith("/") ? base + "chat/completions" : base + "/chat/completions";
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("model", properties.getLlmModel());
         payload.put("temperature", 0.1);
@@ -371,26 +370,7 @@ public class LlmGatewayClient {
             Map.of("role", "system", "content", systemPrompt),
             Map.of("role", "user", "content", userPrompt)
         ));
-        String requestBody = json.writeValueAsString(payload);
-
-        HttpRequest request = HttpRequest.newBuilder()
-            .uri(URI.create(endpoint))
-            .timeout(timeout)
-            .header("Content-Type", "application/json")
-            .header("Authorization", "Bearer " + properties.getLlmApiKey().trim())
-            .POST(HttpRequest.BodyPublishers.ofString(requestBody, StandardCharsets.UTF_8))
-            .build();
-
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new IllegalStateException("LLM HTTP " + response.statusCode());
-        }
-        JsonNode root = json.readTree(response.body());
-        JsonNode contentNode = root.path("choices").path(0).path("message").path("content");
-        if (contentNode.isMissingNode() || contentNode.asText().isBlank()) {
-            throw new IllegalStateException("LLM empty content");
-        }
-        return contentNode.asText();
+        return sendCompletion(payload, timeout, false);
     }
 
     /**
@@ -399,8 +379,6 @@ public class LlmGatewayClient {
      */
     private String invokeOpenAiCompatibleMultimodal(String systemPrompt, String userPrompt,
                                                     List<String> imageDataUrls, Duration timeout) throws Exception {
-        String base = properties.getLlmBaseUrl().trim();
-        String endpoint = base.endsWith("/") ? base + "chat/completions" : base + "/chat/completions";
         List<Object> contentParts = new ArrayList<>();
         contentParts.add(Map.of("type", "text", "text", userPrompt));
         for (String dataUrl : imageDataUrls) {
@@ -416,29 +394,64 @@ public class LlmGatewayClient {
             Map.of("role", "system", "content", systemPrompt),
             Map.of("role", "user", "content", contentParts)
         ));
-        String requestBody = json.writeValueAsString(payload);
-        HttpRequest request = HttpRequest.newBuilder()
-            .uri(URI.create(endpoint))
-            .timeout(timeout)
-            .header("Content-Type", "application/json")
-            .header("Authorization", "Bearer " + properties.getLlmApiKey().trim())
-            .POST(HttpRequest.BodyPublishers.ofString(requestBody, StandardCharsets.UTF_8))
-            .build();
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        int status = response.statusCode();
-        if (status < 200 || status >= 300) {
-            // 记录真实返回状态与错误摘要（不含密钥、图片、完整提示词）
-            String snippet = response.body() == null ? "" : response.body();
-            if (snippet.length() > 200) snippet = snippet.substring(0, 200);
-            LOG.warn("LLM 多模态消息不被网关接受: HTTP {} body={}", status, snippet);
-            throw new LlmImageUnsupportedException(status);
+        return sendCompletion(payload, timeout, true);
+    }
+
+    /** 文本、图片和明信片共享在途名额，避免慢上游占满连接；不排队、不自动重试。 */
+    private String sendCompletion(Map<String, Object> payload, Duration timeout, boolean images) throws Exception {
+        int limit = Math.max(1, properties.getLlmMaxConcurrent());
+        int active;
+        do {
+            active = inFlightHttp.get();
+            if (active >= limit) {
+                throw new IllegalStateException("LLM concurrency limit");
+            }
+        } while (!inFlightHttp.compareAndSet(active, active + 1));
+        try {
+            String base = properties.getLlmBaseUrl().trim();
+            String endpoint = base.endsWith("/") ? base + "chat/completions" : base + "/chat/completions";
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(endpoint))
+                .timeout(timeout)
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + properties.getLlmApiKey().trim())
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload), StandardCharsets.UTF_8))
+                .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            int status = response.statusCode();
+            if (status < 200 || status >= 300) {
+                // 401/403/404/429/5xx 不代表模型不支持图片，不能再发文字请求放大故障。
+                // 仅明确指出图像能力不支持的参数错误才允许一次文字回退。
+                if (images && isExplicitImageUnsupported(status, response.body())) {
+                    throw new LlmImageUnsupportedException(status);
+                }
+                // 不记录网关原始错误内容，避免其中回显请求、素材或凭证。
+                throw new IllegalStateException("LLM HTTP " + status);
+            }
+            JsonNode root = json.readTree(response.body());
+            JsonNode content = root.path("choices").path(0).path("message").path("content");
+            if (!content.isTextual() || content.asText().isBlank()) {
+                throw new IllegalStateException("LLM empty content");
+            }
+            return content.asText();
+        } finally {
+            inFlightHttp.decrementAndGet();
         }
-        JsonNode root = json.readTree(response.body());
-        JsonNode contentNode = root.path("choices").path(0).path("message").path("content");
-        if (contentNode.isMissingNode() || contentNode.asText().isBlank()) {
-            throw new IllegalStateException("LLM multimodal empty content");
+    }
+
+    private boolean isExplicitImageUnsupported(int status, String body) {
+        if (status != 400 && status != 422) return false;
+        try {
+            JsonNode error = json.readTree(body).path("error");
+            String message = (error.path("code").asText("") + " "
+                + error.path("message").asText("")).toLowerCase(Locale.ROOT);
+            boolean image = message.contains("image") || message.contains("vision") || message.contains("图像");
+            boolean unsupported = message.contains("not support") || message.contains("unsupported")
+                || message.contains("does not support") || message.contains("不支持");
+            return image && unsupported;
+        } catch (Exception ignored) {
+            return false;
         }
-        return contentNode.asText();
     }
 
     private ParsedSearchIntent parseIntentJson(String rawContent,

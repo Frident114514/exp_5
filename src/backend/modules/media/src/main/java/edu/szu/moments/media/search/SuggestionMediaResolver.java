@@ -258,13 +258,17 @@ public class SuggestionMediaResolver {
                 }
                 long frameTimeoutMs = Math.min(Math.max(1L, properties.getVideoFrameTimeoutMs()), remaining);
                 Path frame = framesDir.resolve("frame-" + i + ".jpg");
-                List<String> cmd = List.of(ffmpeg, "-y", "-ss",
+                List<String> cmd = List.of(ffmpeg, "-nostdin", "-loglevel", "error", "-y", "-ss",
                     String.valueOf(i * properties.getVideoFrameIntervalSeconds()),
                     "-i", path.toString(), "-frames:v", "1", "-vf",
                     "scale='" + properties.getMaxImageEdge() + ":-1'", frame.toString());
-                Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+                Process p = new ProcessBuilder(cmd)
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .redirectError(ProcessBuilder.Redirect.DISCARD).start();
                 if (!p.waitFor(frameTimeoutMs, TimeUnit.MILLISECONDS)) {
                     p.destroyForcibly();
+                    // 等待句柄释放后才能删除 Windows 上仍被 FFmpeg 占用的临时文件。
+                    p.waitFor(500, TimeUnit.MILLISECONDS);
                     break;
                 }
                 if (p.exitValue() != 0 || !Files.exists(frame)) {

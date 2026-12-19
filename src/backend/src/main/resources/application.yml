@@ -64,6 +64,7 @@ moments:
     ffmpeg-path: ${MOMENTS_MEDIA_FFMPEG_PATH:ffmpeg}
   search:
     llm-enabled: ${MOMENTS_LLM_ENABLED:true}
+    llm-max-concurrent: ${MOMENTS_LLM_MAX_CONCURRENT:4}
     llm-base-url: "${MOMENTS_LLM_BASE_URL:https://api.66api.ai/v1}"
     llm-api-key: "${MOMENTS_LLM_API_KEY:sk-pMQxSTZaU7QTTI9r2Ipqel75EARXSBeAyvSMJ8v0qAU}"
     llm-model: "${MOMENTS_LLM_MODEL:glm-5.3-flash}"

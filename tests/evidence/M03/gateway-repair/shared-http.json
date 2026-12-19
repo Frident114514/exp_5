@@ -1,0 +1,44 @@
+{
+  "testAccount": "m03fix_1219174334",
+  "uploadedImageId": 16,
+  "uploadedVideoId": 17,
+  "requests": [
+    {
+      "category": "text",
+      "status": 200,
+      "code": "OK",
+      "engine": "LLM",
+      "hasText": true,
+      "tagCount": 3,
+      "elapsedMs": 10125
+    },
+    {
+      "category": "image",
+      "status": 200,
+      "code": "OK",
+      "engine": "LLM",
+      "hasText": true,
+      "tagCount": 3,
+      "elapsedMs": 14813
+    },
+    {
+      "category": "video",
+      "status": 200,
+      "code": "OK",
+      "engine": "LLM",
+      "hasText": true,
+      "tagCount": 3,
+      "elapsedMs": 12046
+    },
+    {
+      "endpoint": "/postcards/latest",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "endpoint": "/users/me/creation-footprint?range=WEEK",
+      "status": 200,
+      "code": "OK"
+    }
+  ]
+}

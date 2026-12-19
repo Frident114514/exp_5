@@ -14,6 +14,8 @@ public class SearchProperties {
     private String llmModel = "glm-5.3-flash";
     /** 模型总等待预算：15 秒；超过后只走一次真实关键词检索，不无限等待。 */
     private long llmTimeoutMs = 15000L;
+    /** 全部模型业务共享的在途 HTTP 上限；超额立即返回，不排队。 */
+    private int llmMaxConcurrent = 4;
     private int llmDailyGlobalQuota = 200;
     private int llmDailyUserQuota = 20;
 
@@ -35,6 +37,9 @@ public class SearchProperties {
 
     public long getLlmTimeoutMs() { return llmTimeoutMs; }
     public void setLlmTimeoutMs(long llmTimeoutMs) { this.llmTimeoutMs = llmTimeoutMs; }
+
+    public int getLlmMaxConcurrent() { return llmMaxConcurrent; }
+    public void setLlmMaxConcurrent(int value) { this.llmMaxConcurrent = value; }
 
     public int getLlmDailyGlobalQuota() { return llmDailyGlobalQuota; }
     public void setLlmDailyGlobalQuota(int llmDailyGlobalQuota) { this.llmDailyGlobalQuota = llmDailyGlobalQuota; }
