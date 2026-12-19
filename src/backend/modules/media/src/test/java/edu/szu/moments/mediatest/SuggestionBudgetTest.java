@@ -37,6 +37,16 @@ class SuggestionBudgetTest {
     private static final long MEDIA_ID = 10L;
 
     @Test
+    void suggestionCanWaitBeyondSearchBudgetWithoutChangingSearchTimeout() {
+        List<Duration> captured = new CopyOnWriteArrayList<>();
+        service(0, 30000, captured).suggestPostDraft(request());
+        assertThat(captured).hasSize(1);
+        assertThat(captured.getFirst().toMillis()).isGreaterThan(15000).isLessThanOrEqualTo(30000);
+        assertThat(new SearchProperties().getLlmTimeoutMs()).isEqualTo(15000);
+        assertThat(new SuggestionMediaProperties().getTotalTimeoutMs()).isEqualTo(30000);
+    }
+
+    @Test
     void mediaProcessingTimeIsDeductedFromModelTimeoutBudget() {
         List<Duration> captured = new CopyOnWriteArrayList<>();
         SiteSearchService service = service(300, 1500, captured);

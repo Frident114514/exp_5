@@ -16,6 +16,13 @@ export default defineConfig(({ mode }) => {
     define: useH5Proxy ? { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/api/v1') } : {},
     server: {
       proxy: {
+        // 仅发布建议放宽代理等待；搜索及其他请求保留既有预算。
+        '/api/v1/search/post-suggestions': {
+          target: env.VITE_DEV_API_TARGET || 'http://127.0.0.1:8080',
+          changeOrigin: true,
+          timeout: 40000,
+          proxyTimeout: 40000,
+        },
         '/api': {
           target: env.VITE_DEV_API_TARGET || 'http://127.0.0.1:8080',
           changeOrigin: true,

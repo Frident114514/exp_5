@@ -24,7 +24,7 @@ public class SuggestionMediaProperties {
     /** 解码后图片像素上限，避免小体积高像素图占用过多内存（默认约 2000 万像素）。 */
     private long maxDecodedPixels = 20_000_000L;
     /** 发布联合建议的模型总等待预算（含多模态首次调用与不支持图像时的纯文字回退）。 */
-    private long totalTimeoutMs = 15000L;
+    private long totalTimeoutMs = 30000L;
     /** 素材文件处理（读图/缩放/抽帧）并发上限；超出直接 429，不无界排队。 */
     private int maxConcurrentMediaProcessing = 2;
 

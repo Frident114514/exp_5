@@ -12,7 +12,7 @@
  */
 
 import { get, post } from './http.ts'
-import { SEARCH_TIMEOUT } from '../config/env.ts'
+import { SEARCH_TIMEOUT, POST_SUGGESTION_TIMEOUT } from '../config/env.ts'
 import type {
   EntitySuggestionResult,
   HotSearchResult,
@@ -108,7 +108,7 @@ export function suggestPostText(
     existingTags,
     maxTags,
     style,
-  }, { timeout: SEARCH_TIMEOUT })
+  }, { timeout: POST_SUGGESTION_TIMEOUT })
 }
 
 /** 菜品/老师关联候选；必须由用户确认后随发帖/编辑提交，此处不做写入。 */

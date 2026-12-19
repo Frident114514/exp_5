@@ -23,6 +23,9 @@ export const REQUEST_TIMEOUT = 15000
  */
 export const SEARCH_TIMEOUT = 25000
 
+/** 发布建议：后端素材处理与模型共用 30 秒总预算，客户端预留 5 秒。 */
+export const POST_SUGGESTION_TIMEOUT = 35000
+
 /** 列表每页条数，契约上限 50、默认 10。 */
 export const DEFAULT_PAGE_SIZE = 10
 

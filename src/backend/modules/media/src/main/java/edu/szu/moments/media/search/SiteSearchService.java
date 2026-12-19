@@ -325,7 +325,8 @@ public class SiteSearchService {
         // 素材处理已消耗的部分同样从总预算扣除；剩余不足一次有效调用时直接规则兜底。
         int llmCalls = 0;
         LlmOutcome<PostSuggestionPayload> llmOutcome;
-        Duration modelBudget = remainingTimeout(deadline, properties.getLlmTimeoutMs());
+        // 发布建议使用独立总预算，不受搜索的 15 秒单次预算截断。
+        Duration modelBudget = remainingTimeout(deadline, totalBudgetMs);
         if (modelBudget.toMillis() < MIN_FALLBACK_TIMEOUT_MS) {
             llmOutcome = LlmOutcome.fallback("素材处理耗时过长，已切换为本地标签推荐");
         } else if (!resolved.dataUrls().isEmpty()) {

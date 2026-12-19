@@ -972,7 +972,7 @@ class SearchAndHotIntegrationTest {
                     .content("{\"text\":\"今天天气不错\",\"mediaIds\":[" + mediaId + "]}"))
                 .andExpect(status().isOk());
             assertThat(timeouts).hasSize(SiteSearchService.MAX_SUGGESTION_LLM_CALLS);
-            assertThat(timeouts.get(0).toMillis()).isLessThanOrEqualTo(searchProperties.getLlmTimeoutMs());
+            assertThat(timeouts.get(0).toMillis()).isLessThanOrEqualTo(1200L);
             assertThat(timeouts.get(1).toMillis()).isLessThanOrEqualTo(1200L); // 剩余总预算
         } finally {
             suggestionMediaProperties.setTotalTimeoutMs(15000L);
