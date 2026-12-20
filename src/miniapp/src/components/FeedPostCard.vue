@@ -1,19 +1,17 @@
 <template>
-  <view class="card" hover-class="card--active" :hover-stay-time="80" @tap="onOpen">
+  <view class="card" hover-class="card--active" :hover-start-time="0" :hover-stay-time="110" @tap="onOpen">
     <!-- 左媒体：首图缩略图 / 视频封面 / 纯文字默认背景 -->
     <view class="card__media">
       <MediaPlaceholder v-if="hasMedia" :media="post.media" variant="card" />
-      <view v-else class="card__media-default">
-        <text class="card__media-glyph">✎</text>
-        <text class="card__media-caption">日常分享</text>
-      </view>
+      <image v-else class="card__media-default" mode="aspectFill"
+        :src="post.id % 2 ? '/static/campus/note-szu.jpg' : '/static/campus/note-search.jpg'" />
     </view>
 
     <!-- 右信息区 -->
     <view class="card__body">
       <view class="card__head">
-        <view class="card__author-wrap" @tap.stop="onAuthor">
-          <Avatar :url="post.author?.avatarUrl" :name="authorName" :size="52" />
+        <view class="card__author-wrap" hover-class="card__author-wrap--pressed" hover-stop-propagation @tap.stop="onAuthor">
+          <Avatar :url="post.author?.avatarUrl" :name="authorName" :size="46" />
           <text class="card__author">{{ authorName }}</text>
         </view>
         <text class="card__time">{{ timeText }}</text>
@@ -21,20 +19,22 @@
 
       <text class="card__text">{{ excerpt || '分享了一段媒体内容' }}</text>
 
-      <TagRow v-if="post.tags && post.tags.length" :tags="post.tags" />
-      <text v-if="businessLabel" class="card__business" :class="businessClass">{{ businessLabel }}</text>
+      <view v-if="businessLabel || tags.length" class="card__badges">
+        <text v-if="businessLabel" class="card__business" :class="businessClass">{{ businessLabel }}</text>
+        <text v-for="tag in tags" :key="tag" class="card__tag">#{{ tag }}</text>
+      </view>
 
       <view class="card__actions">
-        <view class="card-action" :class="{ 'card-action--active': post.liked }" @tap.stop="onLike">
-          <text class="card-action__icon">{{ post.liked ? '♥' : '♡' }}</text>
+        <view class="card-action" hover-class="card-action--pressed" hover-stop-propagation :class="{ 'card-action--active': post.liked }" role="button" :aria-label="post.liked ? '取消点赞' : '点赞'" @tap.stop="onLike">
+          <image class="card-action__icon" :src="post.liked ? '/static/campus/liked.png' : '/static/campus/heart.png'" />
           <text class="card-action__text">{{ likeCount }}</text>
         </view>
-        <view class="card-action" @tap.stop="onRate">
-          <text class="card-action__icon">★</text>
+        <view class="card-action" hover-class="card-action--pressed" hover-stop-propagation role="button" aria-label="评分" @tap.stop="onRate">
+          <image class="card-action__icon" :src="post.myRating ? '/static/campus/rated.png' : '/static/campus/star.png'" />
           <text class="card-action__text">{{ ratingLabel }}</text>
         </view>
-        <view class="card-action" @tap.stop="onComment">
-          <text class="card-action__icon">💬</text>
+        <view class="card-action" hover-class="card-action--pressed" hover-stop-propagation role="button" aria-label="评论" @tap.stop="onComment">
+          <image class="card-action__icon" src="/static/campus/comment.png" />
           <text class="card-action__text">{{ commentCount }}</text>
         </view>
       </view>
@@ -47,9 +47,8 @@ import { computed } from 'vue'
 import type { PostSummary } from '@/api/types.ts'
 import Avatar from '@/components/Avatar.vue'
 import MediaPlaceholder from '@/components/MediaPlaceholder.vue'
-import TagRow from '@/components/TagRow.vue'
 import { formatRelativeTime } from '@/utils/format.ts'
-import { postExcerpt } from '@/utils/post.ts'
+import { postExcerpt, normalizeTags } from '@/utils/post.ts'
 
 const props = defineProps<{ post: PostSummary }>()
 
@@ -64,6 +63,7 @@ const emit = defineEmits<{
 const authorName = computed(() => props.post.author?.nickname || '匿名用户')
 const timeText = computed(() => formatRelativeTime(props.post.createdAt) || '')
 const excerpt = computed(() => postExcerpt(props.post.text, 80))
+const tags = computed(() => normalizeTags(props.post.tags ?? [], 2))
 const hasMedia = computed(() => Array.isArray(props.post.media) && props.post.media.length > 0)
 
 const likeCount = computed(() => props.post.likeCount ?? 0)
@@ -105,7 +105,7 @@ const businessLabel = computed(() => {
 
 const businessClass = computed(() => {
   const label = businessLabel.value
-  if (label.includes('已解决') || label.includes('已关闭') || label.includes('已截止') || label.includes('已结束')) {
+  if (label.includes('已找回') || label.includes('已解决') || label.includes('已关闭') || label.includes('已截止') || label.includes('已结束')) {
     return 'card__business--done'
   }
   if (label.includes('已满员')) return 'card__business--warn'
@@ -133,150 +133,40 @@ function onComment(): void {
 }
 </script>
 
-<style scoped>
-.card {
-  display: flex;
-  gap: 20rpx;
-  padding: 20rpx;
-  background-color: #ffffff;
-  border-radius: 22rpx;
-  box-shadow: 0 2rpx 12rpx rgba(23, 30, 45, 0.04);
-  box-sizing: border-box;
+<style scoped lang="scss">
+@import '../styles/campus.scss';
+.card { @include panel; display: flex; gap: 13px; padding: 10px 14px 10px 10px; min-width: 0; height: 100%; cursor: pointer; transition: transform .16s, box-shadow .16s, background-color .16s; }
+.card--active { transform: scale(.98); background: #edf7f6; box-shadow: inset 0 0 0 1px #c9e2de; transition-duration: .08s; }
+.card__media { flex: 0 0 32%; position: relative; min-height: 132px; overflow: hidden; border-radius: 13px; background: $mist; }
+.card__media-default { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 3px 0 0; }
+.card__head, .card__actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.card__author-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.card__author-wrap--pressed { opacity: .72; }
+.card__author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; font-size: 13px; color: $ink; }
+.card__time { flex: none; font-size: 11px; color: $muted; }
+.card__text { display: -webkit-box; margin: 9px 0 8px; font-size: 15px; line-height: 1.5; color: #203b3d; word-break: break-all; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.card__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin-bottom: 9px; }
+.card__business, .card__tag { font-size: $small; line-height: 20px; color: $teal; }
+.card__tag { max-width: 100%; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.card__business { padding: 0 6px; border-radius: 6px; background: #e5f6ef; }
+.card__business--done { color: $muted; background: $mist; }
+.card__business--warn { color: #995811; background: #fff2d8; }
+.card__actions { margin-top: auto; border-top: 1px solid $edge; margin-bottom: -5px; flex-wrap: wrap; gap: 0 5px; }
+.card-action { display: flex; align-items: center; gap: 4px; min-height: 38px; min-width: 36px; color: $muted; font-size: $small; transition: transform .12s; }
+.card-action:last-child { justify-content: flex-end; }
+.card-action--pressed, .card-action:active { transform: scale(.91); color: $teal; }
+.card-action--active { color: $accent; }
+.card-action__icon { width: 16px; height: 16px; flex: none; }
+.card-action__text { overflow-wrap: anywhere; }
+@media (max-width: 359px) { .card { gap: 9px; padding-right: 10px; } .card__media { flex-basis: 29%; } .card-action { font-size: 11px; gap: 3px; } }
+@media (min-width: 500px) { .card__media { min-height: 148px; } .card__text { font-size: 16px; } }
+@media (hover: hover) and (pointer: fine) {
+  .card:hover { box-shadow: 0 8px 22px rgba(27, 71, 71, .12); }
+  .card-action:hover { color: $teal; }
 }
-
-.card--active {
-  background-color: #fafbfd;
-}
-
-.card__media {
-  flex: 0 0 210rpx;
-  width: 210rpx;
-  height: 250rpx;
-  border-radius: 16rpx;
-  overflow: hidden;
-}
-
-.card__media-default {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, #ffd9e6, #ffeef4 55%, #e8f1ff);
-  color: #e75480;
-}
-
-.card__media-glyph {
-  font-size: 44rpx;
-  line-height: 1.2;
-}
-
-.card__media-caption {
-  margin-top: 8rpx;
-  font-size: 20rpx;
-  color: #b86786;
-}
-
-.card__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12rpx;
-}
-
-.card__author-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
-  min-width: 0;
-}
-
-.card__author {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #23293a;
-  max-width: 220rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.card__time {
-  flex-shrink: 0;
-  font-size: 20rpx;
-  color: #9aa2b1;
-}
-
-.card__text {
-  display: -webkit-box;
-  margin-top: 12rpx;
-  font-size: 26rpx;
-  line-height: 1.55;
-  color: #39404f;
-  word-break: break-all;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.card__business {
-  margin-top: 10rpx;
-  align-self: flex-start;
-  padding: 2rpx 12rpx;
-  border-radius: 8rpx;
-  font-size: 20rpx;
-  line-height: 1.6;
-}
-
-.card__business--open {
-  color: #0f7a9c;
-  background: #e5f5fb;
-}
-
-.card__business--warn {
-  color: #b26a00;
-  background: #fff4e0;
-}
-
-.card__business--done {
-  color: #7b8496;
-  background: #eef0f4;
-}
-
-.card__actions {
-  display: flex;
-  align-items: center;
-  gap: 22rpx;
-  margin-top: auto;
-  padding-top: 12rpx;
-}
-
-.card-action {
-  display: flex;
-  align-items: center;
-  gap: 6rpx;
-  padding: 6rpx 4rpx;
-  font-size: 22rpx;
-  color: #7b8496;
-}
-
-.card-action--active {
-  color: #e75480;
-}
-
-.card-action__icon {
-  font-size: 24rpx;
-}
-
-.card-action__text {
-  white-space: nowrap;
+@media (prefers-reduced-motion: reduce) {
+  .card, .card-action { transition: none; }
+  .card--active, .card-action--pressed, .card-action:active { transform: none; }
 }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <view v-if="visible" class="overlay">
     <view class="overlay__mask" @tap="close" @touchmove.stop.prevent />
-    <view class="sheet" @tap.stop>
+    <view class="sheet" :class="{ 'sheet--rating': mode === 'rating' }" @tap.stop>
       <!-- 评论：底部输入框，自动聚焦并让位给键盘 -->
       <template v-if="mode === 'comment'">
         <view class="sheet__head">
@@ -78,23 +78,30 @@
           <text class="sheet__title">{{ hasRating ? '修改评分' : '给这条动态评分' }}</text>
           <text class="sheet__score">{{ score }} 分</text>
         </view>
-        <slider
-          class="sheet__slider"
-          :min="1"
-          :max="5"
-          :step="1"
-          :value="score"
-          active-color="#ff6b9d"
-          background-color="#f0f2f6"
-          block-size="24"
-          @changing="onSliding"
-          @change="onSliding"
-        />
-        <view class="sheet__scale">
-          <text>1 分</text>
-          <text>5 分</text>
+        <view class="rating">
+          <view class="sheet__scale">
+            <view v-for="n in 5" :key="n" class="rating__step" :class="{ 'rating__step--selected': n === score }"
+              role="button" :aria-label="n + ' 分'" :aria-pressed="n === score" @tap="selectScore(n)">
+              <image class="rating__star" :src="n <= score ? '/static/campus/rated.png' : '/static/campus/star.png'" />
+              <text>{{ n }}</text>
+            </view>
+          </view>
+          <slider
+            class="sheet__slider"
+            :min="1"
+            :max="5"
+            :step="1"
+            :value="score"
+            :disabled="submitting"
+            active-color="#eb6844"
+            background-color="#dce8e6"
+            block-color="#15373a"
+            :block-size="22"
+            @changing="onSliding"
+            @change="onSliding"
+          />
         </view>
-        <text class="sheet__hint">拖动滑块选择，确认后才会提交</text>
+        <text class="sheet__hint">轻点星星或拖动滑块，确认后才会提交</text>
         <text v-if="error" class="sheet__error">{{ error }}</text>
         <view class="sheet__actions">
           <view class="sheet-btn sheet-btn--ghost" @tap.stop="close">取消</view>
@@ -319,9 +326,14 @@ function resetCommentDraft(): void {
   error.value = ''
 }
 
+function selectScore(value: number): void {
+  if (submitting.value || !Number.isFinite(value)) return
+  score.value = Math.min(5, Math.max(1, Math.round(value)))
+  error.value = ''
+}
+
 function onSliding(event: { detail?: { value?: number } }): void {
-  const value = Math.round(Number(event.detail?.value ?? score.value))
-  if (Number.isFinite(value)) score.value = Math.min(5, Math.max(1, value))
+  selectScore(Number(event.detail?.value ?? score.value))
 }
 
 async function submitComment(): Promise<void> {
@@ -388,10 +400,12 @@ async function submitRating(): Promise<void> {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+@import '../styles/campus.scss';
 .overlay {
   position: fixed;
   inset: 0;
+  bottom: var(--window-bottom, 0px);
   z-index: 1000;
   display: flex;
   align-items: flex-end;
@@ -439,11 +453,16 @@ async function submitRating(): Promise<void> {
   color: #e5484d;
 }
 
-.sheet__score {
-  font-size: 34rpx;
-  font-weight: 700;
-  color: #ff6b9d;
+.sheet--rating {
+  max-width: 530px;
+  padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  .sheet__title { font-size: $heading; font-weight: 700; color: $ink; }
+  .sheet__actions { margin-top: 20px; gap: 10px; }
+  .sheet-btn { height: 46px; font-size: $body; border-radius: 24px; cursor: pointer; }
+  .sheet-btn--primary { flex: 2; }
 }
+.sheet__score { font-size: 17px; font-weight: 750; color: #bf4328; background: $warm; padding: 3px 14px; border-radius: 22px; }
 
 .sheet__input {
   box-sizing: border-box;
@@ -543,24 +562,14 @@ async function submitRating(): Promise<void> {
   color: #9aa2b1;
 }
 
-.sheet__slider {
-  margin-top: 20rpx;
-}
-
-.sheet__scale {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 12rpx;
-  font-size: 20rpx;
-  color: #86909c;
-}
-
-.sheet__hint {
-  display: block;
-  margin-top: 10rpx;
-  font-size: 22rpx;
-  color: #86909c;
-}
+.rating { margin-top: 18px; padding: 16px 12px 12px; border-radius: $radius; background: linear-gradient(120deg, #fff7ee, #f3f8f7); }
+.sheet__scale { display: flex; justify-content: space-between; }
+.rating__step { width: 44px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: $muted; font-size: 13px; cursor: pointer; }
+.rating__star { width: 25px; height: 25px; transition: transform .16s; }
+.rating__step--selected { color: #bf4328; font-weight: 750; }
+.rating__step--selected .rating__star { transform: scale(1.16); }
+.sheet__slider { margin: 8px 22px 0; }
+.sheet__hint { display: block; margin-top: 12px; font-size: $small; text-align: center; color: $muted; }
 
 .sheet__error {
   display: block;
@@ -587,12 +596,12 @@ async function submitRating(): Promise<void> {
 }
 
 .sheet-btn--ghost {
-  background: #f4f6fa;
-  color: #4e5969;
+  background: $mist;
+  color: $ink;
 }
 
 .sheet-btn--primary {
-  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  background: $ink;
   color: #ffffff;
 }
 

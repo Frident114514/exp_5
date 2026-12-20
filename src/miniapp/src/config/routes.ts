@@ -176,7 +176,7 @@ export const ROUTES = {
     owner: 'M05',
     requiresAuth: true,
     requiredParams: [],
-    optionalParams: [],
+    optionalParams: ['type'],
   },
   entity: {
     path: '/pages/entity/index',
