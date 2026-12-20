@@ -1,171 +1,158 @@
 <template>
   <view class="search">
     <!-- 搜索框：回车或点按钮触发；打开独立搜索页，不改变广场的筛选状态 -->
-    <view class="frame">
-      <CampusCover scene="search" title="探索校园" subtitle="找动态、菜品和老师">
-        <view class="bar glass">
-          <image class="lens" src="/static/campus/lens.png" />
-          <input
-            v-model="keyword"
-            class="bar__input"
-            type="text"
-            confirm-type="search"
-            placeholder="想找什么？试着问一句"
-            placeholder-class="bar__placeholder"
-            :maxlength="120"
-            @confirm="onSearch"
-          />
-          <image v-if="keyword" class="bar__clear" role="button" aria-label="清除搜索" src="/static/campus/close.png" @tap="clearSearch" />
-          <view class="bar__btn" hover-class="bar__btn--active" @tap="onSearch">搜索</view>
-        </view>
-      </CampusCover>
-      <view class="content">
-        <!-- 吉祥物：固定悬浮，可拖动改变位置（位置会记住）；轻点展示搜索示例，选中示例只填入搜索框 -->
+    <view class="bar">
+      <input
+        v-model="keyword"
+        class="bar__input"
+        type="text"
+        confirm-type="search"
+        placeholder="搜动态、菜品或老师，也可以直接说一句话"
+        placeholder-class="bar__placeholder"
+        :maxlength="120"
+        @confirm="onSearch"
+      />
+      <view class="bar__btn" hover-class="bar__btn--active" @tap="onSearch">搜索</view>
+    </view>
+
+    <!-- 吉祥物：固定悬浮，可拖动改变位置（位置会记住）；轻点展示搜索示例，选中示例只填入搜索框 -->
+    <view
+      class="chick"
+      :class="['chick--' + mascotState, { 'chick--dragging': dragging, 'chick--pressed': pressed }]"
+      :style="chickStyle"
+      role="button"
+      aria-label="打开搜索示例"
+      :aria-expanded="showExamples ? 'true' : 'false'"
+      @touchstart="onChickTouchStart"
+      @touchmove.stop.prevent="onChickTouchMove"
+      @touchend="onChickTouchEnd"
+      @touchcancel="onChickTouchEnd"
+      @tap="onChickActivate"
+      @click="onChickActivate"
+    >
+      <view v-if="showExamples" class="chick__examples" @tap.stop>
+        <text class="chick__examples-title">试试这样问</text>
         <view
-          ref="mascot"
-          class="chick"
-          :class="['chick--' + mascotState, { 'chick--dragging': dragging, 'chick--pressed': pressed }]"
-          :style="chickStyle"
-          role="button"
-          aria-label="打开搜索示例"
-          :aria-expanded="showExamples ? 'true' : 'false'"
-          @touchstart="onChickTouchStart"
-          @touchmove.stop.prevent="onChickTouchMove"
-          @touchend="onChickTouchEnd"
-          @touchcancel="onChickCancel"
-          @tap="onChickActivate"
+          v-for="example in EXAMPLES"
+          :key="example"
+          class="chick__example"
+          @tap.stop="pickExample(example)"
         >
-          <text class="chick__msg">{{ mascotMessage }}</text>
-          <view class="chick__egg">
-            <view class="chick__wing chick__wing--l" />
-            <view class="chick__wing chick__wing--r" />
-            <view class="chick__face">
-              <view class="chick__eye chick__eye--l" />
-              <view class="chick__eye chick__eye--r" />
-              <view class="chick__mouth" />
-            </view>
-          </view>
-          <view class="chick__feet">
-            <view class="chick__foot" />
-            <view class="chick__foot" />
-          </view>
+          {{ example }}
         </view>
-
-        <view v-if="showExamples" class="modal" @tap="showExamples = false">
-          <view class="panel" @tap.stop>
-            <view class="panel__head">试试这样问<image src="/static/campus/close.png" class="close" role="button" aria-label="关闭示例" @tap="showExamples = false" /></view>
-            <view
-              v-for="example in EXAMPLES"
-              :key="example"
-              class="chick__example"
-              @tap.stop="pickExample(example)"
-            >
-              {{ example }}
-            </view>
-            <text class="chick__examples-hint">选择示例后可以修改，点“搜索”开始查找</text>
-          </view>
+        <text class="chick__examples-hint">选好后点“搜索”再查询</text>
+      </view>
+      <view class="chick__bubble"><text class="chick__msg">{{ mascotMessage }}</text></view>
+      <view class="chick__egg">
+        <view class="chick__wing chick__wing--l" />
+        <view class="chick__wing chick__wing--r" />
+        <view class="chick__face">
+          <view class="chick__eye chick__eye--l" />
+          <view class="chick__eye chick__eye--r" />
+          <view class="chick__mouth" />
         </view>
-
-        <view v-if="status === 'loading'" class="search-state">
-          <text class="search-state__text">正在查找…</text>
-          <view class="search-state__cancel" @tap="cancelSearch">取消</view>
-        </view>
-
-        <StatePanel
-          v-else-if="status === 'error'"
-          variant="error"
-          description="暂时无法搜索，请稍后再试。"
-          action-text="重新搜索"
-          @action="onSearch"
-        />
-
-        <template v-else-if="status === 'ready' && result">
-          <StatePanel
-            v-if="postCards.length === 0 && relatedItems.length === 0"
-            variant="empty"
-            title="暂时没找到相关内容"
-            description="换个关键词试试"
-            action-text="看看热搜"
-            @action="backToHot"
-          />
-
-          <view v-else class="results">
-            <view class="back-hot" @tap="backToHot">‹ 返回热搜</view>
-            <text v-if="shortSummary" class="results__summary">{{ shortSummary }}</text>
-
-            <view v-if="postCards.length" class="results__list">
-              <FeedPostCard
-                v-for="post in postCards"
-                :key="post.id"
-                :post="post"
-                @open="openDetail"
-                @author="openAuthor"
-                @like="onLike"
-                @rate="openRate"
-                @comment="openComment"
-              />
-            </view>
-
-            <view v-if="relatedItems.length" class="related">
-              <text class="related__title">相关条目</text>
-              <view
-                v-for="item in relatedItems"
-                :key="item.targetType + '-' + item.targetId"
-                class="related-item"
-                hover-class="related-item--active"
-                @tap="openItem(item)"
-              >
-                <image v-if="item.coverUrl" class="related-item__cover" :src="coverSrc(item.coverUrl)" mode="aspectFill" />
-                <view class="related-item__body">
-                  <view class="related-item__head">
-                    <text class="related-item__type" :class="'related-item__type--' + item.targetType.toLowerCase()">
-                      {{ typeText(item.targetType) }}
-                    </text>
-                    <text class="related-item__title">{{ item.title || '（无标题）' }}</text>
-                  </view>
-                  <text v-if="item.excerpt" class="related-item__excerpt">{{ item.excerpt }}</text>
-                  <TagRow v-if="item.tags.length" :tags="item.tags" />
-                </view>
-              </view>
-            </view>
-
-            <view class="results__more">
-              <text v-if="loadingMore" class="results__more-text">正在加载更多…</text>
-              <text v-else-if="loadMoreError" class="results__more-link" @tap="loadMoreResults">
-                {{ loadMoreError }}，点击重试
-              </text>
-              <text v-else-if="hasMore" class="results__more-link" @tap="loadMoreResults">加载更多</text>
-            </view>
-          </view>
-        </template>
-
-        <!-- 未搜索时展示热搜与吉祥物 -->
-        <view v-if="showHot" class="hot">
-          <view class="hot__head">
-            <view class="hot__title"><image class="fire" src="/static/campus/fire.png" />本周热搜</view>
-            <text class="hot__window">{{ hotWeekText }}</text>
-          </view>
-
-          <view
-            v-for="term in hot?.items || []"
-            :key="term.rank"
-            class="hot__row"
-            hover-class="hot__row--active"
-            @tap="onHotTerm(term.term)"
-          >
-            <text class="hot__rank" :class="'hot__rank--' + term.rank">{{ term.rank }}</text>
-            <text class="hot__term">{{ term.term }}</text>
-            <view class="hot__scale"><view class="hot__fill" :style="{ width: heatWidth(term.heatCount) }" /></view>
-            <text class="hot__heat">{{ term.heatCount }}</text>
-          </view>
-
-          <text v-if="hotStatus === 'loading'" class="hot__empty">正在加载热搜…</text>
-          <text v-else-if="hotStatus === 'error'" class="hot__empty" @tap="loadHot">热搜加载失败，点此重试</text>
-          <text v-else-if="hot && hot.items.length === 0" class="hot__empty">本周还没有人搜索过内容</text>
-        </view>
-
+      </view>
+      <view class="chick__feet">
+        <view class="chick__foot" />
+        <view class="chick__foot" />
       </view>
     </view>
+
+    <view v-if="status === 'loading'" class="search-state">
+      <text class="search-state__text">正在查找…</text>
+      <view class="search-state__cancel" @tap="cancelSearch">取消</view>
+    </view>
+
+    <StatePanel
+      v-else-if="status === 'error'"
+      variant="error"
+      description="暂时无法搜索，请稍后再试。"
+      action-text="重新搜索"
+      @action="onSearch"
+    />
+
+    <template v-else-if="status === 'ready' && result">
+      <StatePanel
+        v-if="postCards.length === 0 && relatedItems.length === 0"
+        variant="empty"
+        title="暂时没找到相关内容，换个关键词试试。"
+        action-text="看看热搜"
+        @action="backToHot"
+      />
+
+      <view v-else class="results">
+        <text v-if="shortSummary" class="results__summary">{{ shortSummary }}</text>
+
+        <view v-if="postCards.length" class="results__list">
+          <FeedPostCard
+            v-for="post in postCards"
+            :key="post.id"
+            :post="post"
+            @open="openDetail"
+            @author="openAuthor"
+            @like="onLike"
+            @rate="openRate"
+            @comment="openComment"
+          />
+        </view>
+
+        <view v-if="relatedItems.length" class="related">
+          <text class="related__title">相关条目</text>
+          <view
+            v-for="item in relatedItems"
+            :key="item.targetType + '-' + item.targetId"
+            class="related-item"
+            hover-class="related-item--active"
+            @tap="openItem(item)"
+          >
+            <image v-if="item.coverUrl" class="related-item__cover" :src="coverSrc(item.coverUrl)" mode="aspectFill" />
+            <view class="related-item__body">
+              <view class="related-item__head">
+                <text class="related-item__type" :class="'related-item__type--' + item.targetType.toLowerCase()">
+                  {{ typeText(item.targetType) }}
+                </text>
+                <text class="related-item__title">{{ item.title || '（无标题）' }}</text>
+              </view>
+              <text v-if="item.excerpt" class="related-item__excerpt">{{ item.excerpt }}</text>
+              <TagRow v-if="item.tags.length" :tags="item.tags" />
+            </view>
+          </view>
+        </view>
+
+        <view class="results__more">
+          <text v-if="loadingMore" class="results__more-text">正在加载更多…</text>
+          <text v-else-if="loadMoreError" class="results__more-link" @tap="loadMoreResults">
+            {{ loadMoreError }}，点击重试
+          </text>
+          <text v-else-if="hasMore" class="results__more-link" @tap="loadMoreResults">加载更多</text>
+        </view>
+      </view>
+    </template>
+
+    <!-- 未搜索时展示热搜与吉祥物 -->
+    <view v-if="showHot" class="hot">
+      <view class="hot__head">
+        <text class="hot__title">本周热搜</text>
+        <text class="hot__window">{{ hotWeekText }}</text>
+      </view>
+
+      <view
+        v-for="term in hot?.items || []"
+        :key="term.rank"
+        class="hot__row"
+        hover-class="hot__row--active"
+        @tap="onHotTerm(term.term)"
+      >
+        <text class="hot__rank" :class="{ 'hot__rank--top': term.rank <= 3 }">{{ term.rank }}</text>
+        <text class="hot__term">{{ term.term }}</text>
+        <text class="hot__heat">{{ term.heatCount }}</text>
+      </view>
+
+      <text v-if="hotStatus === 'loading'" class="hot__empty">正在加载热搜…</text>
+      <text v-else-if="hotStatus === 'error'" class="hot__empty">热搜加载失败，搜索不受影响</text>
+      <text v-else-if="hot && hot.items.length === 0" class="hot__empty">本周还没有人搜索过内容</text>
+    </view>
+
     <PostActionSheet
       :visible="sheetVisible"
       :mode="sheetMode"
@@ -189,12 +176,7 @@
  *   - 动态结果再次读取权威详情后直接复用广场卡片，互动摘要与真实数据一致。
  */
 import { computed, ref } from 'vue'
-// #ifdef H5
-import { onMounted, onBeforeUnmount, type ComponentPublicInstance } from 'vue'
-// #endif
-import { onLoad, onResize, onShow } from '@dcloudio/uni-app'
-import CampusCover from '@/components/CampusCover.vue'
-import { openRoute } from '@/utils/navigate.ts'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import FeedPostCard from '@/components/FeedPostCard.vue'
 import PostActionSheet from '@/components/PostActionSheet.vue'
 import StatePanel from '@/components/StatePanel.vue'
@@ -240,12 +222,8 @@ const hotWeekText = computed(() => {
   if (!current) return '本周'
   const start = (current.windowStartDate ?? '').slice(5)
   const end = (current.windowEndDate ?? '').slice(5)
-  return start && end ? `${start.replace('-', '.')} – ${end.replace('-', '.')}` : '本周'
+  return start && end ? `${start} ~ ${end}` : '本周'
 })
-
-function heatWidth(count: number): string {
-  return `${Math.min(100, 100 * count / Math.max(1, hot.value?.items[0]?.heatCount ?? 1))}%`
-}
 
 const showHot = computed(() => status.value === 'idle' || status.value === 'error')
 
@@ -288,16 +266,27 @@ const mascotState = computed<MascotState>(() => {
   return 'idle'
 })
 
-const mascotMessage = computed(() => ({
-  idle: '搜索示例', thinking: '查找中', happy: '搜索示例', empty: '换个问法', error: '搜索示例',
-})[mascotState.value])
+const mascotMessage = computed(() => {
+  switch (mascotState.value) {
+    case 'thinking':
+      return '正在查找…'
+    case 'error':
+      return '暂时无法搜索，请稍后再试'
+    case 'empty':
+      return '暂时没找到相关内容，换个关键词试试。'
+    case 'happy':
+      return '为你找到了相关动态'
+    default:
+      return showExamples.value ? '点一个示例，填好后点“搜索”' : '想找点什么？点我看看示例'
+  }
+})
 
 /* ---------------------------------------------------------------
  * 吉祥物拖拽：touchstart 记录起点，touchmove 换算成 fixed 的 left/top，
  * 位置存本地缓存，下次进入搜索页保持。拖动时禁止页面滚动，避免串动。
  * --------------------------------------------------------------- */
 const MASCOT_POS_KEY = 'moments.mascot.position'
-const MASCOT_SIZE = 76 // 约为吉祥物最大边长（px），用于边界收束
+const MASCOT_SIZE = 110 // 约为吉祥物最大边长（px），用于边界收束
 
 const chickPos = ref<{ x: number; y: number } | null>(null)
 const dragging = ref(false)
@@ -310,7 +299,7 @@ let lastActivateAt = 0
 
 const chickStyle = computed(() => {
   if (!chickPos.value) return ''
-  return `position:fixed;left:${chickPos.value.x}px;top:${chickPos.value.y}px;right:auto;bottom:auto;`
+  return `left:${chickPos.value.x}px;top:${chickPos.value.y}px;bottom:auto;`
 })
 
 function windowSize(): { width: number; height: number } {
@@ -322,7 +311,7 @@ function clampPosition(x: number, y: number): { x: number; y: number } {
   const size = windowSize()
   const maxX = Math.max(4, size.width - MASCOT_SIZE - 4)
   // 底部留出 tabBar 的高度，避免拖到导航栏下面
-  const maxY = Math.max(8, size.height - MASCOT_SIZE - 8)
+  const maxY = Math.max(8, size.height - MASCOT_SIZE - 70)
   return {
     x: Math.min(Math.max(x, 4), maxX),
     y: Math.min(Math.max(y, 8), maxY),
@@ -330,68 +319,33 @@ function clampPosition(x: number, y: number): { x: number; y: number } {
 }
 
 /** 小程序 touch 事件在模板类型里是 Event，实际带 touches。 */
-type DragPoint = Pick<Touch, 'clientX' | 'clientY' | 'pageY'>
+function firstTouch(event: Event): { clientX: number; clientY: number } | null {
+  const touches = (event as unknown as { touches?: Array<{ clientX: number; clientY: number }> }).touches
+  return touches?.[0] ?? null
+}
 
-function beginDrag(event: Event, point: DragPoint): void {
+function onChickTouchStart(event: Event): void {
+  const touch = firstTouch(event)
+  if (!touch) return
   pressed.value = true
   touchActive = true
   dragging.value = false
   movedDistance = 0
-  // 保留手指在吉祥物内的落点，抓住边缘时不会跳到中心。
-  const target = event.currentTarget as HTMLElement
-  const rect = target.getBoundingClientRect?.()
-  dragStart = {
-    x: point.clientX, y: point.clientY,
-    left: chickPos.value?.x ?? rect?.left ?? target.offsetLeft,
-    top: chickPos.value?.y ?? rect?.top ?? (target.offsetTop - (point.pageY - point.clientY)),
-  }
+  const size = windowSize()
+  const current = chickPos.value ?? { x: 14, y: size.height - 250 }
+  dragStart = { x: touch.clientX, y: touch.clientY, left: current.x, top: current.y }
 }
 
-function moveDrag(point: DragPoint): void {
+function onChickTouchMove(event: Event): void {
   if (!touchActive) return
-  const dx = point.clientX - dragStart.x
-  const dy = point.clientY - dragStart.y
+  const touch = firstTouch(event)
+  if (!touch) return
+  const dx = touch.clientX - dragStart.x
+  const dy = touch.clientY - dragStart.y
   movedDistance = Math.max(movedDistance, Math.sqrt(dx * dx + dy * dy))
   if (movedDistance < 8) return
   dragging.value = true
   chickPos.value = clampPosition(dragStart.left + dx, dragStart.top + dy)
-}
-
-function onChickTouchStart(event: Event): void {
-  const touch = (event as TouchEvent).touches[0]
-  if (touch) beginDrag(event, touch)
-}
-
-function onChickTouchMove(event: Event): void {
-  const touch = (event as TouchEvent).touches[0]
-  if (touch) moveDrag(touch)
-}
-
-// #ifdef H5
-// uni-app 包装的事件不保留 pointerId，桌面端在元素上监听原生指针事件。
-const mascot = ref<ComponentPublicInstance | null>(null)
-onMounted(() => mascot.value?.$el.addEventListener('pointerdown', onChickPointerDown))
-onBeforeUnmount(() => mascot.value?.$el.removeEventListener('pointerdown', onChickPointerDown))
-
-function onChickPointerDown(event: PointerEvent): void {
-  // 触屏继续走 touch 链路。鼠标抓住后即使移出原位置也能拖动和释放。
-  if (event.pointerType !== 'mouse' || event.button !== 0) return
-  const element = event.currentTarget as HTMLElement
-  element.setPointerCapture(event.pointerId)
-  beginDrag(event, event)
-  element.addEventListener('pointermove', moveDrag)
-  element.addEventListener('lostpointercapture', () => {
-    element.removeEventListener('pointermove', moveDrag)
-    onChickTouchEnd()
-  }, { once: true })
-}
-// #endif
-
-function onChickCancel(): void {
-  touchActive = false
-  pressed.value = false
-  dragging.value = false
-  suppressActivateUntil = Date.now() + 450
 }
 
 function onChickTouchEnd(): void {
@@ -402,11 +356,8 @@ function onChickTouchEnd(): void {
   dragging.value = false
   if (wasTap) {
     // 轻点由 touchend 触发展示示例；阻止随后合成的 click 再切换一次。
-    // H5 等待合成的 tap/click，避免 touchend 后新弹出的示例被同一次点击选中。
-    // #ifndef H5
     suppressActivateUntil = Date.now() + 450
     activateExamples()
-    // #endif
     return
   }
   // 拖动结束后同样屏蔽可能迟到的 tap/click，避免误开示例层。
@@ -429,7 +380,6 @@ function onChickActivate(): void {
 }
 
 function activateExamples(): void {
-  uni.hideKeyboard()
   showExamples.value = !showExamples.value
 }
 
@@ -446,7 +396,7 @@ function restoreChickPosition(): void {
       chickPos.value = clampPosition(stored.x, stored.y)
     }
   } catch {
-    // 忽略：读不到就用页头默认位置
+    // 忽略：读不到就用默认左下角
   }
 }
 
@@ -488,7 +438,6 @@ function mergeRelated(incoming: SearchItem[]): void {
 }
 
 async function loadHot(): Promise<void> {
-  if (hotStatus.value === 'loading') return
   hotStatus.value = 'loading'
   try {
     hot.value = await getHotSearch()
@@ -504,7 +453,6 @@ async function runSearch(raw: string): Promise<void> {
     toastInfo('请输入搜索内容')
     return
   }
-  if (status.value === 'loading' && searchedKeyword.value === query) return
   const token = ++searchToken
   searchedKeyword.value = query
   status.value = 'loading'
@@ -554,10 +502,6 @@ async function loadMoreResults(): Promise<void> {
     if (token !== searchToken) return
     const cards = await resolvePostCards(response.items, token)
     if (token !== searchToken) return
-    if (response.items.length && !cards.length && response.items.every(item => item.targetType === 'POST')) {
-      loadMoreError.value = '动态加载失败'
-      return
-    }
     const knownPosts = new Set(postCards.value.map((item) => item.id))
     postCards.value = [
       ...postCards.value,
@@ -586,16 +530,10 @@ function cancelSearch(): void {
   searchToken += 1
   loadingMore.value = false
   status.value = 'idle'
-  if (!hot.value) void loadHot()
   result.value = null
   postCards.value = []
   relatedItems.value = []
   loadMoreError.value = ''
-}
-
-function clearSearch(): void {
-  keyword.value = ''
-  cancelSearch()
 }
 
 function onSearch(): void {
@@ -610,8 +548,11 @@ function onHotTerm(term: string): void {
 }
 
 function backToHot(): void {
-  cancelSearch()
-  void loadHot()
+  status.value = 'idle'
+  result.value = null
+  postCards.value = []
+  relatedItems.value = []
+  loadMoreError.value = ''
 }
 
 /* 动态卡片互动：与广场/作者主页复用同一套点赞、评分、评论。 */
@@ -632,8 +573,8 @@ const {
   openAuthor,
 } = usePostInteractions(findPost)
 
-function openDetail(postId: number): void {
-  openRoute('detail', { postId })
+function openDetail(id: number): void {
+  uni.navigateTo({ url: '/pages/detail/index?id=' + id })
 }
 
 function openItem(item: SearchItem): void {
@@ -641,11 +582,12 @@ function openItem(item: SearchItem): void {
     openDetail(item.targetId)
     return
   }
-  openRoute('entity', { id: item.targetId })
+  uni.navigateTo({ url: '/pages/entity/index?id=' + item.targetId })
 }
 
 onLoad((query) => {
   restoreChickPosition()
+  void loadHot()
   const initial = typeof query?.q === 'string' ? query.q : ''
   if (initial.trim().length > 0) {
     keyword.value = initial
@@ -653,12 +595,7 @@ onLoad((query) => {
   }
 })
 
-function keepMascotInView(): void {
-  if (chickPos.value) chickPos.value = clampPosition(chickPos.value.x, chickPos.value.y)
-}
-
 onShow(() => {
-  keepMascotInView()
   // 从榜单/其他入口带过来的待搜索词（tab 页无法通过 query 传参）
   let pending = ''
   try {
@@ -666,175 +603,562 @@ onShow(() => {
   } catch {
     pending = ''
   }
-  if (!pending) {
-    if (showHot.value) void loadHot()
-    return
-  }
+  if (!pending) return
   try {
     uni.removeStorageSync(PENDING_SEARCH_KEY)
   } catch {
     // 忽略清理失败
   }
-  onHotTerm(pending)
+  keyword.value = pending
+  void runSearch(pending)
 })
-
-onResize(keepMascotInView)
 </script>
 
-<style lang="scss" scoped>
-@import '../../styles/campus.scss';
-.search { @include campus-page(860px); }
-.bar { padding-right: 5px; }
-.bar__input { flex: 1; min-width: 0; color: $ink; font-size: $body; height: 40px; }
-.bar__clear { padding: 7px; width: 31px; height: 31px; box-sizing: border-box; }
-.bar__btn { flex: none; background: $ink; color: $surface; font-size: $body; padding: 0 21px; line-height: 36px; border-radius: 24px; }
-.bar__btn--active { opacity: .85; }
-.search .frame { position: relative; }
-.search .content { padding-top: 14px; padding-bottom: 36px; }
-.search-state { text-align: center; padding: 60px 12px; font-size: 15px; }
-.search-state__cancel, .back-hot, .results__more-link { color: $teal; font-size: $body; padding: 10px 0; }
-.results, .related { display: flex; flex-direction: column; gap: 12px; }
-.results__summary { font-size: $body; line-height: 1.7; overflow-wrap: anywhere; }
-.results__list { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
-@media (min-width: 760px) { .results__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.results__more { font-size: 13px; text-align: center; color: $muted; }
-.related { @include panel; padding: 18px; }
-.related__title { font-weight: bold; font-size: 17px; }
-.related-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid $edge; font-size: $body; }
-.related-item--active, .hot__row--active { background: $mist; }
-.related-item__cover { height: 62px; width: 62px; border-radius: 12px; }
-.related-item__body { flex: 1; min-width: 0; }
-.related-item__head { display: flex; align-items: center; gap: 7px; }
-.related-item__type { color: $teal; font-size: $small; }
-.related-item__type--dish { color: $accent; }
-.related-item__title { flex: 1; min-width: 0; font-weight: bold; overflow-wrap: anywhere; }
-.related-item__excerpt { color: $muted; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.hot { @include panel; padding: 16px 18px 6px; }
-.hot__head, .hot__title, .hot__row { display: flex; align-items: center; }
-.hot__head { justify-content: space-between; margin-bottom: 7px; }
-.hot__title { font-size: $heading; font-weight: 750; gap: 6px; }
-.fire { width: 21px; height: 21px; }
-.hot__window, .hot__heat { color: $muted; font-size: $small; font-variant-numeric: tabular-nums; }
-.hot__row { min-height: 52px; gap: 10px; border-top: 1px solid $edge; }
-.hot__rank { width: 22px; font: italic 750 17px Arial, sans-serif; text-align: center; color: #839394; }
-.hot__rank--1 { color: #e6412f; }
-.hot__rank--2 { color: #ee712b; }
-.hot__rank--3 { color: #d89522; }
-.hot__term { min-width: 0; flex: 1; font-size: 15px; line-height: 1.5; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.hot__scale { flex: 0 0 14%; height: 5px; border-radius: 3px; background: $mist; }
-.hot__fill { height: 100%; background: #70b7ad; border-radius: 3px; }
-.hot__row:nth-child(-n+4) .hot__fill { background: $coral; }
-.hot__heat { min-width: 16px; text-align: right; }
-.hot__empty { display: block; padding: 30px 0; text-align: center; color: $muted; font-size: $body; }
-.modal { @include modal; }
-.chick__example { background: $mist; color: $ink; margin-top: 14px; font-size: 15px; padding: 13px; border-radius: 12px; }
-.chick__examples-hint { display: block; margin-top: 16px; font-size: 13px; color: $muted; }
-/* ---------- 内联吉祥物 ---------- */
-.chick {
-  /* 固定在页面左下角，浮在热搜/结果之上，不占正文高度的旧方案会遮住热度。默认停在页头，用户拖走后固定。 */
-  position: absolute;
-  right: 8px;
-  top: clamp(38px, 14vw, 106px);
-  z-index: 20;
+<style scoped>
+.search {
+  min-height: 100vh;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24rpx 28rpx 60rpx;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 143, 184, 0.18), transparent 42%),
+    #fff7fa;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 14rpx 14rpx 14rpx 26rpx;
+  border: 1rpx solid #e2e8f4;
+  border-radius: 999rpx;
+  background: #ffffff;
+  box-shadow: 0 12rpx 40rpx rgba(35, 55, 95, 0.08);
+}
+
+.bar__input {
+  flex: 1;
+  height: 64rpx;
+  font-size: 28rpx;
+  color: #1c2434;
+}
+
+.bar__placeholder {
+  color: #a3abba;
+  font-size: 26rpx;
+}
+
+.bar__btn {
+  flex: 0 0 auto;
+  padding: 0 34rpx;
+  height: 64rpx;
+  line-height: 64rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.bar__btn--active {
+  opacity: 0.86;
+}
+
+.hint {
+  margin-top: 18rpx;
+  font-size: 22rpx;
+  color: #6b7688;
+  line-height: 1.5;
+}
+
+.hint--warn {
+  color: #b26a00;
+}
+
+.search-state {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  width: 76px;
-  height: 76px;
-  touch-action: none;
-  user-select: none;
-  cursor: grab;
+  gap: 24rpx;
+  padding: 96rpx 20rpx;
 }
-.chick--dragging { opacity: .9; cursor: grabbing; }
-.chick__msg { margin-bottom: 7px; padding: 2px 8px; font-size: 11px; line-height: 18px; background: $ink; color: white; border-radius: 10px; }
+
+.search-state__text {
+  font-size: 30rpx;
+  color: #5a6477;
+}
+
+.search-state__cancel {
+  padding: 14rpx 48rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  border: 1rpx solid #e4e9f3;
+  color: #e75480;
+  font-size: 26rpx;
+}
+
+.results {
+  margin-top: 24rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.results__summary {
+  padding: 4rpx 6rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+  color: #3a4252;
+}
+
+.results__list {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.related {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  padding: 24rpx;
+  border-radius: 22rpx;
+  background: #ffffff;
+  box-shadow: 0 4rpx 18rpx rgba(28, 44, 76, 0.05);
+}
+
+.related__title {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: #1b2334;
+}
+
+.related-item {
+  display: flex;
+  gap: 18rpx;
+  padding: 16rpx;
+  border-radius: 16rpx;
+  background: #fafbfd;
+}
+
+.related-item--active {
+  background: #f4f6fb;
+}
+
+.related-item__cover {
+  flex: 0 0 auto;
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 14rpx;
+  background: #eef1f7;
+}
+
+.related-item__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.related-item__head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.related-item__type {
+  flex: 0 0 auto;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  color: #e75480;
+  background: #fff0f5;
+}
+
+.related-item__type--dish {
+  color: #b26a00;
+  background: #fff4e0;
+}
+
+.related-item__type--teacher {
+  color: #0f8a6a;
+  background: #e6f7f1;
+}
+
+.related-item__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 27rpx;
+  font-weight: 600;
+  color: #23293a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.related-item__excerpt {
+  font-size: 23rpx;
+  line-height: 1.55;
+  color: #5a6477;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.results__more {
+  padding: 8rpx 0 12rpx;
+  text-align: center;
+}
+
+.results__more-text {
+  font-size: 23rpx;
+  color: #9aa2b1;
+}
+
+.results__more-link {
+  font-size: 24rpx;
+  color: #e75480;
+}
+
+.results__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 6rpx;
+}
+
+.results__total {
+  font-size: 24rpx;
+  color: #e75480;
+}
+
+.results__mode {
+  font-size: 22rpx;
+  color: #9aa2b1;
+}
+
+.hit {
+  display: flex;
+  gap: 20rpx;
+  padding: 24rpx;
+  border-radius: 22rpx;
+  background: #ffffff;
+  box-shadow: 0 4rpx 18rpx rgba(28, 44, 76, 0.05);
+}
+
+.hit--active {
+  background: #fafbff;
+}
+
+.hit__cover {
+  flex: 0 0 auto;
+  width: 150rpx;
+  height: 150rpx;
+  border-radius: 16rpx;
+  background: #eef1f7;
+}
+
+.hit__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hit__top {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.hit__type {
+  flex: 0 0 auto;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  color: #e75480;
+  background: #fff0f5;
+}
+
+.hit__type--dish {
+  color: #b26a00;
+  background: #fff4e0;
+}
+
+.hit__type--teacher {
+  color: #0f8a6a;
+  background: #e6f7f1;
+}
+
+.hit__reason {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 20rpx;
+  color: #9aa2b1;
+}
+
+.hit__title {
+  margin-top: 10rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1b2334;
+  line-height: 1.4;
+}
+
+.hit__excerpt {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #5a6477;
+  line-height: 1.55;
+}
+
+.hit__meta {
+  display: flex;
+  gap: 18rpx;
+  margin-top: 12rpx;
+  font-size: 21rpx;
+  color: #9aa2b1;
+}
+
+.hot {
+  margin-top: 32rpx;
+  padding: 28rpx;
+  border-radius: 24rpx;
+  background: #ffffff;
+  box-shadow: 0 4rpx 18rpx rgba(28, 44, 76, 0.05);
+}
+
+.hot__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8rpx;
+}
+
+.hot__title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1b2334;
+}
+
+.hot__window {
+  font-size: 21rpx;
+  color: #9aa2b1;
+}
+
+.hot__row {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #f2f4f8;
+}
+
+.hot__row--active {
+  background: #fafbff;
+}
+
+.hot__rank {
+  flex: 0 0 auto;
+  width: 40rpx;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #9aa2b1;
+  text-align: center;
+}
+
+.hot__rank--top {
+  color: #e5484d;
+}
+
+.hot__term {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 27rpx;
+  color: #2a3245;
+}
+
+.hot__heat {
+  flex: 0 0 auto;
+  font-size: 21rpx;
+  color: #9aa2b1;
+}
+
+.hot__empty {
+  display: block;
+  padding: 20rpx 0;
+  font-size: 22rpx;
+  color: #9aa2b1;
+}
+
+/* ---------- 内联吉祥物 ---------- */
+.chick {
+  /* 固定在页面左下角，浮在热搜/结果之上，不占正文高度 */
+  position: fixed;
+  left: 20rpx;
+  bottom: 170rpx;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8rpx;
+  min-width: 120rpx;
+  min-height: 120rpx;
+  padding: 12rpx;
+  margin: -12rpx;
+  touch-action: none;
+}
+
+.chick--dragging {
+  opacity: 0.9;
+}
+
+.chick__bubble {
+  max-width: 380rpx;
+  padding: 8rpx 18rpx;
+  border-radius: 14rpx;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1rpx solid #f7e3ea;
+  box-shadow: 0 6rpx 18rpx rgba(214, 51, 108, 0.08);
+}
+
+.chick__msg {
+  font-size: 20rpx;
+  line-height: 1.45;
+  color: #7b6a72;
+}
+
 .chick--pressed .chick__egg {
   transform: scale(0.94);
   transition: transform 120ms ease;
 }
 
+.chick__examples {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8rpx);
+  width: 420rpx;
+  padding: 16rpx 18rpx;
+  border-radius: 16rpx;
+  background: #ffffff;
+  border: 1rpx solid #f7e3ea;
+  box-shadow: 0 10rpx 28rpx rgba(214, 51, 108, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  z-index: 30;
+}
+
+.chick__examples-title {
+  font-size: 21rpx;
+  font-weight: 600;
+  color: #7b6a72;
+}
+
+.chick__example {
+  padding: 10rpx 14rpx;
+  border-radius: 12rpx;
+  background: #fff6f9;
+  font-size: 22rpx;
+  color: #4e5969;
+  line-height: 1.4;
+}
+
+.chick__examples-hint {
+  font-size: 19rpx;
+  color: #b0a0a6;
+}
+
 .chick__egg {
   position: relative;
-  width: 52px;
-  height: 46px;
+  width: 112rpx;
+  height: 100rpx;
   border-radius: 50% 50% 46% 46%;
-  background: linear-gradient(180deg, #ffffff, #ffdbac);
-  border: 1px solid #ffc89a;
-  box-shadow: 0 3px 8px rgba(10,58,56,.18);
+  background: linear-gradient(180deg, #ffffff, #fff2f7);
+  border: 2rpx solid #fbd9e5;
+  box-shadow: 0 8rpx 20rpx rgba(214, 51, 108, 0.1);
   animation: chick-float 3s ease-in-out infinite;
 }
 
 .chick__face {
   position: absolute;
   left: 50%;
-  top: 7px;
+  top: 16rpx;
   transform: translateX(-50%);
-  width: 40px;
-  height: 29px;
-  border-radius: 8px;
-  background: #17393a;
+  width: 88rpx;
+  height: 64rpx;
+  border-radius: 18rpx;
+  background: #3b2a33;
 }
 
 .chick__eye {
   position: absolute;
-  top: 9px;
-  width: 6px;
-  height: 7px;
-  border-radius: 3px;
-  background: #fff8e3;
+  top: 20rpx;
+  width: 12rpx;
+  height: 16rpx;
+  border-radius: 6rpx;
+  background: #fff1f6;
 }
 
 .chick__eye--l {
-  left: 11px;
+  left: 24rpx;
 }
 
 .chick__eye--r {
-  right: 11px;
+  right: 24rpx;
 }
 
 .chick__mouth {
   position: absolute;
   left: 50%;
-  bottom: 5px;
+  bottom: 11rpx;
   transform: translateX(-50%);
-  width: 8px;
-  height: 4px;
-  border: 1px solid #fff8e3;
+  width: 18rpx;
+  height: 8rpx;
+  border: 3rpx solid #fff1f6;
   border-top: none;
-  border-radius: 0 0 460px 460px;
+  border-radius: 0 0 999rpx 999rpx;
   box-sizing: border-box;
 }
 
 .chick__wing {
   position: absolute;
-  top: 19px;
-  width: 11px;
-  height: 17px;
+  top: 42rpx;
+  width: 24rpx;
+  height: 36rpx;
   border-radius: 50%;
-  background: #fa8a61;
+  background: #ffb3cd;
 }
 
 .chick__wing--l {
-  left: -7px;
+  left: -15rpx;
   transform: rotate(16deg);
 }
 
 .chick__wing--r {
-  right: -7px;
+  right: -15rpx;
   transform: rotate(-16deg);
 }
 
 .chick__feet {
   display: flex;
-  gap: 8px;
-  margin-top: -2px;
+  gap: 18rpx;
+  margin-top: -4rpx;
 }
 
 .chick__foot {
-  width: 13px;
-  height: 6px;
-  border-radius: 460px;
-  background: #fa8a61;
+  width: 28rpx;
+  height: 12rpx;
+  border-radius: 999rpx;
+  background: #ffb3cd;
 }
 
 .chick--thinking .chick__egg {
@@ -854,14 +1178,14 @@ onResize(keepMascotInView)
 }
 
 .chick--thinking .chick__eye {
-  top: 14px;
-  height: 3px;
-  border-radius: 1px;
+  top: 30rpx;
+  height: 6rpx;
+  border-radius: 3rpx;
 }
 
 .chick--happy .chick__eye {
-  height: 3px;
-  border-radius: 3px 3px 0 0;
+  height: 6rpx;
+  border-radius: 6rpx 6rpx 0 0;
 }
 
 .chick--happy .chick__eye--l {
@@ -873,37 +1197,37 @@ onResize(keepMascotInView)
 }
 
 .chick--happy .chick__mouth {
-  width: 12px;
-  height: 6px;
+  width: 26rpx;
+  height: 14rpx;
   border: none;
-  background: #ffb277;
-  border-radius: 460px;
+  background: #ff8fb8;
+  border-radius: 999rpx;
 }
 
 .chick--empty .chick__eye {
-  top: 15px;
-  height: 2px;
-  border-radius: 1px;
+  top: 32rpx;
+  height: 5rpx;
+  border-radius: 3rpx;
 }
 
 .chick--empty .chick__mouth {
-  width: 9px;
-  height: 2px;
+  width: 20rpx;
+  height: 4rpx;
   border: none;
-  background: #fff8e3;
-  border-radius: 1px;
+  background: #fff1f6;
+  border-radius: 3rpx;
 }
 
 .chick--fallback .chick__eye {
-  top: 14px;
-  height: 4px;
-  border-radius: 2px;
+  top: 30rpx;
+  height: 8rpx;
+  border-radius: 4rpx;
 }
 
 .chick--error .chick__eye {
-  width: 7px;
-  height: 7px;
-  border-radius: 1px;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 2rpx;
   background: transparent;
 }
 
@@ -912,11 +1236,11 @@ onResize(keepMascotInView)
   content: '';
   position: absolute;
   left: 0;
-  top: 3px;
-  width: 7px;
-  height: 1px;
-  border-radius: 1px;
-  background: #fff8e3;
+  top: 6rpx;
+  width: 16rpx;
+  height: 3rpx;
+  border-radius: 2rpx;
+  background: #fff1f6;
 }
 
 .chick--error .chick__eye::before {
@@ -933,7 +1257,7 @@ onResize(keepMascotInView)
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-4px);
+    transform: translateY(-8rpx);
   }
 }
 
@@ -953,7 +1277,7 @@ onResize(keepMascotInView)
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-6px);
+    transform: translateY(-14rpx);
   }
 }
 
@@ -973,15 +1297,11 @@ onResize(keepMascotInView)
     transform: translateX(0);
   }
   25% {
-    transform: translateX(-3px);
+    transform: translateX(-6rpx);
   }
   75% {
-    transform: translateX(3px);
+    transform: translateX(6rpx);
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chick .chick__egg { animation: none; }
 }
 
 </style>

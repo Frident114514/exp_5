@@ -3,7 +3,6 @@
                   {
                       "path":  "pages/square/index",
                       "style":  {
-                                    "h5": { "navigationStyle": "custom" },
                                     "navigationBarTitleText":  "首页",
                                     "enablePullDownRefresh":  true,
                                     "backgroundTextStyle":  "dark",
@@ -21,7 +20,6 @@
                   {
                       "path":  "pages/search/index",
                       "style":  {
-                                    "h5": { "navigationStyle": "custom" },
                                     "navigationBarTitleText":  "搜索"
                                 }
                   },
@@ -116,7 +114,6 @@
                   {
                       "path":  "pages/rankings/index",
                       "style":  {
-                                    "h5": { "navigationStyle": "custom" },
                                     "navigationBarTitleText":  "校园榜单"
                                 }
                   },
@@ -140,8 +137,8 @@
                   }
               ],
     "tabBar":  {
-                   "color":  "#657879",
-                   "selectedColor":  "#e35340",
+                   "color":  "#9b8b93",
+                   "selectedColor":  "#ff5c93",
                    "backgroundColor":  "#ffffff",
                    "borderStyle":  "white",
                    "list":  [

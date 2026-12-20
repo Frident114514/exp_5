@@ -2,7 +2,6 @@
   <view class="state">
     <view class="state__icon" :class="'state__icon--' + variant">
       <text v-if="variant === 'loading'" class="state__spinner">◌</text>
-      <image v-else-if="variant === 'empty'" class="state__art" mode="aspectFill" src="/static/campus/note-search.jpg" />
       <text v-else>{{ iconText }}</text>
     </view>
     <text class="state__title">{{ resolvedTitle }}</text>
@@ -64,7 +63,7 @@ const iconText = computed(() => ICON[props.variant] || '•')
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 56px 24px;
+  padding: 120rpx 60rpx;
 }
 
 .state__icon {
@@ -76,10 +75,8 @@ const iconText = computed(() => ICON[props.variant] || '•')
   border-radius: 50%;
   background-color: #eef0f4;
   font-size: 48rpx;
-  color: #62787b;
+  color: #8a93a5;
 }
-
-.state__art { width: 100%; height: 100%; border-radius: 50%; }
 
 .state__icon--error {
   background-color: #fff1f0;
@@ -101,7 +98,7 @@ const iconText = computed(() => ICON[props.variant] || '•')
   margin-top: 12rpx;
   font-size: 26rpx;
   line-height: 1.6;
-  color: #62787b;
+  color: #8a93a5;
   text-align: center;
 }
 
@@ -112,7 +109,7 @@ const iconText = computed(() => ICON[props.variant] || '•')
   line-height: 76rpx;
   font-size: 28rpx;
   color: #ffffff;
-  background-color: #15373a;
+  background-color: #e75480;
   border-radius: 38rpx;
 }
 

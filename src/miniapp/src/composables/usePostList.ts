@@ -68,12 +68,12 @@ export function usePostList(pageSize: number = DEFAULT_PAGE_SIZE) {
       if (token !== requestToken) return
       loadMoreError.value = describeError(error)
     } finally {
-      if (token === requestToken) loadingMore.value = false
+      loadingMore.value = false
     }
   }
 
   async function refresh(): Promise<void> {
-    await loadFirstPage(currentQuery.value)
+    await loadFirstPage()
   }
 
   return {

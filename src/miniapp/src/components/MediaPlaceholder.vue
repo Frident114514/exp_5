@@ -7,12 +7,10 @@
         class="card-media__image"
         :src="coverSrc(first)"
         mode="aspectFill"
-        @load="checkCover($event, first.id)"
         @error="markFailed(first.id)"
       />
       <view v-else-if="first" class="card-media__fallback">
-        <image class="card-media__image" :src="first.id % 2 ? '/static/campus/note-search.jpg' : '/static/campus/note-szu.jpg'" mode="aspectFill" />
-        <text class="card-media__fallback-text">暂无预览</text>
+        <text class="card-media__fallback-text">{{ isVideo(first) ? '视频' : '图片' }}加载失败</text>
       </view>
       <view v-if="first && isVideo(first)" class="card-media__play">
         <text class="card-media__play-icon">▶</text>
@@ -76,11 +74,6 @@ function failed(id: number): boolean {
   return failedIds.value.includes(id)
 }
 
-function checkCover(event: Event, id: number): void {
-  const size = (event as CustomEvent<{ width: number; height: number }>).detail
-  if (size?.width === 1 && size.height === 1) markFailed(id)
-}
-
 function markFailed(id: number): void {
   if (!failedIds.value.includes(id)) {
     failedIds.value = [...failedIds.value, id]
@@ -118,18 +111,11 @@ function preview(index: number): void {
   overflow: hidden;
 }
 
-/* 卡片父容器提供高度，缩略图的每一层都要继承，避免百分比高度坍缩。 */
-.media--card {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
 .card-media {
   position: relative;
   width: 100%;
   height: 100%;
+  border-radius: 16rpx;
   overflow: hidden;
   background-color: #eef0f4;
 }
@@ -152,18 +138,7 @@ function preview(index: number): void {
   background: linear-gradient(135deg, #f1f3f8, #e6e9f0);
 }
 
-.card-media__fallback-text {
-  position: absolute;
-  left: 6px;
-  bottom: 6px;
-  background: rgba(20, 50, 52, .7);
-  color: white;
-  font-size: 10px;
-  line-height: 18px;
-  padding: 0 6px;
-  border-radius: 6px;
-}
-
+.card-media__fallback-text,
 .media__fallback-text {
   font-size: 22rpx;
   color: #8a93a5;
