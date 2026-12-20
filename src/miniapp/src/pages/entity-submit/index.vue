@@ -32,6 +32,7 @@
 <script setup lang="ts">
 /** 菜品/老师条目提交 · M05（POST /campus-entities） */
 import { ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
 import { submitCampusEntity } from '@/api/campus.ts'
 import type { SubmitDishRequest, SubmitTeacherRequest } from '@/api/campus.ts'
 import { describeError } from '@/api/errors.ts'
@@ -47,6 +48,10 @@ const location = ref('')
 const department = ref('')
 const submitting = ref(false)
 const result = ref<{ id: number; status: string } | null>(null)
+
+onLoad((query) => {
+  if (query?.type === 'TEACHER') type.value = 'TEACHER'
+})
 
 async function submit(): Promise<void> {
   if (submitting.value) return
