@@ -59,6 +59,16 @@ $revision = '7e76ca7e62584bfab160470370da890714fe7625'
     } finally { Pop-Location }
     if (-not (Test-Path "$h5\index.html")) { throw "Built H5 index not found at $h5." }
 
+
+    # Promote the verified build to the root site used by Caddy, keeping a dated backup.
+    $mainRoot = "$root\h5"
+    $backupRoot = "$root\backups\h5-before-m05-" + (Get-Date -Format 'yyyyMMdd-HHmmss')
+    New-Item -ItemType Directory -Force "$root\backups" | Out-Null
+    if (Test-Path $mainRoot) { Copy-Item -LiteralPath $mainRoot -Destination $backupRoot -Recurse -Force }
+    New-Item -ItemType Directory -Force $mainRoot | Out-Null
+    & robocopy.exe $h5 $mainRoot /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -gt 7) { throw "Root H5 replacement failed with robocopy exit $LASTEXITCODE." }
+
     $caddyfile = "$root\Caddyfile"
     $configText = Get-Content -LiteralPath $caddyfile -Raw
     $routeMarker = 'handle_path /ui-preview/*'
