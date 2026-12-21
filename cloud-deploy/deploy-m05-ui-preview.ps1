@@ -1,7 +1,7 @@
 & {
 $ErrorActionPreference = 'Stop'
 $root = 'C:\MomentsCloud'
-$revision = '7e76ca7e62584bfab160470370da890714fe7625'
+$revision = '5c3cfbae479e4b636e436e8770f4ef7e791e0622'
     $archiveName = "m05-campus-$($revision.Substring(0,7))"
     $archive = "$root\downloads\$archiveName.zip"
     $source = "$root\tools\$archiveName\exp_5-$revision"
