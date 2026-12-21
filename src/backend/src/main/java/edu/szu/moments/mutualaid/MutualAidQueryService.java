@@ -64,7 +64,6 @@ public class MutualAidQueryService {
     }
 
     /** 批量查询：不可见的动态直接省略而不是整批失败，保证 M05 列表可用。 */
-    @Transactional(readOnly = true)
     public List<MutualAidPostView> batch(List<Long> postIds) {
         List<Long> ids = normalizeIds(postIds);
         Map<Long, AppointmentEntity> appointmentMap = new HashMap<>();

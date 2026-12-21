@@ -282,6 +282,50 @@ class MutualAidWeek4IntegrationTest {
         assertThat(status).isIn(401, 403, 404);
     }
 
+    @Test
+    void batchStatusEndpointsOmitInvisiblePostsInsteadOfFailing() {
+        User author = user();
+        User disabled = user();
+        String tag = tag();
+        long visible = post(author, tag, "HELP");
+        long deleted = post(author, tag, "HELP");
+        delete("/posts/" + deleted, author.token(), 200);
+        long disabledHelp = post(disabled, tag, "HELP");
+        long disabledWanted = post(disabled, tag, "HELP_WANTED");
+        createAppointment(disabled, disabledWanted, "HELP_WANTED",
+            Instant.now().minusSeconds(3600), Instant.now().plusSeconds(86400), 2, 201);
+        db.update("UPDATE users SET status='DISABLED' WHERE id=?", disabled.id());
+
+        var mixed = http.postForEntity(uri("/mutual-aid/posts/statuses"), Map.of(
+            "postIds", List.of(visible, deleted, disabledHelp, disabledWanted)), JsonNode.class);
+        assertThat(mixed.getStatusCode().value()).withFailMessage("%s", mixed.getBody()).isEqualTo(200);
+        assertThat(mixed.getBody().path("data").size()).isEqualTo(1);
+        assertThat(mixed.getBody().path("data").get(0).path("postId").asLong()).isEqualTo(visible);
+
+        var invisibleOnly = http.postForEntity(uri("/mutual-aid/posts/statuses"), Map.of(
+            "postIds", List.of(deleted, disabledHelp, disabledWanted)), JsonNode.class);
+        assertThat(invisibleOnly.getStatusCode().value()).withFailMessage("%s", invisibleOnly.getBody()).isEqualTo(200);
+        assertThat(invisibleOnly.getBody().path("data").size()).isZero();
+
+        JsonNode helpBatch = get("/help-requests?postIds=" + visible + "," + deleted + "," + disabledHelp, null, 200);
+        assertThat(helpBatch.size()).isEqualTo(1);
+        assertThat(helpBatch.get(0).path("postId").asLong()).isEqualTo(visible);
+        delete("/posts/" + visible, author.token(), 200);
+    }
+
+    @Test
+    void disabledAuthorAppointmentDetailIsNotFound() {
+        User author = user();
+        String tag = tag();
+        long wanted = post(author, tag, "HELP_WANTED");
+        long appointment = createAppointment(author, wanted, "HELP_WANTED",
+            Instant.now().minusSeconds(3600), Instant.now().plusSeconds(86400), 2, 201).path("id").asLong();
+        db.update("UPDATE users SET status='DISABLED' WHERE id=?", author.id());
+
+        get("/posts/" + wanted, null, 404);
+        get("/appointments/" + appointment, null, 404);
+    }
+
     private String tag() {
         return "w4" + UUID.randomUUID().toString().substring(0, 8);
     }

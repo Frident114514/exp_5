@@ -9,6 +9,7 @@ import edu.szu.moments.api.ApiFailure;
 import edu.szu.moments.api.PageData;
 import edu.szu.moments.appointments.AppointmentModels.*;
 import edu.szu.moments.posts.PostAccess;
+import edu.szu.moments.posts.PostFailure;
 import edu.szu.moments.posts.PostModels.PostState;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -128,7 +129,12 @@ public class AppointmentService {
         Instant now = clock.instant();
         appointment.refreshStatus(now);
         closePendingIfNeeded(appointment, now, DEADLINE_CLOSE_REASON);
-        postAccess.requireActiveForAppointment(appointment.getPostId());
+        try {
+            postAccess.requireActiveForAppointment(appointment.getPostId());
+        } catch (PostFailure invisible) {
+            // 预约模块没有 posts 的局部异常映射，且 detail 自身在事务内；这里统一转成既有 404。
+            throw notFound("预约不存在或尚未公开");
+        }
         Actor actor = actors.optionalUser();
         boolean owner = actor != null && actor.id() == appointment.getAuthorId();
         if (appointment.getVisibilityStatus() != VisibilityStatus.PUBLIC && !owner) throw notFound("预约不存在或尚未公开");

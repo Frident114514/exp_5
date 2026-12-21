@@ -56,7 +56,6 @@ public class HelpRequestService {
         return view(entity);
     }
 
-    @Transactional(readOnly = true)
     public List<HelpRequestView> batch(List<Long> postIds) {
         List<Long> ids = normalizeIds(postIds);
         Map<Long, HelpRequestEntity> found = new HashMap<>();

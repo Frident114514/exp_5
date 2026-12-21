@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-21T13:18:24.067Z",
-  "result": "blocked-admin-login",
+  "generatedAt": "2026-12-21T15:23:21.473Z",
+  "result": "defect-found-fixed-locally",
   "runId": "M07W5_DIS_20261221",
   "tag": "M07W5_DIS_20261221",
   "author": {
@@ -8,104 +8,376 @@
     "nickname": "M07第5周禁用作者",
     "id": 8
   },
-  "reader": "m07w5_r_20261221",
-  "admin": "dev_admin",
+  "reader": {
+    "account": "m07w5_r_20261221",
+    "id": 7
+  },
+  "admin": {
+    "account": "dev_admin",
+    "role": "ADMIN"
+  },
+  "data": {
+    "helpPostId": 74,
+    "wantedPostId": 75,
+    "appointmentId": 27,
+    "commentId": 22,
+    "commentHttpStatus": 200
+  },
   "steps": [
     {
       "name": "禁用前公共入口可见",
-      "status": true
+      "pass": true
     }
   ],
   "checks": [],
   "blockers": [
-    "云端 dev_admin 登录失败，无法执行管理员禁用用户负样例；已由合成作者自行清理本 runId 的两条动态。"
+    "代码已修复并通过本地回归；云端仍是修复前版本，禁用作者后预约详情与两个批量状态接口仍返回 500，需重新部署后复验。"
   ],
-  "cleanup": {
-    "deletedAfterAdminLoginFailure": [
-      {
-        "id": 50,
-        "status": 200
-      },
-      {
-        "id": 51,
-        "status": 200
-      }
-    ],
-    "remainingAfterFailure": 0
-  },
-  "readerId": 7,
-  "data": {
-    "helpPostId": 50,
-    "wantedPostId": 51,
-    "appointmentId": 21,
-    "commentId": 2
-  },
   "preDisable": {
-    "helpDetailStatus": 200,
-    "wantedDetailStatus": 200,
-    "listTotal": 2,
-    "listIds": [
-      51,
-      50
-    ],
-    "authorPageTotal": 2,
-    "authorPageIds": [
-      51,
-      50
-    ],
-    "mutualHelpStatus": 200,
-    "mutualWantedStatus": 200,
-    "commentsStatus": 200,
-    "commentTotal": 1,
-    "helpRequestStatus": 200,
-    "appointmentStatus": 200,
-    "helpFilterIds": [
-      50
-    ],
-    "wantedFilterIds": [
-      51
-    ],
-    "batchStatus": 200,
-    "batchData": [
-      {
-        "postId": 50,
-        "authorId": 8,
-        "kind": "HELP",
-        "helpStatus": "UNRESOLVED",
-        "aidStatus": "UNRESOLVED",
-        "appointmentId": null,
-        "businessStatus": null,
-        "capacity": null,
-        "approvedCount": null,
-        "arrivedCount": 0,
-        "registrationGap": 0,
-        "arrivalGap": 0,
-        "gapStatus": "OPEN",
-        "actions": [],
-        "statusText": "未解决"
-      },
-      {
-        "postId": 51,
-        "authorId": 8,
-        "kind": "HELP_WANTED",
-        "helpStatus": null,
-        "aidStatus": null,
-        "appointmentId": 21,
-        "businessStatus": "OPEN",
-        "capacity": 2,
-        "approvedCount": 0,
-        "arrivedCount": 0,
-        "registrationGap": 2,
-        "arrivalGap": 2,
-        "gapStatus": "OPEN",
-        "actions": [],
-        "statusText": "招募中"
-      }
-    ]
+    "helpDetail": {
+      "status": 200,
+      "total": null,
+      "ids": [],
+      "statusText": "未解决"
+    },
+    "wantedDetail": {
+      "status": 200,
+      "total": null,
+      "ids": [],
+      "statusText": "招募中"
+    },
+    "publicList": {
+      "status": 200,
+      "total": 2,
+      "ids": [
+        75,
+        74
+      ],
+      "statusText": null
+    },
+    "authorPage": {
+      "status": 200,
+      "total": 2,
+      "ids": [
+        75,
+        74
+      ],
+      "statusText": null
+    },
+    "mutualHelp": {
+      "status": 200,
+      "total": null,
+      "ids": [],
+      "statusText": "未解决"
+    },
+    "mutualWanted": {
+      "status": 200,
+      "total": null,
+      "ids": [],
+      "statusText": "招募中"
+    },
+    "comments": {
+      "status": 200,
+      "total": 1,
+      "ids": [
+        22
+      ],
+      "statusText": null
+    },
+    "helpRequest": {
+      "status": 200,
+      "total": null,
+      "ids": [],
+      "statusText": "未解决"
+    },
+    "appointment": {
+      "status": 200,
+      "total": null,
+      "ids": [],
+      "statusText": "招募中"
+    },
+    "helpFilter": {
+      "status": 200,
+      "total": 1,
+      "ids": [
+        74
+      ],
+      "statusText": null
+    },
+    "wantedFilter": {
+      "status": 200,
+      "total": 1,
+      "ids": [
+        75
+      ],
+      "statusText": null
+    },
+    "batch": {
+      "status": 200,
+      "ids": [
+        74,
+        75
+      ],
+      "statuses": [
+        "未解决",
+        "招募中"
+      ]
+    }
   },
-  "adminLogin": {
-    "status": 401,
-    "code": "UNAUTHENTICATED",
-    "message": "账号或密码不正确"
+  "adminUserBefore": {
+    "httpStatus": 200,
+    "row": {
+      "id": 8,
+      "account": "m07w5_d_20261221",
+      "nickname": "M07第5周禁用作者",
+      "role": "USER",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-21T13:18:20.519093Z"
+    },
+    "total": 1
+  },
+  "adminDisable": {
+    "httpStatus": 200,
+    "code": "OK",
+    "message": ""
+  },
+  "adminUserAfter": {
+    "httpStatus": 200,
+    "row": {
+      "id": 8,
+      "account": "m07w5_d_20261221",
+      "nickname": "M07第5周禁用作者",
+      "role": "USER",
+      "status": "DISABLED",
+      "createdAt": "2026-12-21T13:18:20.519093Z"
+    }
+  },
+  "postDisable": {
+    "helpDetail": {
+      "status": 404,
+      "total": null,
+      "ids": [],
+      "statusText": null
+    },
+    "wantedDetail": {
+      "status": 404,
+      "total": null,
+      "ids": [],
+      "statusText": null
+    },
+    "publicList": {
+      "status": 200,
+      "total": 0,
+      "ids": [],
+      "statusText": null
+    },
+    "authorPage": {
+      "status": 200,
+      "total": 0,
+      "ids": [],
+      "statusText": null
+    },
+    "mutualHelp": {
+      "status": 404,
+      "total": null,
+      "ids": [],
+      "statusText": null
+    },
+    "mutualWanted": {
+      "status": 404,
+      "total": null,
+      "ids": [],
+      "statusText": null
+    },
+    "comments": {
+      "status": 404,
+      "total": null,
+      "ids": [],
+      "statusText": null
+    },
+    "helpRequest": {
+      "status": 404,
+      "total": null,
+      "ids": [],
+      "statusText": null
+    },
+    "appointment": {
+      "status": 500,
+      "total": null,
+      "ids": [],
+      "statusText": null
+    },
+    "helpFilter": {
+      "status": 200,
+      "total": 0,
+      "ids": [],
+      "statusText": null
+    },
+    "wantedFilter": {
+      "status": 200,
+      "total": 0,
+      "ids": [],
+      "statusText": null
+    },
+    "batch": {
+      "status": 500,
+      "ids": [],
+      "statuses": []
+    }
+  },
+  "disabledVisibilityPass": false,
+  "adminEntries": {
+    "helpHttp": 200,
+    "helpTotal": 3,
+    "helpContainsPost": false,
+    "wantedHttp": 200,
+    "wantedTotal": 2,
+    "wantedContainsPost": false
+  },
+  "adminLogs": {
+    "httpStatus": 200,
+    "total": 1
+  },
+  "postDisableInteractions": {
+    "readerComment": {
+      "httpStatus": 404,
+      "code": "NOT_FOUND",
+      "message": "动态不存在或已不可见"
+    },
+    "authorResolve": {
+      "httpStatus": 401,
+      "code": "UNAUTHENTICATED",
+      "message": "请登录或重新登录"
+    },
+    "authorMe": {
+      "httpStatus": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    "authorLogin": {
+      "httpStatus": 401,
+      "code": "UNAUTHENTICATED",
+      "message": "账号或密码不正确"
+    }
+  },
+  "cleanup": {
+    "remaining": {
+      "publicTagTotal": 0
+    },
+    "note": "作者已被管理员禁用，无法登录或自助删除；云端没有管理员动态删除接口，故本 runId 的 2 条动态、1 条预约和 1 条评论保留在禁用作者名下，公共入口全部不可见。"
+  },
+  "cloudStatus": "云端仍为修复前版本：禁用后 appointment detail 与批量状态接口返回 500；需重新部署后复验",
+  "cloudPreFixDefects": [
+    {
+      "endpoint": "GET /api/v1/appointments/27",
+      "httpStatus": 500,
+      "body": "{\"timestamp\":\"2026-12-21T15:23:58.126+00:00\",\"status\":500,\"error\":\"Internal Server Error\",\"path\":\"/api/v1/appointments/27\"}",
+      "expected": "404（禁用作者的对象不可见）",
+      "cause": "PostFailure 未在预约包映射，且 detail 在事务内抛出 PostFailure；本地修复为在 detail 中捕获并转为既有 404。"
+    },
+    {
+      "endpoint": "POST /api/v1/mutual-aid/posts/statuses",
+      "requestBody": {
+        "postIds": [
+          74,
+          75
+        ]
+      },
+      "httpStatus": 500,
+      "body": "{\"code\":\"INTERNAL_ERROR\",\"data\":null,\"message\":\"服务暂时不可用\"}",
+      "expected": "200 且省略不可见对象",
+      "cause": "batch 的 @Transactional 事务中捕获 PostFailure 后被标记 rollback-only；本地修复为移除 batch 外层只读事务，让单个可见性查询独立回滚并由循环跳过。"
+    },
+    {
+      "endpoint": "GET /api/v1/help-requests?postIds=74",
+      "httpStatus": 500,
+      "body": "{\"code\":\"INTERNAL_ERROR\",\"data\":null,\"message\":\"服务暂时不可用\"}",
+      "expected": "200 且省略不可见对象",
+      "cause": "与 MutualAidQueryService.batch 相同的事务回滚问题；本地同样移除 batch 外层只读事务。"
+    }
+  ],
+  "defectHandling": {
+    "codeChanges": [
+      "src/backend/src/main/java/edu/szu/moments/appointments/AppointmentService.java: 捕获 postAccess.requireActiveForAppointment 的 PostFailure，转为既有 404",
+      "src/backend/src/main/java/edu/szu/moments/mutualaid/MutualAidQueryService.java: batch 不再用外层 @Transactional 包住已捕获 PostFailure 的循环",
+      "src/backend/src/main/java/edu/szu/moments/mutualaid/HelpRequestService.java: batch 同上",
+      "src/backend/src/test/java/edu/szu/moments/mutualaid/MutualAidWeek4IntegrationTest.java: 新增 2 个回归测试，覆盖不可见动态批量省略与禁用作者预约 detail 404"
+    ],
+    "localVerification": {
+      "environment": "Windows, JDK 25.0.1, Maven 3.9.9, Spring Boot H2",
+      "m07Command": "mvn -q -Dtest='*MutualAid*Test,HelpRequestServiceTest' test",
+      "m07Classes": [
+        {
+          "class": "HelpRequestServiceTest",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "class": "MutualAidContextTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "class": "MutualAidPersistenceTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "class": "MutualAidWeek4IntegrationTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "appointmentCommand": "mvn -q -Dtest='Appointment*Test' test",
+      "appointmentClasses": [
+        {
+          "class": "AppointmentMediaSearchRegressionTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "class": "AppointmentMutualAidTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "class": "AppointmentPersistenceIntegrationTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "class": "AppointmentServiceTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "class": "AppointmentWorkflowTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "totalTargetedTests": 44,
+      "totalFailures": 0,
+      "totalErrors": 0,
+      "note": "先运行新增测试复现 2 个失败（batch 500、appointment 500），修复后上述定向套件全部通过；未运行全工程其他模块测试。"
+    },
+    "cloudReverification": "尚未完成：需要把本地修复重新部署到共享云端后，重复禁用作者负样例并更新本文件。"
   }
 }
