@@ -33,6 +33,10 @@ $revision = '7e76ca7e62584bfab160470370da890714fe7625'
     $npm = Join-Path $node.DirectoryName 'npm.cmd'
     if (-not (Test-Path $npm)) { throw "npm.cmd was not found beside $($node.FullName)." }
 
+    $sourceMarker = "$source\src\miniapp\src\components\PostcardLetter.vue"
+    if (-not (Test-Path $sourceMarker) -or -not (Select-String -LiteralPath $sourceMarker -Pattern 'shenzhen-letter.jpg' -Quiet)) {
+        throw "Downloaded source does not contain the new Pengcheng Letter UI. Remove the cached archive/source and retry."
+    }
     $miniapp = "$source\src\miniapp"
     $h5 = "$miniapp\dist\build\h5"
     Write-Host 'Installing locked frontend dependencies.'
