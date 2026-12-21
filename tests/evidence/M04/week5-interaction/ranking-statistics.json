@@ -1,0 +1,4176 @@
+{
+  "base": "1b57813",
+  "date": "2026-12-21",
+  "cloudVersion": "unknown",
+  "metrics": {
+    "baseline": {
+      "register": {
+        "n": 6,
+        "success": 6,
+        "expected": 0,
+        "failed": 0,
+        "p50": 86.3,
+        "p95": 179.9,
+        "p99": 179.9
+      },
+      "total": {
+        "n": 50,
+        "success": 36,
+        "expected": 4,
+        "failed": 10,
+        "p50": 24.6,
+        "p95": 91.7,
+        "p99": 179.9
+      },
+      "login": {
+        "n": 6,
+        "success": 6,
+        "expected": 0,
+        "failed": 0,
+        "p50": 85.7,
+        "p95": 127.0,
+        "p99": 127.0
+      },
+      "identity": {
+        "n": 6,
+        "success": 6,
+        "expected": 0,
+        "failed": 0,
+        "p50": 4.1,
+        "p95": 37.6,
+        "p99": 37.6
+      },
+      "upload": {
+        "n": 2,
+        "success": 2,
+        "expected": 0,
+        "failed": 0,
+        "p50": 15.8,
+        "p95": 31.7,
+        "p99": 31.7
+      },
+      "publish": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 76.5,
+        "p95": 78.4,
+        "p99": 78.4
+      },
+      "bytes": {
+        "n": 2,
+        "success": 2,
+        "expected": 0,
+        "failed": 0,
+        "p50": 12.1,
+        "p95": 29.5,
+        "p99": 29.5
+      },
+      "detail": {
+        "n": 6,
+        "success": 6,
+        "expected": 0,
+        "failed": 0,
+        "p50": 24.6,
+        "p95": 57.1,
+        "p99": 57.1
+      },
+      "self": {
+        "n": 2,
+        "success": 0,
+        "expected": 2,
+        "failed": 0,
+        "p50": 13.9,
+        "p95": 19.8,
+        "p99": 19.8
+      },
+      "badScore": {
+        "n": 2,
+        "success": 0,
+        "expected": 2,
+        "failed": 0,
+        "p50": 4.8,
+        "p95": 4.8,
+        "p99": 4.8
+      },
+      "hotlike": {
+        "n": 10,
+        "success": 4,
+        "expected": 0,
+        "failed": 6,
+        "p50": 22.1,
+        "p95": 24.3,
+        "p99": 24.3
+      },
+      "hot": {
+        "n": 10,
+        "success": 4,
+        "expected": 0,
+        "failed": 6,
+        "p50": 22.1,
+        "p95": 24.3,
+        "p99": 24.3
+      },
+      "probecomment": {
+        "n": 5,
+        "success": 1,
+        "expected": 0,
+        "failed": 4,
+        "p50": 32.2,
+        "p95": 43.8,
+        "p99": 43.8
+      }
+    },
+    "local": {
+      "register": {
+        "n": 6,
+        "success": 6,
+        "expected": 0,
+        "failed": 0,
+        "p50": 83.5,
+        "p95": 167.7,
+        "p99": 167.7
+      },
+      "total": {
+        "n": 204,
+        "success": 197,
+        "expected": 7,
+        "failed": 0,
+        "p50": 18.6,
+        "p95": 85.4,
+        "p99": 123.6
+      },
+      "login": {
+        "n": 6,
+        "success": 6,
+        "expected": 0,
+        "failed": 0,
+        "p50": 86.7,
+        "p95": 123.6,
+        "p99": 123.6
+      },
+      "identity": {
+        "n": 6,
+        "success": 6,
+        "expected": 0,
+        "failed": 0,
+        "p50": 3.8,
+        "p95": 31.2,
+        "p99": 31.2
+      },
+      "upload": {
+        "n": 2,
+        "success": 2,
+        "expected": 0,
+        "failed": 0,
+        "p50": 14.6,
+        "p95": 33.6,
+        "p99": 33.6
+      },
+      "publish": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 25.2,
+        "p95": 67.0,
+        "p99": 67.0
+      },
+      "bytes": {
+        "n": 2,
+        "success": 2,
+        "expected": 0,
+        "failed": 0,
+        "p50": 11.2,
+        "p95": 29.6,
+        "p99": 29.6
+      },
+      "detail": {
+        "n": 27,
+        "success": 27,
+        "expected": 0,
+        "failed": 0,
+        "p50": 19.2,
+        "p95": 24.5,
+        "p99": 46.5
+      },
+      "self": {
+        "n": 1,
+        "success": 0,
+        "expected": 1,
+        "failed": 0,
+        "p50": 17.2,
+        "p95": 17.2,
+        "p99": 17.2
+      },
+      "badScore": {
+        "n": 1,
+        "success": 0,
+        "expected": 1,
+        "failed": 0,
+        "p50": 4.6,
+        "p95": 4.6,
+        "p99": 4.6
+      },
+      "hotlike": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 21.8,
+        "p95": 22.1,
+        "p99": 22.1
+      },
+      "hot": {
+        "n": 40,
+        "success": 40,
+        "expected": 0,
+        "failed": 0,
+        "p50": 24.1,
+        "p95": 44.3,
+        "p99": 44.5
+      },
+      "hotrepeat": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 18.0,
+        "p95": 18.4,
+        "p99": 18.4
+      },
+      "hotunlike": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 23.5,
+        "p95": 24.1,
+        "p99": 24.1
+      },
+      "hotrestore": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 19.9,
+        "p95": 20.6,
+        "p99": 20.6
+      },
+      "hotcomment": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 31.7,
+        "p95": 32.1,
+        "p99": 32.1
+      },
+      "hotretry": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 44.3,
+        "p95": 44.5,
+        "p99": 44.5
+      },
+      "hotscore": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 30.1,
+        "p95": 30.1,
+        "p99": 30.1
+      },
+      "hotedit": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 24.9,
+        "p95": 33.7,
+        "p99": 33.7
+      },
+      "multilike": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 21.3,
+        "p95": 21.7,
+        "p99": 21.7
+      },
+      "multi": {
+        "n": 40,
+        "success": 40,
+        "expected": 0,
+        "failed": 0,
+        "p50": 18.9,
+        "p95": 24.9,
+        "p99": 25.7
+      },
+      "multirepeat": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 18.3,
+        "p95": 18.7,
+        "p99": 18.7
+      },
+      "multiunlike": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 18.9,
+        "p95": 19.3,
+        "p99": 19.3
+      },
+      "multirestore": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 20.0,
+        "p95": 21.3,
+        "p99": 21.3
+      },
+      "multicomment": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 24.6,
+        "p95": 24.9,
+        "p99": 24.9
+      },
+      "multiretry": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 18.2,
+        "p95": 18.6,
+        "p99": 18.6
+      },
+      "multiscore": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 16.9,
+        "p95": 17.3,
+        "p99": 17.3
+      },
+      "multiedit": {
+        "n": 5,
+        "success": 5,
+        "expected": 0,
+        "failed": 0,
+        "p50": 22.2,
+        "p95": 25.7,
+        "p99": 25.7
+      },
+      "admin": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 95.6,
+        "p95": 95.6,
+        "p99": 95.6
+      },
+      "submit": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 8.9,
+        "p95": 12.3,
+        "p99": 12.3
+      },
+      "approve": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 8.3,
+        "p95": 10.0,
+        "p99": 10.0
+      },
+      "vote": {
+        "n": 15,
+        "success": 15,
+        "expected": 0,
+        "failed": 0,
+        "p50": 9.8,
+        "p95": 11.3,
+        "p99": 11.3
+      },
+      "threshold": {
+        "n": 6,
+        "success": 6,
+        "expected": 0,
+        "failed": 0,
+        "p50": 7.3,
+        "p95": 10.8,
+        "p99": 10.8
+      },
+      "footMONTH": {
+        "n": 4,
+        "success": 4,
+        "expected": 0,
+        "failed": 0,
+        "p50": 14.3,
+        "p95": 27.4,
+        "p99": 27.4
+      },
+      "foot": {
+        "n": 12,
+        "success": 12,
+        "expected": 0,
+        "failed": 0,
+        "p50": 15.8,
+        "p95": 27.9,
+        "p99": 27.9
+      },
+      "footWEEK": {
+        "n": 4,
+        "success": 4,
+        "expected": 0,
+        "failed": 0,
+        "p50": 15.8,
+        "p95": 27.9,
+        "p99": 27.9
+      },
+      "footALL": {
+        "n": 4,
+        "success": 4,
+        "expected": 0,
+        "failed": 0,
+        "p50": 12.9,
+        "p95": 26.8,
+        "p99": 26.8
+      },
+      "rank": {
+        "n": 4,
+        "success": 4,
+        "expected": 0,
+        "failed": 0,
+        "p50": 11.3,
+        "p95": 22.2,
+        "p99": 22.2
+      },
+      "shorten": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 182.4,
+        "p95": 182.4,
+        "p99": 182.4
+      },
+      "webLogin": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 90.2,
+        "p95": 90.2,
+        "p99": 90.2
+      },
+      "hiddenWEEK": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 16.8,
+        "p95": 16.8,
+        "p99": 16.8
+      },
+      "hiddenMONTH": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 12.7,
+        "p95": 12.7,
+        "p99": 12.7
+      },
+      "hiddenALL": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 11.0,
+        "p95": 11.0,
+        "p99": 11.0
+      },
+      "weekWEEK": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 13.2,
+        "p95": 13.2,
+        "p99": 13.2
+      },
+      "weekMONTH": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 12.4,
+        "p95": 12.4,
+        "p99": 12.4
+      },
+      "weekALL": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 10.1,
+        "p95": 10.1,
+        "p99": 10.1
+      },
+      "monthWEEK": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 12.0,
+        "p95": 12.0,
+        "p99": 12.0
+      },
+      "monthMONTH": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 11.5,
+        "p95": 11.5,
+        "p99": 11.5
+      },
+      "monthALL": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 10.7,
+        "p95": 10.7,
+        "p99": 10.7
+      },
+      "history": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 11.1,
+        "p95": 11.1,
+        "p99": 11.1
+      },
+      "ownership": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 17.9,
+        "p95": 25.6,
+        "p99": 25.6
+      },
+      "cleanup": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 12.5,
+        "p95": 12.7,
+        "p99": 12.7
+      },
+      "removed": {
+        "n": 3,
+        "success": 0,
+        "expected": 3,
+        "failed": 0,
+        "p50": 7.8,
+        "p95": 7.8,
+        "p99": 7.8
+      },
+      "mediaGone": {
+        "n": 2,
+        "success": 0,
+        "expected": 2,
+        "failed": 0,
+        "p50": 8.2,
+        "p95": 9.4,
+        "p99": 9.4
+      },
+      "cleanStats": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 10.6,
+        "p95": 11.8,
+        "p99": 11.8
+      }
+    },
+    "cloud": {
+      "register": {
+        "n": 4,
+        "success": 4,
+        "expected": 0,
+        "failed": 0,
+        "p50": 2162.9,
+        "p95": 5538.7,
+        "p99": 5538.7
+      },
+      "total": {
+        "n": 137,
+        "success": 126,
+        "expected": 9,
+        "failed": 2,
+        "p50": 469.2,
+        "p95": 7756.4,
+        "p99": 10359.5
+      },
+      "login": {
+        "n": 4,
+        "success": 4,
+        "expected": 0,
+        "failed": 0,
+        "p50": 6973.6,
+        "p95": 10658.2,
+        "p99": 10658.2
+      },
+      "identity": {
+        "n": 4,
+        "success": 4,
+        "expected": 0,
+        "failed": 0,
+        "p50": 2350.6,
+        "p95": 2993.2,
+        "p99": 2993.2
+      },
+      "upload": {
+        "n": 2,
+        "success": 2,
+        "expected": 0,
+        "failed": 0,
+        "p50": 7796.5,
+        "p95": 8002.3,
+        "p99": 8002.3
+      },
+      "publish": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 2480.0,
+        "p95": 7756.4,
+        "p99": 7756.4
+      },
+      "bytes": {
+        "n": 2,
+        "success": 2,
+        "expected": 0,
+        "failed": 0,
+        "p50": 3778.3,
+        "p95": 10359.5,
+        "p99": 10359.5
+      },
+      "detail": {
+        "n": 30,
+        "success": 30,
+        "expected": 0,
+        "failed": 0,
+        "p50": 449.9,
+        "p95": 4006.7,
+        "p99": 9258.1
+      },
+      "self": {
+        "n": 2,
+        "success": 0,
+        "expected": 2,
+        "failed": 0,
+        "p50": 305.0,
+        "p95": 842.5,
+        "p99": 842.5
+      },
+      "badScore": {
+        "n": 2,
+        "success": 0,
+        "expected": 2,
+        "failed": 0,
+        "p50": 459.0,
+        "p95": 598.9,
+        "p99": 598.9
+      },
+      "hotlike": {
+        "n": 6,
+        "success": 5,
+        "expected": 0,
+        "failed": 1,
+        "p50": 2372.8,
+        "p95": 6806.1,
+        "p99": 6806.1
+      },
+      "hot": {
+        "n": 28,
+        "success": 26,
+        "expected": 0,
+        "failed": 2,
+        "p50": 451.9,
+        "p95": 6083.2,
+        "p99": 6806.1
+      },
+      "hotrepeat": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 406.7,
+        "p95": 442.0,
+        "p99": 442.0
+      },
+      "hotunlike": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 444.1,
+        "p95": 1901.1,
+        "p99": 1901.1
+      },
+      "hotrestore": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 428.6,
+        "p95": 758.1,
+        "p99": 758.1
+      },
+      "hotcomment": {
+        "n": 4,
+        "success": 3,
+        "expected": 0,
+        "failed": 1,
+        "p50": 451.9,
+        "p95": 2046.6,
+        "p99": 2046.6
+      },
+      "hotretry": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 414.6,
+        "p95": 3199.2,
+        "p99": 3199.2
+      },
+      "hotscore": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 791.9,
+        "p95": 814.9,
+        "p99": 814.9
+      },
+      "hotedit": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 414.2,
+        "p95": 1004.7,
+        "p99": 1004.7
+      },
+      "multilike": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 450.9,
+        "p95": 464.6,
+        "p99": 464.6
+      },
+      "multi": {
+        "n": 24,
+        "success": 24,
+        "expected": 0,
+        "failed": 0,
+        "p50": 431.9,
+        "p95": 1053.7,
+        "p99": 1074.2
+      },
+      "multirepeat": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 416.1,
+        "p95": 732.2,
+        "p99": 732.2
+      },
+      "multiunlike": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 416.4,
+        "p95": 473.6,
+        "p99": 473.6
+      },
+      "multirestore": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 430.3,
+        "p95": 1074.2,
+        "p99": 1074.2
+      },
+      "multicomment": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 431.9,
+        "p95": 567.1,
+        "p99": 567.1
+      },
+      "multiretry": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 438.0,
+        "p95": 1053.7,
+        "p99": 1053.7
+      },
+      "multiscore": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 444.8,
+        "p95": 446.3,
+        "p99": 446.3
+      },
+      "multiedit": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 424.3,
+        "p95": 1000.7,
+        "p99": 1000.7
+      },
+      "footWEEK": {
+        "n": 4,
+        "success": 4,
+        "expected": 0,
+        "failed": 0,
+        "p50": 958.0,
+        "p95": 2857.9,
+        "p99": 2857.9
+      },
+      "foot": {
+        "n": 12,
+        "success": 12,
+        "expected": 0,
+        "failed": 0,
+        "p50": 485.2,
+        "p95": 4228.4,
+        "p99": 4228.4
+      },
+      "footMONTH": {
+        "n": 4,
+        "success": 4,
+        "expected": 0,
+        "failed": 0,
+        "p50": 485.2,
+        "p95": 1635.3,
+        "p99": 1635.3
+      },
+      "footALL": {
+        "n": 4,
+        "success": 4,
+        "expected": 0,
+        "failed": 0,
+        "p50": 449.4,
+        "p95": 4228.4,
+        "p99": 4228.4
+      },
+      "rank": {
+        "n": 4,
+        "success": 4,
+        "expected": 0,
+        "failed": 0,
+        "p50": 365.2,
+        "p95": 669.4,
+        "p99": 669.4
+      },
+      "shorten": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 2967.9,
+        "p95": 2967.9,
+        "p99": 2967.9
+      },
+      "webLogin": {
+        "n": 1,
+        "success": 1,
+        "expected": 0,
+        "failed": 0,
+        "p50": 1687.3,
+        "p95": 1687.3,
+        "p99": 1687.3
+      },
+      "ownership": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 807.3,
+        "p95": 2423.7,
+        "p99": 2423.7
+      },
+      "cleanup": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 420.3,
+        "p95": 801.6,
+        "p99": 801.6
+      },
+      "removed": {
+        "n": 3,
+        "success": 0,
+        "expected": 3,
+        "failed": 0,
+        "p50": 420.2,
+        "p95": 779.9,
+        "p99": 779.9
+      },
+      "mediaGone": {
+        "n": 2,
+        "success": 0,
+        "expected": 2,
+        "failed": 0,
+        "p50": 406.1,
+        "p95": 462.1,
+        "p99": 462.1
+      },
+      "cleanStats": {
+        "n": 3,
+        "success": 3,
+        "expected": 0,
+        "failed": 0,
+        "p50": 428.4,
+        "p95": 582.7,
+        "p99": 582.7
+      }
+    }
+  },
+  "data": {
+    "baseline": {
+      "users": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "posts": [
+        1,
+        2,
+        3
+      ],
+      "media": [
+        1,
+        2
+      ],
+      "observations": [
+        [
+          "before",
+          [
+            {
+              "id": 1,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 2,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 3,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "before",
+          [
+            {
+              "id": 1,
+              "likeCount": 1,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 2,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 3,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "local": {
+      "users": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "posts": [
+        1,
+        2,
+        3
+      ],
+      "media": [
+        1,
+        2
+      ],
+      "observations": [
+        [
+          "before",
+          [
+            {
+              "id": 1,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 2,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 3,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-hotlike",
+          {
+            "n": 5,
+            "elapsed": 0.023
+          }
+        ],
+        [
+          "batch-hotrepeat",
+          {
+            "n": 5,
+            "elapsed": 0.019
+          }
+        ],
+        [
+          "hotrepeat",
+          [
+            {
+              "id": 1,
+              "likeCount": 5,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 2,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 3,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-hotunlike",
+          {
+            "n": 5,
+            "elapsed": 0.025
+          }
+        ],
+        [
+          "hotunlike",
+          [
+            {
+              "id": 1,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 2,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 3,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-hotrestore",
+          {
+            "n": 5,
+            "elapsed": 0.021
+          }
+        ],
+        [
+          "batch-hotcomment",
+          {
+            "n": 5,
+            "elapsed": 0.033
+          }
+        ],
+        [
+          "batch-hotretry",
+          {
+            "n": 5,
+            "elapsed": 0.045
+          }
+        ],
+        [
+          "batch-hotscore",
+          {
+            "n": 5,
+            "elapsed": 0.031
+          }
+        ],
+        [
+          "hotscore",
+          [
+            {
+              "id": 1,
+              "likeCount": 5,
+              "commentCount": 5,
+              "rating": {
+                "average": 3.0,
+                "count": 5
+              }
+            },
+            {
+              "id": 2,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 3,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-hotedit",
+          {
+            "n": 5,
+            "elapsed": 0.034
+          }
+        ],
+        [
+          "hotedit",
+          [
+            {
+              "id": 1,
+              "likeCount": 5,
+              "commentCount": 5,
+              "rating": {
+                "average": 3.0,
+                "count": 5
+              }
+            },
+            {
+              "id": 2,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 3,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-multilike",
+          {
+            "n": 5,
+            "elapsed": 0.022
+          }
+        ],
+        [
+          "batch-multirepeat",
+          {
+            "n": 5,
+            "elapsed": 0.019
+          }
+        ],
+        [
+          "multirepeat",
+          [
+            {
+              "id": 1,
+              "likeCount": 5,
+              "commentCount": 5,
+              "rating": {
+                "average": 3.0,
+                "count": 5
+              }
+            },
+            {
+              "id": 2,
+              "likeCount": 2,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 3,
+              "likeCount": 3,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-multiunlike",
+          {
+            "n": 5,
+            "elapsed": 0.02
+          }
+        ],
+        [
+          "multiunlike",
+          [
+            {
+              "id": 1,
+              "likeCount": 5,
+              "commentCount": 5,
+              "rating": {
+                "average": 3.0,
+                "count": 5
+              }
+            },
+            {
+              "id": 2,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 3,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-multirestore",
+          {
+            "n": 5,
+            "elapsed": 0.022
+          }
+        ],
+        [
+          "batch-multicomment",
+          {
+            "n": 5,
+            "elapsed": 0.026
+          }
+        ],
+        [
+          "batch-multiretry",
+          {
+            "n": 5,
+            "elapsed": 0.019
+          }
+        ],
+        [
+          "batch-multiscore",
+          {
+            "n": 5,
+            "elapsed": 0.018
+          }
+        ],
+        [
+          "multiscore",
+          [
+            {
+              "id": 1,
+              "likeCount": 5,
+              "commentCount": 5,
+              "rating": {
+                "average": 3.0,
+                "count": 5
+              }
+            },
+            {
+              "id": 2,
+              "likeCount": 2,
+              "commentCount": 2,
+              "rating": {
+                "average": 3.0,
+                "count": 2
+              }
+            },
+            {
+              "id": 3,
+              "likeCount": 3,
+              "commentCount": 3,
+              "rating": {
+                "average": 3.0,
+                "count": 3
+              }
+            }
+          ]
+        ],
+        [
+          "batch-multiedit",
+          {
+            "n": 5,
+            "elapsed": 0.026
+          }
+        ],
+        [
+          "multiedit",
+          [
+            {
+              "id": 1,
+              "likeCount": 5,
+              "commentCount": 5,
+              "rating": {
+                "average": 3.0,
+                "count": 5
+              }
+            },
+            {
+              "id": 2,
+              "likeCount": 2,
+              "commentCount": 2,
+              "rating": {
+                "average": 3.0,
+                "count": 2
+              }
+            },
+            {
+              "id": 3,
+              "likeCount": 3,
+              "commentCount": 3,
+              "rating": {
+                "average": 3.0,
+                "count": 3
+              }
+            }
+          ]
+        ],
+        [
+          "tie",
+          [
+            2,
+            3,
+            1
+          ]
+        ],
+        [
+          "batch-reads",
+          {
+            "n": 16,
+            "elapsed": 0.067
+          }
+        ],
+        [
+          "reads",
+          [
+            [
+              0,
+              "WEEK",
+              {
+                "overview": {
+                  "postCount": 3,
+                  "activeDays": 1,
+                  "textCount": 1,
+                  "textRatio": 0.3333,
+                  "imageCount": 1,
+                  "imageRatio": 0.3333,
+                  "videoCount": 1,
+                  "videoRatio": 0.3333
+                },
+                "trend": [
+                  {
+                    "date": "2026-12-21",
+                    "postCount": 3
+                  },
+                  {
+                    "date": "2026-12-22",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-23",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-24",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-25",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-26",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-27",
+                    "postCount": 0
+                  }
+                ],
+                "topTags": [
+                  {
+                    "name": "m04d21l92",
+                    "postCount": 3
+                  }
+                ],
+                "interactions": {
+                  "totalLikes": 10,
+                  "totalComments": 10,
+                  "rating": {
+                    "average": 3.0,
+                    "count": 10
+                  }
+                }
+              }
+            ],
+            [
+              1,
+              "WEEK",
+              {
+                "overview": {
+                  "postCount": 0,
+                  "activeDays": 0,
+                  "textCount": 0,
+                  "textRatio": 0.0,
+                  "imageCount": 0,
+                  "imageRatio": 0.0,
+                  "videoCount": 0,
+                  "videoRatio": 0.0
+                },
+                "trend": [
+                  {
+                    "date": "2026-12-21",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-22",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-23",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-24",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-25",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-26",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-27",
+                    "postCount": 0
+                  }
+                ],
+                "topTags": [],
+                "interactions": {
+                  "totalLikes": 0,
+                  "totalComments": 0,
+                  "rating": {
+                    "average": null,
+                    "count": 0
+                  }
+                }
+              }
+            ],
+            [
+              0,
+              "MONTH",
+              {
+                "overview": {
+                  "postCount": 3,
+                  "activeDays": 1,
+                  "textCount": 1,
+                  "textRatio": 0.3333,
+                  "imageCount": 1,
+                  "imageRatio": 0.3333,
+                  "videoCount": 1,
+                  "videoRatio": 0.3333
+                },
+                "trend": [
+                  {
+                    "date": "2026-12-01",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-02",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-03",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-04",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-05",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-06",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-07",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-08",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-09",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-10",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-11",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-12",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-13",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-14",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-15",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-16",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-17",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-18",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-19",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-20",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-21",
+                    "postCount": 3
+                  },
+                  {
+                    "date": "2026-12-22",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-23",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-24",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-25",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-26",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-27",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-28",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-29",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-30",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-31",
+                    "postCount": 0
+                  }
+                ],
+                "topTags": [
+                  {
+                    "name": "m04d21l92",
+                    "postCount": 3
+                  }
+                ],
+                "interactions": {
+                  "totalLikes": 10,
+                  "totalComments": 10,
+                  "rating": {
+                    "average": 3.0,
+                    "count": 10
+                  }
+                }
+              }
+            ],
+            [
+              1,
+              "MONTH",
+              {
+                "overview": {
+                  "postCount": 0,
+                  "activeDays": 0,
+                  "textCount": 0,
+                  "textRatio": 0.0,
+                  "imageCount": 0,
+                  "imageRatio": 0.0,
+                  "videoCount": 0,
+                  "videoRatio": 0.0
+                },
+                "trend": [
+                  {
+                    "date": "2026-12-01",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-02",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-03",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-04",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-05",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-06",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-07",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-08",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-09",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-10",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-11",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-12",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-13",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-14",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-15",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-16",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-17",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-18",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-19",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-20",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-21",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-22",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-23",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-24",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-25",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-26",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-27",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-28",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-29",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-30",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-31",
+                    "postCount": 0
+                  }
+                ],
+                "topTags": [],
+                "interactions": {
+                  "totalLikes": 0,
+                  "totalComments": 0,
+                  "rating": {
+                    "average": null,
+                    "count": 0
+                  }
+                }
+              }
+            ],
+            [
+              0,
+              "ALL",
+              {
+                "overview": {
+                  "postCount": 3,
+                  "activeDays": 1,
+                  "textCount": 1,
+                  "textRatio": 0.3333,
+                  "imageCount": 1,
+                  "imageRatio": 0.3333,
+                  "videoCount": 1,
+                  "videoRatio": 0.3333
+                },
+                "trend": [
+                  {
+                    "date": "2026-12",
+                    "postCount": 3
+                  }
+                ],
+                "topTags": [
+                  {
+                    "name": "m04d21l92",
+                    "postCount": 3
+                  }
+                ],
+                "interactions": {
+                  "totalLikes": 10,
+                  "totalComments": 10,
+                  "rating": {
+                    "average": 3.0,
+                    "count": 10
+                  }
+                }
+              }
+            ],
+            [
+              1,
+              "ALL",
+              {
+                "overview": {
+                  "postCount": 0,
+                  "activeDays": 0,
+                  "textCount": 0,
+                  "textRatio": 0.0,
+                  "imageCount": 0,
+                  "imageRatio": 0.0,
+                  "videoCount": 0,
+                  "videoRatio": 0.0
+                },
+                "trend": [],
+                "topTags": [],
+                "interactions": {
+                  "totalLikes": 0,
+                  "totalComments": 0,
+                  "rating": {
+                    "average": null,
+                    "count": 0
+                  }
+                }
+              }
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ]
+          ]
+        ],
+        [
+          "hiddenWEEK",
+          {
+            "overview": {
+              "postCount": 2,
+              "activeDays": 1,
+              "textCount": 1,
+              "textRatio": 0.5,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 1,
+              "videoRatio": 0.5
+            },
+            "trend": [
+              {
+                "date": "2026-12-21",
+                "postCount": 2
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              }
+            ],
+            "topTags": [
+              {
+                "name": "m04d21l92",
+                "postCount": 2
+              }
+            ],
+            "interactions": {
+              "totalLikes": 5,
+              "totalComments": 5,
+              "rating": {
+                "average": 3.0,
+                "count": 5
+              }
+            }
+          }
+        ],
+        [
+          "hiddenMONTH",
+          {
+            "overview": {
+              "postCount": 2,
+              "activeDays": 1,
+              "textCount": 1,
+              "textRatio": 0.5,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 1,
+              "videoRatio": 0.5
+            },
+            "trend": [
+              {
+                "date": "2026-12-01",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-02",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-03",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-04",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-05",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-06",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-07",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-08",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-09",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-10",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-11",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-12",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-13",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-14",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-15",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-16",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-17",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-18",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-19",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-20",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-21",
+                "postCount": 2
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-28",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-29",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-30",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-31",
+                "postCount": 0
+              }
+            ],
+            "topTags": [
+              {
+                "name": "m04d21l92",
+                "postCount": 2
+              }
+            ],
+            "interactions": {
+              "totalLikes": 5,
+              "totalComments": 5,
+              "rating": {
+                "average": 3.0,
+                "count": 5
+              }
+            }
+          }
+        ],
+        [
+          "hiddenALL",
+          {
+            "overview": {
+              "postCount": 2,
+              "activeDays": 1,
+              "textCount": 1,
+              "textRatio": 0.5,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 1,
+              "videoRatio": 0.5
+            },
+            "trend": [
+              {
+                "date": "2026-12",
+                "postCount": 2
+              }
+            ],
+            "topTags": [
+              {
+                "name": "m04d21l92",
+                "postCount": 2
+              }
+            ],
+            "interactions": {
+              "totalLikes": 5,
+              "totalComments": 5,
+              "rating": {
+                "average": 3.0,
+                "count": 5
+              }
+            }
+          }
+        ],
+        [
+          "weekWEEK",
+          {
+            "overview": {
+              "postCount": 1,
+              "activeDays": 1,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 1,
+              "videoRatio": 1.0
+            },
+            "trend": [
+              {
+                "date": "2026-12-21",
+                "postCount": 1
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              }
+            ],
+            "topTags": [
+              {
+                "name": "m04d21l92",
+                "postCount": 1
+              }
+            ],
+            "interactions": {
+              "totalLikes": 2,
+              "totalComments": 2,
+              "rating": {
+                "average": 3.0,
+                "count": 2
+              }
+            }
+          }
+        ],
+        [
+          "weekMONTH",
+          {
+            "overview": {
+              "postCount": 2,
+              "activeDays": 2,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 1,
+              "imageRatio": 0.5,
+              "videoCount": 1,
+              "videoRatio": 0.5
+            },
+            "trend": [
+              {
+                "date": "2026-12-01",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-02",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-03",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-04",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-05",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-06",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-07",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-08",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-09",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-10",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-11",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-12",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-13",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-14",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-15",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-16",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-17",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-18",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-19",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-20",
+                "postCount": 1
+              },
+              {
+                "date": "2026-12-21",
+                "postCount": 1
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-28",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-29",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-30",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-31",
+                "postCount": 0
+              }
+            ],
+            "topTags": [
+              {
+                "name": "m04d21l92",
+                "postCount": 2
+              }
+            ],
+            "interactions": {
+              "totalLikes": 7,
+              "totalComments": 7,
+              "rating": {
+                "average": 3.0,
+                "count": 7
+              }
+            }
+          }
+        ],
+        [
+          "weekALL",
+          {
+            "overview": {
+              "postCount": 3,
+              "activeDays": 3,
+              "textCount": 1,
+              "textRatio": 0.3333,
+              "imageCount": 1,
+              "imageRatio": 0.3333,
+              "videoCount": 1,
+              "videoRatio": 0.3333
+            },
+            "trend": [
+              {
+                "date": "2026-11",
+                "postCount": 1
+              },
+              {
+                "date": "2026-12",
+                "postCount": 2
+              }
+            ],
+            "topTags": [
+              {
+                "name": "m04d21l92",
+                "postCount": 3
+              }
+            ],
+            "interactions": {
+              "totalLikes": 10,
+              "totalComments": 10,
+              "rating": {
+                "average": 3.0,
+                "count": 10
+              }
+            }
+          }
+        ],
+        [
+          "monthWEEK",
+          {
+            "overview": {
+              "postCount": 1,
+              "activeDays": 1,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 1,
+              "videoRatio": 1.0
+            },
+            "trend": [
+              {
+                "date": "2026-12-21",
+                "postCount": 1
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              }
+            ],
+            "topTags": [
+              {
+                "name": "m04d21l92",
+                "postCount": 1
+              }
+            ],
+            "interactions": {
+              "totalLikes": 2,
+              "totalComments": 2,
+              "rating": {
+                "average": 3.0,
+                "count": 2
+              }
+            }
+          }
+        ],
+        [
+          "monthMONTH",
+          {
+            "overview": {
+              "postCount": 2,
+              "activeDays": 2,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 1,
+              "imageRatio": 0.5,
+              "videoCount": 1,
+              "videoRatio": 0.5
+            },
+            "trend": [
+              {
+                "date": "2026-12-01",
+                "postCount": 1
+              },
+              {
+                "date": "2026-12-02",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-03",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-04",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-05",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-06",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-07",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-08",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-09",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-10",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-11",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-12",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-13",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-14",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-15",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-16",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-17",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-18",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-19",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-20",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-21",
+                "postCount": 1
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-28",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-29",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-30",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-31",
+                "postCount": 0
+              }
+            ],
+            "topTags": [
+              {
+                "name": "m04d21l92",
+                "postCount": 2
+              }
+            ],
+            "interactions": {
+              "totalLikes": 7,
+              "totalComments": 7,
+              "rating": {
+                "average": 3.0,
+                "count": 7
+              }
+            }
+          }
+        ],
+        [
+          "monthALL",
+          {
+            "overview": {
+              "postCount": 3,
+              "activeDays": 3,
+              "textCount": 1,
+              "textRatio": 0.3333,
+              "imageCount": 1,
+              "imageRatio": 0.3333,
+              "videoCount": 1,
+              "videoRatio": 0.3333
+            },
+            "trend": [
+              {
+                "date": "2026-11",
+                "postCount": 1
+              },
+              {
+                "date": "2026-12",
+                "postCount": 2
+              }
+            ],
+            "topTags": [
+              {
+                "name": "m04d21l92",
+                "postCount": 3
+              }
+            ],
+            "interactions": {
+              "totalLikes": 10,
+              "totalComments": 10,
+              "rating": {
+                "average": 3.0,
+                "count": 10
+              }
+            }
+          }
+        ],
+        [
+          "previousMonthExcluded",
+          [
+            3,
+            1
+          ]
+        ],
+        [
+          "cleanupWEEK",
+          {
+            "overview": {
+              "postCount": 0,
+              "activeDays": 0,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 0,
+              "videoRatio": 0.0
+            },
+            "trend": [
+              {
+                "date": "2026-12-21",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              }
+            ],
+            "topTags": [],
+            "interactions": {
+              "totalLikes": 0,
+              "totalComments": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          }
+        ],
+        [
+          "cleanupMONTH",
+          {
+            "overview": {
+              "postCount": 0,
+              "activeDays": 0,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 0,
+              "videoRatio": 0.0
+            },
+            "trend": [
+              {
+                "date": "2026-12-01",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-02",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-03",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-04",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-05",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-06",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-07",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-08",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-09",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-10",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-11",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-12",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-13",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-14",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-15",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-16",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-17",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-18",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-19",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-20",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-21",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-28",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-29",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-30",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-31",
+                "postCount": 0
+              }
+            ],
+            "topTags": [],
+            "interactions": {
+              "totalLikes": 0,
+              "totalComments": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          }
+        ],
+        [
+          "cleanupALL",
+          {
+            "overview": {
+              "postCount": 0,
+              "activeDays": 0,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 0,
+              "videoRatio": 0.0
+            },
+            "trend": [],
+            "topTags": [],
+            "interactions": {
+              "totalLikes": 0,
+              "totalComments": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          }
+        ]
+      ]
+    },
+    "cloud": {
+      "users": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "posts": [
+        52,
+        53,
+        54
+      ],
+      "media": [
+        5,
+        6
+      ],
+      "observations": [
+        [
+          "before",
+          [
+            {
+              "id": 52,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 53,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 54,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "before",
+          [
+            {
+              "id": 52,
+              "likeCount": 2,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 53,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 54,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-hotlike",
+          {
+            "n": 3,
+            "elapsed": 6.809
+          }
+        ],
+        [
+          "batch-hotrepeat",
+          {
+            "n": 3,
+            "elapsed": 0.444
+          }
+        ],
+        [
+          "hotrepeat",
+          [
+            {
+              "id": 52,
+              "likeCount": 3,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 53,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 54,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-hotunlike",
+          {
+            "n": 3,
+            "elapsed": 1.902
+          }
+        ],
+        [
+          "hotunlike",
+          [
+            {
+              "id": 52,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 53,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 54,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-hotrestore",
+          {
+            "n": 3,
+            "elapsed": 0.76
+          }
+        ],
+        [
+          "batch-hotcomment",
+          {
+            "n": 3,
+            "elapsed": 3.886
+          }
+        ],
+        [
+          "batch-hotretry",
+          {
+            "n": 3,
+            "elapsed": 3.2
+          }
+        ],
+        [
+          "batch-hotscore",
+          {
+            "n": 3,
+            "elapsed": 0.816
+          }
+        ],
+        [
+          "hotscore",
+          [
+            {
+              "id": 52,
+              "likeCount": 3,
+              "commentCount": 3,
+              "rating": {
+                "average": 2.0,
+                "count": 3
+              }
+            },
+            {
+              "id": 53,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 54,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-hotedit",
+          {
+            "n": 3,
+            "elapsed": 1.006
+          }
+        ],
+        [
+          "hotedit",
+          [
+            {
+              "id": 52,
+              "likeCount": 3,
+              "commentCount": 3,
+              "rating": {
+                "average": 4.0,
+                "count": 3
+              }
+            },
+            {
+              "id": 53,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 54,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-multilike",
+          {
+            "n": 3,
+            "elapsed": 0.467
+          }
+        ],
+        [
+          "batch-multirepeat",
+          {
+            "n": 3,
+            "elapsed": 0.733
+          }
+        ],
+        [
+          "multirepeat",
+          [
+            {
+              "id": 52,
+              "likeCount": 3,
+              "commentCount": 3,
+              "rating": {
+                "average": 4.0,
+                "count": 3
+              }
+            },
+            {
+              "id": 53,
+              "likeCount": 1,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 54,
+              "likeCount": 2,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-multiunlike",
+          {
+            "n": 3,
+            "elapsed": 0.476
+          }
+        ],
+        [
+          "multiunlike",
+          [
+            {
+              "id": 52,
+              "likeCount": 3,
+              "commentCount": 3,
+              "rating": {
+                "average": 4.0,
+                "count": 3
+              }
+            },
+            {
+              "id": 53,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            },
+            {
+              "id": 54,
+              "likeCount": 0,
+              "commentCount": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          ]
+        ],
+        [
+          "batch-multirestore",
+          {
+            "n": 3,
+            "elapsed": 1.075
+          }
+        ],
+        [
+          "batch-multicomment",
+          {
+            "n": 3,
+            "elapsed": 0.568
+          }
+        ],
+        [
+          "batch-multiretry",
+          {
+            "n": 3,
+            "elapsed": 1.056
+          }
+        ],
+        [
+          "batch-multiscore",
+          {
+            "n": 3,
+            "elapsed": 0.447
+          }
+        ],
+        [
+          "multiscore",
+          [
+            {
+              "id": 52,
+              "likeCount": 3,
+              "commentCount": 3,
+              "rating": {
+                "average": 4.0,
+                "count": 3
+              }
+            },
+            {
+              "id": 53,
+              "likeCount": 1,
+              "commentCount": 1,
+              "rating": {
+                "average": 2.0,
+                "count": 1
+              }
+            },
+            {
+              "id": 54,
+              "likeCount": 2,
+              "commentCount": 2,
+              "rating": {
+                "average": 2.0,
+                "count": 2
+              }
+            }
+          ]
+        ],
+        [
+          "batch-multiedit",
+          {
+            "n": 3,
+            "elapsed": 1.002
+          }
+        ],
+        [
+          "multiedit",
+          [
+            {
+              "id": 52,
+              "likeCount": 3,
+              "commentCount": 3,
+              "rating": {
+                "average": 4.0,
+                "count": 3
+              }
+            },
+            {
+              "id": 53,
+              "likeCount": 1,
+              "commentCount": 1,
+              "rating": {
+                "average": 4.0,
+                "count": 1
+              }
+            },
+            {
+              "id": 54,
+              "likeCount": 2,
+              "commentCount": 2,
+              "rating": {
+                "average": 4.0,
+                "count": 2
+              }
+            }
+          ]
+        ],
+        [
+          "batch-reads",
+          {
+            "n": 16,
+            "elapsed": 7.572
+          }
+        ],
+        [
+          "reads",
+          [
+            [
+              0,
+              "WEEK",
+              {
+                "overview": {
+                  "postCount": 3,
+                  "activeDays": 1,
+                  "textCount": 1,
+                  "textRatio": 0.3333,
+                  "imageCount": 1,
+                  "imageRatio": 0.3333,
+                  "videoCount": 1,
+                  "videoRatio": 0.3333
+                },
+                "trend": [
+                  {
+                    "date": "2026-12-21",
+                    "postCount": 3
+                  },
+                  {
+                    "date": "2026-12-22",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-23",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-24",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-25",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-26",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-27",
+                    "postCount": 0
+                  }
+                ],
+                "topTags": [
+                  {
+                    "name": "m04d21c92",
+                    "postCount": 3
+                  }
+                ],
+                "interactions": {
+                  "totalLikes": 6,
+                  "totalComments": 6,
+                  "rating": {
+                    "average": 4.0,
+                    "count": 6
+                  }
+                }
+              }
+            ],
+            [
+              1,
+              "WEEK",
+              {
+                "overview": {
+                  "postCount": 0,
+                  "activeDays": 0,
+                  "textCount": 0,
+                  "textRatio": 0.0,
+                  "imageCount": 0,
+                  "imageRatio": 0.0,
+                  "videoCount": 0,
+                  "videoRatio": 0.0
+                },
+                "trend": [
+                  {
+                    "date": "2026-12-21",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-22",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-23",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-24",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-25",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-26",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-27",
+                    "postCount": 0
+                  }
+                ],
+                "topTags": [],
+                "interactions": {
+                  "totalLikes": 0,
+                  "totalComments": 0,
+                  "rating": {
+                    "average": null,
+                    "count": 0
+                  }
+                }
+              }
+            ],
+            [
+              0,
+              "MONTH",
+              {
+                "overview": {
+                  "postCount": 3,
+                  "activeDays": 1,
+                  "textCount": 1,
+                  "textRatio": 0.3333,
+                  "imageCount": 1,
+                  "imageRatio": 0.3333,
+                  "videoCount": 1,
+                  "videoRatio": 0.3333
+                },
+                "trend": [
+                  {
+                    "date": "2026-12-01",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-02",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-03",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-04",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-05",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-06",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-07",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-08",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-09",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-10",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-11",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-12",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-13",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-14",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-15",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-16",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-17",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-18",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-19",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-20",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-21",
+                    "postCount": 3
+                  },
+                  {
+                    "date": "2026-12-22",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-23",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-24",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-25",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-26",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-27",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-28",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-29",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-30",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-31",
+                    "postCount": 0
+                  }
+                ],
+                "topTags": [
+                  {
+                    "name": "m04d21c92",
+                    "postCount": 3
+                  }
+                ],
+                "interactions": {
+                  "totalLikes": 6,
+                  "totalComments": 6,
+                  "rating": {
+                    "average": 4.0,
+                    "count": 6
+                  }
+                }
+              }
+            ],
+            [
+              1,
+              "MONTH",
+              {
+                "overview": {
+                  "postCount": 0,
+                  "activeDays": 0,
+                  "textCount": 0,
+                  "textRatio": 0.0,
+                  "imageCount": 0,
+                  "imageRatio": 0.0,
+                  "videoCount": 0,
+                  "videoRatio": 0.0
+                },
+                "trend": [
+                  {
+                    "date": "2026-12-01",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-02",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-03",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-04",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-05",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-06",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-07",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-08",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-09",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-10",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-11",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-12",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-13",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-14",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-15",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-16",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-17",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-18",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-19",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-20",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-21",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-22",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-23",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-24",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-25",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-26",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-27",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-28",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-29",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-30",
+                    "postCount": 0
+                  },
+                  {
+                    "date": "2026-12-31",
+                    "postCount": 0
+                  }
+                ],
+                "topTags": [],
+                "interactions": {
+                  "totalLikes": 0,
+                  "totalComments": 0,
+                  "rating": {
+                    "average": null,
+                    "count": 0
+                  }
+                }
+              }
+            ],
+            [
+              0,
+              "ALL",
+              {
+                "overview": {
+                  "postCount": 3,
+                  "activeDays": 1,
+                  "textCount": 1,
+                  "textRatio": 0.3333,
+                  "imageCount": 1,
+                  "imageRatio": 0.3333,
+                  "videoCount": 1,
+                  "videoRatio": 0.3333
+                },
+                "trend": [
+                  {
+                    "date": "2026-12",
+                    "postCount": 3
+                  }
+                ],
+                "topTags": [
+                  {
+                    "name": "m04d21c92",
+                    "postCount": 3
+                  }
+                ],
+                "interactions": {
+                  "totalLikes": 6,
+                  "totalComments": 6,
+                  "rating": {
+                    "average": 4.0,
+                    "count": 6
+                  }
+                }
+              }
+            ],
+            [
+              1,
+              "ALL",
+              {
+                "overview": {
+                  "postCount": 0,
+                  "activeDays": 0,
+                  "textCount": 0,
+                  "textRatio": 0.0,
+                  "imageCount": 0,
+                  "imageRatio": 0.0,
+                  "videoCount": 0,
+                  "videoRatio": 0.0
+                },
+                "trend": [],
+                "topTags": [],
+                "interactions": {
+                  "totalLikes": 0,
+                  "totalComments": 0,
+                  "rating": {
+                    "average": null,
+                    "count": 0
+                  }
+                }
+              }
+            ],
+            [],
+            []
+          ]
+        ],
+        [
+          "cleanupWEEK",
+          {
+            "overview": {
+              "postCount": 0,
+              "activeDays": 0,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 0,
+              "videoRatio": 0.0
+            },
+            "trend": [
+              {
+                "date": "2026-12-21",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              }
+            ],
+            "topTags": [],
+            "interactions": {
+              "totalLikes": 0,
+              "totalComments": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          }
+        ],
+        [
+          "cleanupMONTH",
+          {
+            "overview": {
+              "postCount": 0,
+              "activeDays": 0,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 0,
+              "videoRatio": 0.0
+            },
+            "trend": [
+              {
+                "date": "2026-12-01",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-02",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-03",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-04",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-05",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-06",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-07",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-08",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-09",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-10",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-11",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-12",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-13",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-14",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-15",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-16",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-17",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-18",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-19",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-20",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-21",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-28",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-29",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-30",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-31",
+                "postCount": 0
+              }
+            ],
+            "topTags": [],
+            "interactions": {
+              "totalLikes": 0,
+              "totalComments": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          }
+        ],
+        [
+          "cleanupALL",
+          {
+            "overview": {
+              "postCount": 0,
+              "activeDays": 0,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 0,
+              "videoRatio": 0.0
+            },
+            "trend": [],
+            "topTags": [],
+            "interactions": {
+              "totalLikes": 0,
+              "totalComments": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          }
+        ]
+      ]
+    }
+  }
+}

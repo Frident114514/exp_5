@@ -1,0 +1,6 @@
+RECORD LOCKS space id 29 page no 4 n bits 72 index PRIMARY of table `moments`.`post_likes` trx id 2620 lock_mode X insert intention waiting
+RECORD LOCKS space id 29 page no 4 n bits 72 index PRIMARY of table `moments`.`post_likes` trx id 2619 lock_mode X insert intention waiting
+*** WE ROLL BACK TRANSACTION (2)
+RECORD LOCKS space id 53 page no 4 n bits 72 index PRIMARY of table `moments`.`comment_requests` trx id 2644 lock_mode X insert intention waiting
+RECORD LOCKS space id 53 page no 4 n bits 72 index PRIMARY of table `moments`.`comment_requests` trx id 2642 lock_mode X insert intention waiting
+*** WE ROLL BACK TRANSACTION (2)

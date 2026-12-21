@@ -30,6 +30,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import edu.szu.moments.posts.IdentityPort;
@@ -77,7 +78,8 @@ public class CampusRankingService {
         this.events = events;
     }
 
-    @Transactional
+    // The actor lock serializes retries. Avoid gap locks on absent keys for different actors.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public LikeResult likePost(long postId, boolean active) {
         requireSchema();
         InteractionPage.requirePostId(postId);

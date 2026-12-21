@@ -299,6 +299,34 @@ class MediaMainAppIntegrationTest {
     }
 
     @Test
+    void firstLikesAndCommentKeysFromDifferentUsersCanBeInsertedTogether() throws Exception {
+        String owner = newUser();
+        String path = "/posts/" + request(owner, HttpMethod.POST, "/posts",
+            Map.of("text", "M04 并发首写", "mediaIds", List.of()), 200).path("id").asLong();
+        var readers = List.of(newUser(), newUser(), newUser(), newUser(), newUser());
+        try (var executor = java.util.concurrent.Executors.newFixedThreadPool(readers.size())) {
+            for (int round = 0; round < 2; round++) {
+                var barrier = new java.util.concurrent.CyclicBarrier(readers.size());
+                var tasks = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+                for (String reader : readers) {
+                    tasks.add(executor.submit(() -> {
+                        barrier.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                        request(reader, HttpMethod.PUT, path + "/like", null, 200);
+                        barrier.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                        request(reader, HttpMethod.POST, path + "/comments",
+                            Map.of("content", "M04 并发评论", "clientRequestId", "m04-first-write"), 200);
+                        return null;
+                    }));
+                }
+                for (var task : tasks) task.get(30, java.util.concurrent.TimeUnit.SECONDS);
+                var detail = request(owner, HttpMethod.GET, path, null, 200);
+                assertThat(detail.path("likeCount").asInt()).isEqualTo(readers.size());
+                assertThat(detail.path("commentCount").asInt()).isEqualTo(readers.size());
+            }
+        }
+    }
+
+    @Test
     void footprintCountsPostsInsteadOfAttachments() throws Exception {
         String owner = newUser();
         long a = uploadFile(owner,"a.png",MediaType.IMAGE_PNG,createTestPng(20,20));

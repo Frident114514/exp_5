@@ -19,6 +19,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import edu.szu.moments.posts.AuthorRecord;
@@ -82,12 +83,13 @@ public class InteractionService implements RatingPort {
         return new RatingResult(score, summarize(Set.of(postId)).get(postId));
     }
 
-    @Transactional
+    // The actor lock serializes retries. Avoid gap locks on absent keys for different actors.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CommentView addComment(long postId, String content) {
         return addComment(postId, new CommentInput(content, List.of(), null));
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CommentView addComment(long postId, CommentInput input) {
         InteractionPage.requirePostId(postId);
         String normalized = input.content();
