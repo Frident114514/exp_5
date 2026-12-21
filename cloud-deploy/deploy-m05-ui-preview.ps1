@@ -119,6 +119,11 @@ $revision = '7e76ca7e62584bfab160470370da890714fe7625'
     $mainAsset = $Matches[0]
     $asset = Invoke-WebRequest -UseBasicParsing -TimeoutSec 12 "http://127.0.0.1:18081$mainAsset"
     if ($asset.Headers['Content-Type'] -notmatch 'javascript') { throw 'Preview JS is not served correctly.' }
+    $rootPage = Invoke-WebRequest -UseBasicParsing -TimeoutSec 12 'http://127.0.0.1:18081/'
+    if ($rootPage.Content -notmatch '/assets/index-[^" ]+\.js') { throw 'Root H5 site did not return an index asset.' }
+    $rootAsset = $Matches[0]
+    $builtIndex = Get-Content -LiteralPath "$mainRoot\index.html" -Raw
+    if ($builtIndex -notmatch [regex]::Escape($rootAsset)) { throw "Root H5 route is not serving the promoted build. Expected $rootAsset." }
     $api = Invoke-RestMethod -TimeoutSec 12 'http://127.0.0.1:18081/api/v1/posts?page=1&pageSize=1'
     if ($api.code -ne 'OK') { throw 'Existing cloud API did not return OK.' }
     Copy-Item -LiteralPath $candidate -Destination $caddyfile -Force
