@@ -1,0 +1,111 @@
+{
+  "generatedAt": "2026-12-21T13:18:24.067Z",
+  "result": "blocked-admin-login",
+  "runId": "M07W5_DIS_20261221",
+  "tag": "M07W5_DIS_20261221",
+  "author": {
+    "account": "m07w5_d_20261221",
+    "nickname": "M07第5周禁用作者",
+    "id": 8
+  },
+  "reader": "m07w5_r_20261221",
+  "admin": "dev_admin",
+  "steps": [
+    {
+      "name": "禁用前公共入口可见",
+      "status": true
+    }
+  ],
+  "checks": [],
+  "blockers": [
+    "云端 dev_admin 登录失败，无法执行管理员禁用用户负样例；已由合成作者自行清理本 runId 的两条动态。"
+  ],
+  "cleanup": {
+    "deletedAfterAdminLoginFailure": [
+      {
+        "id": 50,
+        "status": 200
+      },
+      {
+        "id": 51,
+        "status": 200
+      }
+    ],
+    "remainingAfterFailure": 0
+  },
+  "readerId": 7,
+  "data": {
+    "helpPostId": 50,
+    "wantedPostId": 51,
+    "appointmentId": 21,
+    "commentId": 2
+  },
+  "preDisable": {
+    "helpDetailStatus": 200,
+    "wantedDetailStatus": 200,
+    "listTotal": 2,
+    "listIds": [
+      51,
+      50
+    ],
+    "authorPageTotal": 2,
+    "authorPageIds": [
+      51,
+      50
+    ],
+    "mutualHelpStatus": 200,
+    "mutualWantedStatus": 200,
+    "commentsStatus": 200,
+    "commentTotal": 1,
+    "helpRequestStatus": 200,
+    "appointmentStatus": 200,
+    "helpFilterIds": [
+      50
+    ],
+    "wantedFilterIds": [
+      51
+    ],
+    "batchStatus": 200,
+    "batchData": [
+      {
+        "postId": 50,
+        "authorId": 8,
+        "kind": "HELP",
+        "helpStatus": "UNRESOLVED",
+        "aidStatus": "UNRESOLVED",
+        "appointmentId": null,
+        "businessStatus": null,
+        "capacity": null,
+        "approvedCount": null,
+        "arrivedCount": 0,
+        "registrationGap": 0,
+        "arrivalGap": 0,
+        "gapStatus": "OPEN",
+        "actions": [],
+        "statusText": "未解决"
+      },
+      {
+        "postId": 51,
+        "authorId": 8,
+        "kind": "HELP_WANTED",
+        "helpStatus": null,
+        "aidStatus": null,
+        "appointmentId": 21,
+        "businessStatus": "OPEN",
+        "capacity": 2,
+        "approvedCount": 0,
+        "arrivedCount": 0,
+        "registrationGap": 2,
+        "arrivalGap": 2,
+        "gapStatus": "OPEN",
+        "actions": [],
+        "statusText": "招募中"
+      }
+    ]
+  },
+  "adminLogin": {
+    "status": 401,
+    "code": "UNAUTHENTICATED",
+    "message": "账号或密码不正确"
+  }
+}

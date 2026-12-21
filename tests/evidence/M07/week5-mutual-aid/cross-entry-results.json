@@ -1,0 +1,906 @@
+{
+  "generatedAt": "2026-12-21T13:02:40.665Z",
+  "environment": {
+    "base": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+    "api": "https://iz6zu9k0toofjez.tail68f89b.ts.net/api/v1",
+    "runId": "m07w5_20261221",
+    "tag": "M07W5_20261221",
+    "authorId": 6,
+    "readerId": 7
+  },
+  "stateFilters": [
+    {
+      "kind": "HELP_WANTED",
+      "statusText": "已满员",
+      "expectedIds": [
+        40
+      ],
+      "actualIds": [
+        40
+      ],
+      "authorPageIds": [
+        40
+      ],
+      "total": 1,
+      "pass": true
+    },
+    {
+      "kind": "HELP_WANTED",
+      "statusText": "已结束",
+      "expectedIds": [
+        41,
+        42
+      ],
+      "actualIds": [
+        41,
+        42
+      ],
+      "authorPageIds": [
+        41,
+        42
+      ],
+      "total": 2,
+      "pass": true
+    },
+    {
+      "kind": "HELP_WANTED",
+      "statusText": "招募中",
+      "expectedIds": [
+        39
+      ],
+      "actualIds": [
+        39
+      ],
+      "authorPageIds": [
+        39
+      ],
+      "total": 1,
+      "pass": true
+    },
+    {
+      "kind": "HELP",
+      "statusText": "已解决",
+      "expectedIds": [
+        3,
+        27,
+        28
+      ],
+      "actualIds": [
+        3,
+        27,
+        28
+      ],
+      "authorPageIds": [
+        3,
+        27,
+        28
+      ],
+      "total": 3,
+      "pass": true
+    },
+    {
+      "kind": "HELP",
+      "statusText": "未解决",
+      "expectedIds": [
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "actualIds": [
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "authorPageIds": [
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "total": 10,
+      "pass": true
+    },
+    {
+      "kind": "LOST_FOUND",
+      "statusText": "寻找中",
+      "expectedIds": [
+        43
+      ],
+      "actualIds": [
+        43
+      ],
+      "authorPageIds": [
+        43
+      ],
+      "total": 1,
+      "pass": true
+    },
+    {
+      "kind": "LOST_FOUND",
+      "statusText": "已关闭",
+      "expectedIds": [
+        45
+      ],
+      "actualIds": [
+        45
+      ],
+      "authorPageIds": [
+        45
+      ],
+      "total": 1,
+      "pass": true
+    },
+    {
+      "kind": "LOST_FOUND",
+      "statusText": "已找回",
+      "expectedIds": [
+        44,
+        46
+      ],
+      "actualIds": [
+        44,
+        46
+      ],
+      "authorPageIds": [
+        44,
+        46
+      ],
+      "total": 2,
+      "pass": true
+    }
+  ],
+  "entries": [
+    {
+      "postId": 3,
+      "kind": "HELP",
+      "listStatusText": "已解决",
+      "detail": {
+        "http": 200,
+        "statusText": "已解决",
+        "businessStatus": "RESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "已解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "已解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "已解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 27,
+      "kind": "HELP",
+      "listStatusText": "已解决",
+      "detail": {
+        "http": 200,
+        "statusText": "已解决",
+        "businessStatus": "RESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "已解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "已解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "已解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 28,
+      "kind": "HELP",
+      "listStatusText": "已解决",
+      "detail": {
+        "http": 200,
+        "statusText": "已解决",
+        "businessStatus": "RESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "已解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "已解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "已解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 29,
+      "kind": "HELP",
+      "listStatusText": "未解决",
+      "detail": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": "UNRESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "未解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "未解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 30,
+      "kind": "HELP",
+      "listStatusText": "未解决",
+      "detail": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": "UNRESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "未解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "未解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 31,
+      "kind": "HELP",
+      "listStatusText": "未解决",
+      "detail": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": "UNRESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "未解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "未解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 32,
+      "kind": "HELP",
+      "listStatusText": "未解决",
+      "detail": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": "UNRESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "未解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "未解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 33,
+      "kind": "HELP",
+      "listStatusText": "未解决",
+      "detail": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": "UNRESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "未解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "未解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 34,
+      "kind": "HELP",
+      "listStatusText": "未解决",
+      "detail": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": "UNRESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "未解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "未解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 35,
+      "kind": "HELP",
+      "listStatusText": "未解决",
+      "detail": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": "UNRESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "未解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "未解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 36,
+      "kind": "HELP",
+      "listStatusText": "未解决",
+      "detail": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": "UNRESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "未解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "未解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 37,
+      "kind": "HELP",
+      "listStatusText": "未解决",
+      "detail": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": "UNRESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "未解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "未解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 38,
+      "kind": "HELP",
+      "listStatusText": "未解决",
+      "detail": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": "UNRESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "未解决",
+        "businessStatus": null
+      },
+      "helpRequest": {
+        "http": 200,
+        "statusText": "未解决"
+      },
+      "pass": true,
+      "batch": {
+        "statusText": "未解决",
+        "pass": true
+      }
+    },
+    {
+      "postId": 39,
+      "kind": "HELP_WANTED",
+      "listStatusText": "招募中",
+      "detail": {
+        "http": 200,
+        "statusText": "招募中",
+        "businessStatus": "OPEN",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "招募中",
+        "businessStatus": "OPEN"
+      },
+      "helpRequest": null,
+      "pass": true,
+      "appointment": {
+        "http": 200,
+        "statusText": "招募中",
+        "businessStatus": "OPEN"
+      },
+      "batch": {
+        "statusText": "招募中",
+        "pass": true
+      }
+    },
+    {
+      "postId": 40,
+      "kind": "HELP_WANTED",
+      "listStatusText": "已满员",
+      "detail": {
+        "http": 200,
+        "statusText": "已满员",
+        "businessStatus": "FULL",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "已满员",
+        "businessStatus": "FULL"
+      },
+      "helpRequest": null,
+      "pass": true,
+      "appointment": {
+        "http": 200,
+        "statusText": "已满员",
+        "businessStatus": "FULL"
+      },
+      "batch": {
+        "statusText": "已满员",
+        "pass": true
+      }
+    },
+    {
+      "postId": 41,
+      "kind": "HELP_WANTED",
+      "listStatusText": "已结束",
+      "detail": {
+        "http": 200,
+        "statusText": "已结束",
+        "businessStatus": "CLOSED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "已结束",
+        "businessStatus": "CLOSED"
+      },
+      "helpRequest": null,
+      "pass": true,
+      "appointment": {
+        "http": 200,
+        "statusText": "已结束",
+        "businessStatus": "CLOSED"
+      },
+      "batch": {
+        "statusText": "已结束",
+        "pass": true
+      }
+    },
+    {
+      "postId": 42,
+      "kind": "HELP_WANTED",
+      "listStatusText": "已结束",
+      "detail": {
+        "http": 200,
+        "statusText": "已结束",
+        "businessStatus": "CLOSED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "已结束",
+        "businessStatus": "CLOSED"
+      },
+      "helpRequest": null,
+      "pass": true,
+      "appointment": {
+        "http": 200,
+        "statusText": "已结束",
+        "businessStatus": "CLOSED"
+      },
+      "batch": {
+        "statusText": "已结束",
+        "pass": true
+      }
+    },
+    {
+      "postId": 43,
+      "kind": "LOST_FOUND",
+      "listStatusText": "寻找中",
+      "detail": {
+        "http": 200,
+        "statusText": "寻找中",
+        "businessStatus": "OPEN",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "寻找中",
+        "businessStatus": "OPEN"
+      },
+      "helpRequest": null,
+      "pass": true,
+      "appointment": {
+        "http": 200,
+        "statusText": "寻找中",
+        "businessStatus": "OPEN"
+      },
+      "batch": {
+        "statusText": "寻找中",
+        "pass": true
+      }
+    },
+    {
+      "postId": 44,
+      "kind": "LOST_FOUND",
+      "listStatusText": "已找回",
+      "detail": {
+        "http": 200,
+        "statusText": "已找回",
+        "businessStatus": "RESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "已找回",
+        "businessStatus": "RESOLVED"
+      },
+      "helpRequest": null,
+      "pass": true,
+      "appointment": {
+        "http": 200,
+        "statusText": "已找回",
+        "businessStatus": "RESOLVED"
+      },
+      "batch": {
+        "statusText": "已找回",
+        "pass": true
+      }
+    },
+    {
+      "postId": 45,
+      "kind": "LOST_FOUND",
+      "listStatusText": "已关闭",
+      "detail": {
+        "http": 200,
+        "statusText": "已关闭",
+        "businessStatus": "CLOSED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "已关闭",
+        "businessStatus": "CLOSED"
+      },
+      "helpRequest": null,
+      "pass": true,
+      "appointment": {
+        "http": 200,
+        "statusText": "已关闭",
+        "businessStatus": "CLOSED"
+      },
+      "batch": {
+        "statusText": "已关闭",
+        "pass": true
+      }
+    },
+    {
+      "postId": 46,
+      "kind": "LOST_FOUND",
+      "listStatusText": "已找回",
+      "detail": {
+        "http": 200,
+        "statusText": "已找回",
+        "businessStatus": "RESOLVED",
+        "visibilityStatus": "PUBLIC"
+      },
+      "mutualAid": {
+        "http": 200,
+        "statusText": "已找回",
+        "businessStatus": "RESOLVED"
+      },
+      "helpRequest": null,
+      "pass": true,
+      "appointment": {
+        "http": 200,
+        "statusText": "已找回",
+        "businessStatus": "RESOLVED"
+      },
+      "batch": {
+        "statusText": "已找回",
+        "pass": true
+      }
+    }
+  ],
+  "pagination": [
+    {
+      "label": "全量标签列表 pageSize=5",
+      "basePath": "/posts?tag=M07W5_20261221",
+      "expectedTotal": 21,
+      "observedTotals": [
+        21
+      ],
+      "pages": 5,
+      "collectedIds": [
+        3,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "pass": true
+    },
+    {
+      "label": "作者公开列表 pageSize=5",
+      "basePath": "/users/6/posts?tag=M07W5_20261221",
+      "expectedTotal": 21,
+      "observedTotals": [
+        21
+      ],
+      "pages": 5,
+      "collectedIds": [
+        3,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "pass": true
+    },
+    {
+      "label": "求助未解决筛选 pageSize=5",
+      "basePath": "/posts?tag=M07W5_20261221&kind=HELP&status=%E6%9C%AA%E8%A7%A3%E5%86%B3",
+      "expectedTotal": 10,
+      "observedTotals": [
+        10
+      ],
+      "pages": 2,
+      "collectedIds": [
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "pass": true
+    }
+  ],
+  "negativeVisibility": [
+    {
+      "key": "deleted_help",
+      "postId": 47,
+      "postStatus": 404,
+      "mutualAidStatus": 404,
+      "appointmentStatus": null,
+      "inPublicList": false,
+      "inAuthorList": false,
+      "pass": true
+    },
+    {
+      "key": "hidden_wanted",
+      "postId": 48,
+      "postStatus": 404,
+      "mutualAidStatus": 404,
+      "appointmentStatus": 404,
+      "inPublicList": false,
+      "inAuthorList": false,
+      "pass": true
+    },
+    {
+      "key": "scheduled_lost",
+      "postId": 49,
+      "postStatus": 404,
+      "mutualAidStatus": 404,
+      "appointmentStatus": 404,
+      "inPublicList": false,
+      "inAuthorList": false,
+      "pass": true
+    }
+  ],
+  "findings": [],
+  "terminalMediaAndComments": {
+    "postId": 3,
+    "postStatusText": "已解决",
+    "mediaCount": 1,
+    "commentCount": 1,
+    "hasImageComment": true,
+    "imageId": 4,
+    "commentImageReadable": true,
+    "pass": true
+  },
+  "fullList": {
+    "httpStatus": 200,
+    "total": 21,
+    "ids": [
+      46,
+      45,
+      44,
+      43,
+      42,
+      41,
+      40,
+      39,
+      38,
+      37,
+      36,
+      35,
+      34,
+      33,
+      32,
+      31,
+      30,
+      29,
+      28,
+      27,
+      3
+    ],
+    "authorPageStatus": 200,
+    "authorPageTotal": 21,
+    "authorPageIds": [
+      46,
+      45,
+      44,
+      43,
+      42,
+      41,
+      40,
+      39,
+      38,
+      37,
+      36,
+      35,
+      34,
+      33,
+      32,
+      31,
+      30,
+      29,
+      28,
+      27,
+      3
+    ],
+    "sameIds": true
+  },
+  "blockers": [
+    "禁用作者负样例未执行：云环境没有可用管理员账号，无法禁用合成作者；已由公开列表/详情/互斥入口对所有可创建负样例验证。"
+  ],
+  "adminEntries": "未测试：M07 无管理员账号；后台列表应由 M08 在管理员登录后复核。",
+  "cleanup": "待压测与截图完成后，按 runId 删除本脚本创建的动态；账号不可删除，保留为合成账号。"
+}

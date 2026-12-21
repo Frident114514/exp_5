@@ -1,0 +1,152 @@
+{
+  "generatedAt": "2026-12-21T13:15:04.726Z",
+  "runId": "m07w5_20261221",
+  "tag": "M07W5_20261221",
+  "account": "m07w5_a_20261221",
+  "deleted": [
+    {
+      "id": 3,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 27,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 28,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 29,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 30,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 31,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 32,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 33,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 34,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 35,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 36,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 37,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 38,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 39,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 40,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 41,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 42,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 43,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 44,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 45,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 46,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 48,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    },
+    {
+      "id": 49,
+      "status": 200,
+      "code": "OK",
+      "message": ""
+    }
+  ],
+  "remaining": {
+    "publicTagTotal": 0,
+    "myPostsTotal": 0,
+    "myAppointmentsTotal": 0
+  },
+  "notes": "仅通过作者自己的 DELETE /posts/{id} 删除本 runId 合成动态；合成账号保留（无用户自助删除接口）。"
+}

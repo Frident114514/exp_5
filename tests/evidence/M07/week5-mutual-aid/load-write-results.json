@@ -1,0 +1,241 @@
+{
+  "mode": "write",
+  "generatedAt": "2026-12-21T13:12:27.057Z",
+  "startedAt": "2026-12-21T13:07:55.767Z",
+  "baseUrl": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+  "apiBaseUrl": "https://iz6zu9k0toofjez.tail68f89b.ts.net/api/v1/",
+  "resolveIp": "103.84.155.217",
+  "runTag": "M07W5_20261221",
+  "authorId": 6,
+  "appointmentId": 11,
+  "config": {
+    "levels": [
+      5,
+      10,
+      20
+    ],
+    "warmupSeconds": 30,
+    "sampleSeconds": 60,
+    "timeoutMs": 15000,
+    "maxSockets": 200,
+    "slaMs": 2000,
+    "method": "PATCH appointment status OPEN (idempotent author write)"
+  },
+  "baseline": {
+    "appointmentId": 11,
+    "statusText": "招募中",
+    "businessStatus": "OPEN"
+  },
+  "levels": [
+    {
+      "targetRps": 5,
+      "actualRps": 5,
+      "actualSuccessRps": 5,
+      "peakInFlight": {
+        "warmup": 10,
+        "sample": 6
+      },
+      "warmup": {
+        "total": 150,
+        "success": 150,
+        "errors": 0,
+        "errorRate": 0,
+        "http4xx": 0,
+        "http5xx": 0,
+        "transport": 0,
+        "timeouts": 0,
+        "validation": 0,
+        "successRate": 1,
+        "p50Ms": 507.65,
+        "p95Ms": 2057.04,
+        "p99Ms": 13322.23,
+        "completedP95Ms": 2057.04,
+        "peakInFlight": 10
+      },
+      "sample": {
+        "total": 300,
+        "success": 300,
+        "errors": 0,
+        "errorRate": 0,
+        "http4xx": 0,
+        "http5xx": 0,
+        "transport": 0,
+        "timeouts": 0,
+        "validation": 0,
+        "successRate": 1,
+        "p50Ms": 493.24,
+        "p95Ms": 1076.51,
+        "p99Ms": 1591.6,
+        "completedP95Ms": 1076.51,
+        "peakInFlight": 6
+      },
+      "byEndpoint": {
+        "statusWrite": {
+          "total": 300,
+          "success": 300,
+          "errors": 0,
+          "errorRate": 0,
+          "http4xx": 0,
+          "http5xx": 0,
+          "transport": 0,
+          "timeouts": 0,
+          "validation": 0,
+          "successRate": 1,
+          "p50Ms": 493.24,
+          "p95Ms": 1076.51,
+          "p99Ms": 1591.6,
+          "completedP95Ms": 1076.51,
+          "peakInFlight": 6
+        }
+      },
+      "stopCheck": {
+        "slaMs": 2000,
+        "errorRateLimit": 0.01,
+        "passed": true
+      }
+    },
+    {
+      "targetRps": 10,
+      "actualRps": 10,
+      "actualSuccessRps": 10,
+      "peakInFlight": {
+        "warmup": 10,
+        "sample": 12
+      },
+      "warmup": {
+        "total": 300,
+        "success": 300,
+        "errors": 0,
+        "errorRate": 0,
+        "http4xx": 0,
+        "http5xx": 0,
+        "transport": 0,
+        "timeouts": 0,
+        "validation": 0,
+        "successRate": 1,
+        "p50Ms": 473.17,
+        "p95Ms": 1173.04,
+        "p99Ms": 1498.47,
+        "completedP95Ms": 1173.04,
+        "peakInFlight": 10
+      },
+      "sample": {
+        "total": 600,
+        "success": 600,
+        "errors": 0,
+        "errorRate": 0,
+        "http4xx": 0,
+        "http5xx": 0,
+        "transport": 0,
+        "timeouts": 0,
+        "validation": 0,
+        "successRate": 1,
+        "p50Ms": 474.19,
+        "p95Ms": 1100.16,
+        "p99Ms": 1671.12,
+        "completedP95Ms": 1100.16,
+        "peakInFlight": 12
+      },
+      "byEndpoint": {
+        "statusWrite": {
+          "total": 600,
+          "success": 600,
+          "errors": 0,
+          "errorRate": 0,
+          "http4xx": 0,
+          "http5xx": 0,
+          "transport": 0,
+          "timeouts": 0,
+          "validation": 0,
+          "successRate": 1,
+          "p50Ms": 474.19,
+          "p95Ms": 1100.16,
+          "p99Ms": 1671.12,
+          "completedP95Ms": 1100.16,
+          "peakInFlight": 12
+        }
+      },
+      "stopCheck": {
+        "slaMs": 2000,
+        "errorRateLimit": 0.01,
+        "passed": true
+      }
+    },
+    {
+      "targetRps": 20,
+      "actualRps": 20,
+      "actualSuccessRps": 20,
+      "peakInFlight": {
+        "warmup": 27,
+        "sample": 20
+      },
+      "warmup": {
+        "total": 600,
+        "success": 573,
+        "errors": 27,
+        "errorRate": 0.045,
+        "http4xx": 0,
+        "http5xx": 0,
+        "transport": 27,
+        "timeouts": 0,
+        "validation": 0,
+        "successRate": 0.955,
+        "p50Ms": 505.52,
+        "p95Ms": 1819.47,
+        "p99Ms": 5248.12,
+        "completedP95Ms": 1819.47,
+        "peakInFlight": 27
+      },
+      "sample": {
+        "total": 1200,
+        "success": 1200,
+        "errors": 0,
+        "errorRate": 0,
+        "http4xx": 0,
+        "http5xx": 0,
+        "transport": 0,
+        "timeouts": 0,
+        "validation": 0,
+        "successRate": 1,
+        "p50Ms": 501.93,
+        "p95Ms": 1361.2,
+        "p99Ms": 2081.4,
+        "completedP95Ms": 1361.2,
+        "peakInFlight": 20
+      },
+      "byEndpoint": {
+        "statusWrite": {
+          "total": 1200,
+          "success": 1200,
+          "errors": 0,
+          "errorRate": 0,
+          "http4xx": 0,
+          "http5xx": 0,
+          "transport": 0,
+          "timeouts": 0,
+          "validation": 0,
+          "successRate": 1,
+          "p50Ms": 501.93,
+          "p95Ms": 1361.2,
+          "p99Ms": 2081.4,
+          "completedP95Ms": 1361.2,
+          "peakInFlight": 20
+        }
+      },
+      "stopCheck": {
+        "slaMs": 2000,
+        "errorRateLimit": 0.01,
+        "passed": true
+      }
+    }
+  ],
+  "stopReason": null,
+  "notes": [
+    "Client-side latency only; cloud host CPU/memory/DB connection waits were not available to this script.",
+    "Reads are mixed round-robin across square, public author page and run-tag status filter; each level reports per-endpoint breakdown.",
+    "Write level uses PATCH /appointments/{id}/status with OPEN on an already-OPEN runId appointment; it measures the status write path and does not create new state transitions.",
+    "No retries are performed; transport errors/timeouts are recorded as failures.",
+    "Cloud Funnel IP selection: M07_RESOLVE_IP was used to pin a reachable address when the hostname returned multiple Funnel IPs."
+  ],
+  "cleanup": "See tests/evidence/M07/week5-mutual-aid/README.md for runId cleanup; this script does not delete data."
+}
