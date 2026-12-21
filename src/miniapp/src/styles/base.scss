@@ -28,12 +28,21 @@ button {
 
 .page {
   min-height: 100vh;
-  padding: $space-md;
+  padding: $space-lg $space-lg calc(#{$space-xl} + #{$space-md} + env(safe-area-inset-bottom));
+  color: $text-primary;
   background-color: $bg-page;
 }
 
 .page--plain {
   background-color: $bg-card;
+}
+
+.page.account-page {
+  max-width: 540px;
+
+  .form {
+    gap: $space-lg;
+  }
 }
 
 .section {

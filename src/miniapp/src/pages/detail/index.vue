@@ -720,8 +720,8 @@ function backToSquare(): void {
   min-height: 100vh;
   max-width: 960px;
   margin: 0 auto;
-  padding: 24rpx 28rpx 60rpx;
-  background: #fff7fa;
+  padding: 32rpx 32rpx calc(72rpx + env(safe-area-inset-bottom));
+  background: var(--page-background);
 }
 
 .detail {
@@ -753,13 +753,13 @@ function backToSquare(): void {
 .detail__author {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1b2130;
+  color: #15373a;
 }
 
 .detail__time {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: #9aa2b1;
+  color: #789091;
 }
 
 .detail__business {
@@ -771,18 +771,18 @@ function backToSquare(): void {
 }
 
 .detail__business--open {
-  color: #0f7a9c;
-  background: #e5f5fb;
+  color: #147b75;
+  background: #e9f5f4;
 }
 
 .detail__business--warn {
   color: #b26a00;
-  background: #fff4e0;
+  background: #fff6e6;
 }
 
 .detail__business--done {
-  color: #7b8496;
-  background: #eef0f4;
+  color: #536e70;
+  background: #eef5f4;
 }
 
 .detail__text {
@@ -790,12 +790,12 @@ function backToSquare(): void {
   margin-top: 28rpx;
   font-size: 30rpx;
   line-height: 1.75;
-  color: #2b3242;
+  color: #15373a;
   word-break: break-all;
 }
 
 .detail__text--muted {
-  color: #a0a7b6;
+  color: #a5b7b7;
 }
 
 .detail__meta {
@@ -808,8 +808,8 @@ function backToSquare(): void {
   gap: 20rpx;
   margin-top: 28rpx;
   padding: 18rpx 0;
-  border-top: 1rpx solid #f0f2f6;
-  border-bottom: 1rpx solid #f0f2f6;
+  border-top: 1rpx solid #e8efee;
+  border-bottom: 1rpx solid #e8efee;
 }
 
 .interaction {
@@ -820,14 +820,14 @@ function backToSquare(): void {
   gap: 8rpx;
   padding: 10rpx 0;
   border-radius: 14rpx;
-  background: #fafbfd;
+  background: #f7faf9;
   font-size: 24rpx;
-  color: #5a6477;
+  color: #536e70;
 }
 
 .interaction--active {
-  color: #e75480;
-  background: #fff0f5;
+  color: var(--primary);
+  background: var(--primary-soft);
 }
 
 .interaction__icon {
@@ -838,7 +838,7 @@ function backToSquare(): void {
   margin-top: 24rpx;
   padding: 24rpx;
   border-radius: 16rpx;
-  background-color: #fafbfd;
+  background-color: #f7faf9;
 }
 
 .rating-box__head {
@@ -850,24 +850,24 @@ function backToSquare(): void {
 .rating-box__title {
   font-size: 26rpx;
   font-weight: 600;
-  color: #23293a;
+  color: #15373a;
 }
 
 .rating-box__mine {
   font-size: 22rpx;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .rating-box__mine--none {
-  color: #86909c;
+  color: #789091;
 }
 
 .biz {
   margin-top: 24rpx;
   padding: 26rpx;
-  border: 1rpx solid #e6ebf5;
+  border: 1rpx solid #e8efee;
   border-radius: 20rpx;
-  background: linear-gradient(180deg, #fbfcff, #f7f9fe);
+  background: linear-gradient(180deg, #f7faf9, #f7faf9);
 }
 
 .biz__head {
@@ -879,7 +879,7 @@ function backToSquare(): void {
 .biz__title {
   font-size: 28rpx;
   font-weight: 700;
-  color: #1b2334;
+  color: #15373a;
 }
 
 .biz__status {
@@ -889,18 +889,18 @@ function backToSquare(): void {
 }
 
 .biz__status--open {
-  color: #0f7a9c;
-  background: #e5f5fb;
+  color: #147b75;
+  background: #e9f5f4;
 }
 
 .biz__status--full {
   color: #b26a00;
-  background: #fff4e0;
+  background: #fff6e6;
 }
 
 .biz__status--done {
-  color: #7b8496;
-  background: #eef0f4;
+  color: #536e70;
+  background: #eef5f4;
 }
 
 .biz__grid {
@@ -922,13 +922,13 @@ function backToSquare(): void {
 .biz__stat-num {
   font-size: 32rpx;
   font-weight: 700;
-  color: #2a3245;
+  color: #15373a;
 }
 
 .biz__stat-label {
   margin-top: 4rpx;
   font-size: 20rpx;
-  color: #9aa2b1;
+  color: #789091;
 }
 
 .biz__row {
@@ -940,12 +940,12 @@ function backToSquare(): void {
 
 .biz__label {
   font-size: 24rpx;
-  color: #7b8496;
+  color: #536e70;
 }
 
 .biz__value {
   font-size: 26rpx;
-  color: #2a3245;
+  color: #15373a;
   font-weight: 600;
 }
 
@@ -954,7 +954,7 @@ function backToSquare(): void {
   margin-top: 16rpx;
   font-size: 22rpx;
   line-height: 1.6;
-  color: #8a93a5;
+  color: #789091;
 }
 
 .biz__hint--warn {
@@ -962,7 +962,7 @@ function backToSquare(): void {
 }
 
 .biz__hint--policy {
-  color: #0f7a9c;
+  color: #147b75;
 }
 
 .biz__form {
@@ -974,23 +974,23 @@ function backToSquare(): void {
   width: 100%;
   min-height: 160rpx;
   padding: 18rpx 20rpx;
-  border: 1rpx solid #d8deea;
+  border: 1rpx solid #e8efee;
   border-radius: 14rpx;
   background: #ffffff;
   font-size: 25rpx;
   line-height: 1.6;
-  color: #1d2129;
+  color: #15373a;
 }
 
 .biz__placeholder {
-  color: #c0c4cc;
+  color: #a5b7b7;
 }
 
 .biz__form-hint {
   display: block;
   margin-top: 8rpx;
   font-size: 21rpx;
-  color: #8a93a5;
+  color: #789091;
 }
 
 .biz__actions {
@@ -1003,7 +1003,7 @@ function backToSquare(): void {
 .comments {
   margin-top: 32rpx;
   padding-top: 24rpx;
-  border-top: 1rpx solid #f0f2f6;
+  border-top: 1rpx solid #e8efee;
 }
 
 .comments__head {
@@ -1015,12 +1015,12 @@ function backToSquare(): void {
 .comments__title {
   font-size: 30rpx;
   font-weight: 700;
-  color: #1b2130;
+  color: #15373a;
 }
 
 .comments__count {
   font-size: 22rpx;
-  color: #9aa2b1;
+  color: #789091;
 }
 
 .comments__loading,
@@ -1031,16 +1031,16 @@ function backToSquare(): void {
 
 .comments__hint {
   font-size: 24rpx;
-  color: #9aa2b1;
+  color: #789091;
 }
 
 .comments__hint--error {
-  color: #e5484d;
+  color: var(--danger);
 }
 
 .comments__retry {
   font-size: 24rpx;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .comments__more {
@@ -1069,13 +1069,13 @@ function backToSquare(): void {
 .comment__author {
   font-size: 26rpx;
   font-weight: 600;
-  color: #23293a;
+  color: #15373a;
 }
 
 .comment__time {
   flex-shrink: 0;
   font-size: 20rpx;
-  color: #9aa2b1;
+  color: #789091;
 }
 
 .comment__content {
@@ -1083,7 +1083,7 @@ function backToSquare(): void {
   margin-top: 6rpx;
   font-size: 27rpx;
   line-height: 1.65;
-  color: #39404f;
+  color: #315255;
   word-break: break-all;
 }
 
@@ -1098,19 +1098,19 @@ function backToSquare(): void {
   width: 150rpx;
   height: 150rpx;
   border-radius: 12rpx;
-  background: #eef1f7;
+  background: #f1f5f4;
 }
 
 .comments__compose {
   margin-top: 24rpx;
   padding: 20rpx 24rpx;
   border-radius: 999rpx;
-  background: #fafbfd;
-  border: 1rpx solid #e9edf4;
+  background: #f7faf9;
+  border: 1rpx solid #e8efee;
 }
 
 .comments__compose-text {
   font-size: 25rpx;
-  color: #9aa2b1;
+  color: #789091;
 }
 </style>

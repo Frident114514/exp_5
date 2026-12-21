@@ -28,12 +28,15 @@ const props = withDefaults(
     retryText?: string
     /** 紧凑模式：用于页面内小区域，而不是整页状态。 */
     compact?: boolean
+    /** 就绪时让页面直接控制内容间距。 */
+    flush?: boolean
   }>(),
   {
     title: '',
     description: '',
     retryText: '重新加载',
     compact: false,
+    flush: false,
   }
 )
 
@@ -54,7 +57,7 @@ const resolvedTitle = computed(() => {
 </script>
 
 <template>
-  <view class="state-view" :class="{ 'state-view--compact': compact }">
+  <view class="state-view" :class="{ 'state-view--compact': compact, 'state-view--flush': flush && status === 'ready' }">
     <template v-if="status === 'ready'">
       <slot />
     </template>
@@ -88,6 +91,11 @@ const resolvedTitle = computed(() => {
   &--compact {
     min-height: 240rpx;
     padding: $space-lg;
+  }
+
+  &--flush {
+    min-height: 0;
+    padding: 0;
   }
 
   &__body {

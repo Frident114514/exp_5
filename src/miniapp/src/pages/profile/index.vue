@@ -9,7 +9,6 @@
  */
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import AppButton from '@/components/AppButton.vue'
 import Avatar from '@/components/Avatar.vue'
 import AvatarCropper from '@/components/AvatarCropper.vue'
 import StateView from '@/components/StateView.vue'
@@ -220,12 +219,14 @@ function goPlaza(): void {
 <template>
   <view class="page">
     <StateView
+      flush
       :status="loading ? 'loading' : loadError ? 'error' : 'ready'"
       :description="loadError"
       retry-text="重新加载"
       @retry="refresh"
     >
       <view class="section profile">
+        <image class="profile__scene" src="/static/campus/search.jpg" mode="aspectFill" aria-hidden="true" />
         <view class="head">
           <view class="avatar-wrap" @tap="chooseAvatar">
             <Avatar :url="user?.avatarUrl" :name="user?.nickname" :size="132" />
@@ -263,51 +264,47 @@ function goPlaza(): void {
           </view>
         </view>
 
-        <view class="divider" />
-
-        <view class="info-row">
-          <text class="info-row__label">角色</text>
-          <text class="info-row__value">{{ roleText }}</text>
-        </view>
-        <view class="info-row">
-          <text class="info-row__label">账号状态</text>
-          <text class="info-row__value">{{ statusText }}</text>
+        <view class="identity">
+          <text>{{ roleText }}</text>
+          <text class="identity__status">账号状态 · {{ statusText }}</text>
         </view>
       </view>
 
       <view class="section">
         <text class="section__title">我的内容</text>
-        <view class="stack actions">
-          <AppButton type="secondary" @click="goMyPosts">我的动态</AppButton>
-          <AppButton type="secondary" @click="openRoute('postcards')">记忆明信片</AppButton>
-          <AppButton type="secondary" @click="openRoute('footprint')">创作足迹</AppButton>
-          <AppButton type="secondary" @click="goPublish">发布动态</AppButton>
+        <view class="shortcuts">
+          <button class="shortcut" @tap="goMyPosts">
+            <image class="shortcut__icon" src="/static/campus/journal.svg" />我的动态
+          </button>
+          <button class="shortcut" @tap="openRoute('postcards')">
+            <image class="shortcut__icon" src="/static/campus/mail.svg" />记忆明信片
+          </button>
+          <button class="shortcut" @tap="openRoute('footprint')">
+            <image class="shortcut__icon" src="/static/campus/chart.svg" />创作足迹
+          </button>
+          <button class="shortcut" @tap="goPublish">
+            <image class="shortcut__icon" src="/static/campus/compose.svg" />发布动态
+          </button>
         </view>
       </view>
 
       <view class="section">
         <text class="section__title">社交与发现</text>
-        <view class="stack actions">
-          <AppButton type="secondary" @click="goFriendHub">好友中心</AppButton>
-          <AppButton type="secondary" @click="goInterests">兴趣与推荐</AppButton>
-          <AppButton type="secondary" @click="openRoute('rankings')">校园榜单</AppButton>
-        </view>
+        <button class="entry" @tap="goFriendHub">好友中心</button>
+        <button class="entry" @tap="goInterests">兴趣与推荐</button>
+        <button class="entry" @tap="openRoute('rankings')">校园榜单</button>
       </view>
 
       <view class="section">
         <text class="section__title">活动</text>
-        <view class="stack actions">
-          <AppButton type="ghost" @click="goMyRegistrations">我的报名</AppButton>
-          <AppButton type="ghost" @click="goPlaza">去广场看看</AppButton>
-        </view>
+        <button class="entry" @tap="goMyRegistrations">我的报名</button>
+        <button class="entry" @tap="goPlaza">去广场看看</button>
       </view>
 
       <view class="section">
         <text class="section__title">账号</text>
-        <view class="stack actions">
-          <AppButton type="ghost" @click="goPassword">修改密码</AppButton>
-          <AppButton type="danger" @click="logout">退出登录</AppButton>
-        </view>
+        <button class="entry" @tap="goPassword">修改密码</button>
+        <button class="entry entry--logout" @tap="logout">退出登录</button>
       </view>
     </StateView>
 
@@ -326,17 +323,30 @@ function goPlaza(): void {
   min-height: 100vh;
   max-width: 960px;
   margin: 0 auto;
-  padding: 24rpx 28rpx 60rpx;
-  background: #fff7fa;
+  padding: 32rpx 32rpx calc(72rpx + env(safe-area-inset-bottom));
+  background: var(--page-background);
+}
+
+.section {
+  border: 1px solid $border-color;
 }
 
 .profile {
-  margin-top: 0;
+  overflow: hidden;
+  padding: 0;
+
+  &__scene {
+    display: block;
+    width: 100%;
+    height: 176rpx;
+  }
 }
 
 .head {
   display: flex;
-  align-items: center;
+  position: relative;
+  align-items: flex-start;
+  padding: $space-md $space-lg;
   gap: $space-md;
 
   &__info {
@@ -348,14 +358,17 @@ function goPlaza(): void {
   }
 
   &__name {
-    font-size: $font-size-title;
+    font-size: $font-size-headline;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
     font-weight: $font-weight-bold;
     color: $text-primary;
   }
 
   &__account {
     font-size: $font-size-caption;
-    color: $text-tertiary;
+    color: $text-secondary;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -364,11 +377,15 @@ function goPlaza(): void {
   flex-direction: column;
   align-items: center;
   gap: 8rpx;
+  margin-top: -76rpx;
+  padding: $space-xs;
+  background: $bg-card;
+  border-radius: $radius-pill;
 }
 
 .avatar-tip {
   font-size: 20rpx;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .name-row {
@@ -380,19 +397,20 @@ function goPlaza(): void {
 
 .edit-link {
   font-size: 22rpx;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .profile-link {
-  font-size: 22rpx;
-  color: #8a93a5;
+  margin-top: $space-xs;
+  font-size: $font-size-body;
+  color: $brand-primary;
 }
 
 .nickname-editor {
-  margin-top: 20rpx;
+  margin: 0 $space-lg $space-md;
   padding: 20rpx;
   border-radius: 16rpx;
-  background: #fafbfd;
+  background: #f7faf9;
 }
 
 .nickname-input {
@@ -400,22 +418,22 @@ function goPlaza(): void {
   width: 100%;
   height: 76rpx;
   padding: 0 20rpx;
-  border: 1rpx solid #e3e8f1;
+  border: 1rpx solid #e8efee;
   border-radius: 14rpx;
   background: #ffffff;
   font-size: 27rpx;
-  color: #1d2129;
+  color: #15373a;
 }
 
 .nickname-placeholder {
-  color: #c0c4cc;
+  color: #a5b7b7;
 }
 
 .nickname-error {
   display: block;
   margin-top: 10rpx;
   font-size: 22rpx;
-  color: #e5484d;
+  color: var(--danger);
 }
 
 .nickname-actions {
@@ -436,12 +454,12 @@ function goPlaza(): void {
 }
 
 .mini-btn--ghost {
-  background: #f4f6fa;
-  color: #4e5969;
+  background: #f1f5f4;
+  color: #536e70;
 }
 
 .mini-btn--primary {
-  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  background: var(--brand-gradient);
   color: #ffffff;
 }
 
@@ -449,28 +467,73 @@ function goPlaza(): void {
   opacity: 0.55;
 }
 
-.info-row {
+.identity {
   @include flex-between;
+  margin: 0 $space-lg;
+  padding: $space-md 0;
+  border-top: 1px solid $divider-color;
+  color: $text-secondary;
+  font-size: $font-size-caption;
 
-  padding: $space-sm 0;
-  border-bottom: 1px solid $divider-color;
+  &__status { color: $brand-primary; }
+}
 
-  &:last-child {
-    border-bottom: none;
-  }
+.shortcuts {
+  display: flex;
+  margin: $space-md (-$space-sm) 0;
+}
 
-  &__label {
-    font-size: $font-size-body;
-    color: $text-secondary;
-  }
+.shortcut, .entry {
+  @include button-reset;
+  @include flex-center;
+  min-height: $control-height;
+  color: $text-primary;
+  background: transparent;
+  line-height: 1.5;
+  transition: background-color $duration-fast ease;
 
-  &__value {
-    font-size: $font-size-body;
-    color: $text-primary;
+  &:active { background: $bg-muted; }
+  &::after { border: 0; }
+}
+
+.shortcut {
+  flex: 1;
+  flex-direction: column;
+  gap: $space-sm;
+  font-size: 23rpx;
+
+  &__icon {
+    width: 76rpx;
+    height: 76rpx;
+    padding: 14rpx;
+    box-sizing: border-box;
+    border-radius: $radius-lg;
+    background: $brand-primary-light;
   }
 }
 
-.actions {
-  margin-top: $space-sm;
+.entry {
+  justify-content: space-between;
+  font-size: $font-size-body;
+  border-bottom: 1px solid $divider-color;
+
+  &::before {
+    content: '';
+    order: 1;
+    width: 12rpx;
+    height: 12rpx;
+    border-right: 3rpx solid $text-tertiary;
+    border-top: 3rpx solid $text-tertiary;
+    transform: rotate(45deg);
+    margin-right: $space-xs;
+  }
+
+  &:last-child { border-bottom: none; }
+  &--logout { color: $color-danger; }
+  &--logout::before { display: none; }
+}
+
+@media (min-width: 760px) {
+  .profile__scene { height: 166px; }
 }
 </style>

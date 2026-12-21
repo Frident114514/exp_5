@@ -370,12 +370,10 @@ onReachBottom(() => {
 <style scoped>
 .page {
   min-height: 100vh;
-  max-width: 1200px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: 24rpx 28rpx 60rpx;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(255, 143, 184, 0.16), transparent 40%),
-    #fff7fa;
+  padding: 32rpx 32rpx calc(72rpx + env(safe-area-inset-bottom));
+  background: var(--page-background);
 }
 
 .profile {
@@ -385,7 +383,7 @@ onReachBottom(() => {
   padding: 28rpx;
   border-radius: 24rpx;
   background: #ffffff;
-  box-shadow: 0 4rpx 18rpx rgba(28, 44, 76, 0.05);
+  box-shadow: 0 4rpx 18rpx rgba(27, 71, 71, 0.05);
 }
 
 .profile__info {
@@ -398,12 +396,12 @@ onReachBottom(() => {
 .profile__name {
   font-size: 36rpx;
   font-weight: 700;
-  color: #1b2130;
+  color: #15373a;
 }
 
 .profile__sub {
   font-size: 23rpx;
-  color: #8a93a5;
+  color: #789091;
 }
 
 .friend-bar {
@@ -414,14 +412,14 @@ onReachBottom(() => {
   padding: 20rpx 24rpx;
   border-radius: 20rpx;
   background: #ffffff;
-  box-shadow: 0 4rpx 18rpx rgba(28, 44, 76, 0.04);
+  box-shadow: 0 4rpx 18rpx rgba(27, 71, 71, 0.04);
 }
 
 .friend-bar__hint {
   flex: 1;
   min-width: 0;
   font-size: 24rpx;
-  color: #5a6477;
+  color: #536e70;
 }
 
 .friend-bar__hint--error {
@@ -431,7 +429,7 @@ onReachBottom(() => {
 .friend-bar__link {
   flex: 0 0 auto;
   font-size: 24rpx;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .friend-bar__button {
@@ -444,12 +442,12 @@ onReachBottom(() => {
 
 .friend-bar__button--primary {
   color: #ffffff;
-  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  background: var(--brand-gradient);
 }
 
 .friend-bar__button--ghost {
-  color: #b04a6b;
-  background: #fff0f5;
+  color: var(--primary);
+  background: var(--primary-soft);
 }
 
 .friend-bar__button--disabled {
@@ -470,12 +468,12 @@ onReachBottom(() => {
 
 .list__hint {
   font-size: 23rpx;
-  color: #9aa2b1;
+  color: #789091;
 }
 
 .list__retry {
   font-size: 23rpx;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .list__footer {

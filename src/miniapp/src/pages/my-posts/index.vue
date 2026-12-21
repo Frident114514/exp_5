@@ -1,23 +1,21 @@
 <template>
   <view class="page-shell">
-    <button @tap="goBack('profile')">返回</button>
+    <button class="back-button" hover-class="back-button--active" @tap="goBack('profile')">返回个人主页</button>
     <AppHeader
-      eyebrow="我的动态"
+      eyebrow="内容管理"
       title="我的动态"
-      description="查看本人在校园里发布的动态，可进入编辑或删除。"
+      description="回看分享过的校园日常，看看收到了哪些回应。"
     />
 
     <view class="page-content">
       <view class="summary-row">
         <view class="summary-card">
-          <text class="summary-card__label">当前作者</text>
+          <text class="summary-card__label">作者</text>
           <text class="summary-card__value">{{ currentUser?.nickname ?? '未登录' }}</text>
-          <text class="summary-card__hint">当前登录账号</text>
         </view>
         <view class="summary-card summary-card--accent">
-          <text class="summary-card__label">本人动态</text>
+          <text class="summary-card__label">已发布</text>
           <text class="summary-card__value">{{ total }} 条</text>
-          <text class="summary-card__hint">按发布时间倒序</text>
         </view>
       </view>
 
@@ -297,19 +295,36 @@ function confirmDelete(post: PostView): void {
 </script>
 
 <style scoped>
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 16rpx;
+  padding: 10rpx 16rpx;
+  border: 1rpx solid #e8efee;
+  border-radius: 999rpx;
+  color: #536e70;
+  background: rgba(255, 255, 255, 0.78);
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
+.back-button::after {
+  border: 0;
+}
+
+.back-button--active {
+  opacity: 0.68;
+}
 .page-shell {
   min-height: 100vh;
-  padding: 28rpx 28rpx 54rpx;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(70, 107, 255, 0.09), transparent 28%),
-    #fff7fa;
+  padding: 32rpx 32rpx calc(72rpx + env(safe-area-inset-bottom));
+  background: var(--page-background);
 }
 
 .page-content {
   display: flex;
   flex-direction: column;
   gap: 22rpx;
-  margin-top: 24rpx;
 }
 
 .summary-row {
@@ -319,39 +334,38 @@ function confirmDelete(post: PostView): void {
 
 .summary-card {
   display: flex;
+  min-width: 0;
   flex: 1;
   flex-direction: column;
   gap: 7rpx;
   padding: 24rpx;
-  border: 1rpx solid #e4e8ef;
+  border: 1rpx solid #e8efee;
   border-radius: 21rpx;
   background: #ffffff;
 }
 
 .summary-card--accent {
-  border-color: #dce4ff;
-  background: #f5f7ff;
+  border-color: var(--primary-soft);
+  background: var(--primary-soft);
 }
 
 .summary-card__label {
-  color: #7a8496;
+  color: #536e70;
   font-size: 21rpx;
 }
 
 .summary-card__value {
-  color: #1d2939;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #15373a;
   font-size: 29rpx;
   font-weight: 780;
 }
 
-.summary-card__hint {
-  color: #8c95a3;
-  font-size: 19rpx;
-}
-
 .stats-panel {
   padding: 24rpx;
-  border: 1rpx solid #e4e8ef;
+  border: 1rpx solid #e8efee;
   border-radius: 21rpx;
   background: #ffffff;
 }
@@ -363,20 +377,20 @@ function confirmDelete(post: PostView): void {
 }
 
 .stats-panel__title {
-  color: #1d2939;
+  color: #15373a;
   font-size: 26rpx;
   font-weight: 750;
 }
 
 .stats-panel__retry {
-  color: #3159f4;
+  color: #147b75;
   font-size: 22rpx;
 }
 
 .stats-panel__hint {
   display: block;
   margin-top: 14rpx;
-  color: #8c95a3;
+  color: #789091;
   font-size: 22rpx;
 }
 
@@ -398,17 +412,17 @@ function confirmDelete(post: PostView): void {
   gap: 6rpx;
   padding: 16rpx 8rpx;
   border-radius: 14rpx;
-  background: #fafbfd;
+  background: #f7faf9;
 }
 
 .stats-item__value {
-  color: #1d2939;
+  color: #15373a;
   font-size: 30rpx;
   font-weight: 800;
 }
 
 .stats-item__label {
-  color: #7a8496;
+  color: #536e70;
   font-size: 20rpx;
 }
 
@@ -423,8 +437,8 @@ function confirmDelete(post: PostView): void {
 .badge {
   padding: 8rpx 22rpx;
   border-radius: 999rpx;
-  background: #fff0f5;
-  color: #b04a6b;
+  background: var(--primary-soft);
+  color: var(--primary);
   font-size: 23rpx;
   font-weight: 600;
 }
@@ -439,8 +453,8 @@ function confirmDelete(post: PostView): void {
   padding: 24rpx 30rpx;
   color: #ffffff;
   border-radius: 19rpx;
-  background: linear-gradient(135deg, #3159f4, #557cff);
-  box-shadow: 0 14rpx 32rpx rgba(51, 92, 255, 0.22);
+  background: var(--brand-gradient);
+  box-shadow: 0 14rpx 32rpx rgba(17, 84, 80, 0.15);
   font-size: 28rpx;
   font-weight: 750;
 }
@@ -464,21 +478,21 @@ function confirmDelete(post: PostView): void {
 }
 
 .list-heading__title {
-  color: #172033;
+  color: #15373a;
   font-size: 31rpx;
   font-weight: 800;
 }
 
 .list-heading__hint {
   margin-top: 6rpx;
-  color: #8992a2;
+  color: #536e70;
   font-size: 21rpx;
 }
 
 .refresh-button {
   margin: 0;
   padding: 12rpx 22rpx;
-  color: #40506c;
+  color: #536e70;
   border-radius: 12rpx;
   background: #ffffff;
   font-size: 23rpx;
@@ -497,7 +511,7 @@ function confirmDelete(post: PostView): void {
 
 .skeleton-card {
   padding: 30rpx;
-  border: 1rpx solid #e7eaf0;
+  border: 1rpx solid #e8efee;
   border-radius: 26rpx;
   background: #ffffff;
   animation: pulse 1.4s ease-in-out infinite;
@@ -507,7 +521,7 @@ function confirmDelete(post: PostView): void {
   height: 22rpx;
   margin-top: 18rpx;
   border-radius: 999rpx;
-  background: #edf0f5;
+  background: #e8efee;
 }
 
 .skeleton-card__line:first-child {
@@ -537,7 +551,7 @@ function confirmDelete(post: PostView): void {
   flex-direction: column;
   align-items: center;
   padding: 60rpx 32rpx;
-  border: 1rpx dashed #cfd7e6;
+  border: 1rpx dashed #e8efee;
   border-radius: 26rpx;
   background: #ffffff;
   text-align: center;
@@ -550,22 +564,22 @@ function confirmDelete(post: PostView): void {
   width: 86rpx;
   height: 86rpx;
   margin-bottom: 22rpx;
-  color: #3159f4;
+  color: #147b75;
   border-radius: 24rpx;
-  background: #fff0f5;
+  background: var(--primary-soft);
   font-size: 36rpx;
   font-weight: 800;
 }
 
 .empty-state__title {
-  color: #1d2939;
+  color: #15373a;
   font-size: 30rpx;
   font-weight: 780;
 }
 
 .empty-state__hint {
   margin-top: 10rpx;
-  color: #7c8798;
+  color: #789091;
   font-size: 23rpx;
   line-height: 1.6;
 }
@@ -574,9 +588,9 @@ function confirmDelete(post: PostView): void {
 .secondary-button {
   margin: 26rpx 0 0;
   padding: 18rpx 30rpx;
-  color: #2748ad;
+  color: #15373a;
   border-radius: 15rpx;
-  background: #fff0f5;
+  background: var(--primary-soft);
   font-size: 24rpx;
   font-weight: 700;
 }
@@ -598,8 +612,8 @@ function confirmDelete(post: PostView): void {
   min-width: 138rpx;
   margin: 0;
   padding: 16rpx 22rpx;
-  color: #334155;
-  border: 1rpx solid #dde3ec;
+  color: #315255;
+  border: 1rpx solid #e8efee;
   border-radius: 14rpx;
   background: #ffffff;
   font-size: 23rpx;
@@ -607,7 +621,7 @@ function confirmDelete(post: PostView): void {
 
 .pagination__button[disabled] {
   color: #abb3c0;
-  background: #f3f5f8;
+  background: #f1f5f4;
 }
 
 .pagination__position {
@@ -615,12 +629,12 @@ function confirmDelete(post: PostView): void {
   flex-direction: column;
   align-items: center;
   gap: 5rpx;
-  color: #566176;
+  color: #536e70;
   font-size: 22rpx;
 }
 
 .pagination__total {
-  color: #8b95a5;
+  color: #7a9091;
   font-size: 19rpx;
 }
 
@@ -628,7 +642,7 @@ function confirmDelete(post: PostView): void {
   margin-top: 8rpx;
   padding: 24rpx 26rpx;
   border-radius: 20rpx;
-  background: #fff0f5;
+  background: var(--primary-soft);
 }
 
 .contract-footer__title,
@@ -637,14 +651,14 @@ function confirmDelete(post: PostView): void {
 }
 
 .contract-footer__title {
-  color: #2748ad;
+  color: #15373a;
   font-size: 23rpx;
   font-weight: 750;
 }
 
 .contract-footer__text {
   margin-top: 8rpx;
-  color: #52617f;
+  color: #536e70;
   font-size: 22rpx;
   line-height: 1.65;
 }

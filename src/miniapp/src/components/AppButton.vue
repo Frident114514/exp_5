@@ -89,7 +89,7 @@ function handleTap(): void {
   padding: 0 $space-lg;
   font-size: $font-size-subtitle;
   border-radius: $control-radius;
-  transition: opacity $duration-fast ease, background-color $duration-fast ease;
+  transition: opacity $duration-fast ease, background-color $duration-fast ease, transform $duration-fast ease;
 
   &--block {
     width: 100%;
@@ -102,7 +102,8 @@ function handleTap(): void {
 
   &--primary {
     color: $text-inverse;
-    background-color: $brand-primary;
+    background: var(--brand-gradient);
+    box-shadow: 0 8rpx 24rpx rgba(17, 84, 80, 0.14);
   }
 
   &--secondary {
@@ -122,7 +123,8 @@ function handleTap(): void {
   }
 
   &--hover {
-    opacity: 0.86;
+    opacity: 0.9;
+    transform: translateY(1rpx) scale(0.985);
   }
 
   &--busy {
@@ -151,7 +153,7 @@ function handleTap(): void {
 /* 浅色按钮上的加载圈需要更深的颜色 */
 .app-button--secondary .app-button__spinner,
 .app-button--ghost .app-button__spinner {
-  border-color: rgba(47, 111, 235, 0.25);
+  border-color: rgba(21, 55, 58, 0.2);
   border-top-color: $brand-primary;
 }
 

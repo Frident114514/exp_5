@@ -8,6 +8,7 @@
 import { reactive, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import AppButton from '@/components/AppButton.vue'
+import AppHeader from '@/components/AppHeader.vue'
 import FormField from '@/components/FormField.vue'
 import { register } from '@/api/auth'
 import { describeError } from '@/api/errors'
@@ -102,10 +103,13 @@ function goLogin(): void {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page account-page">
+    <AppHeader
+      eyebrow="校园社区 · 新成员"
+      title="注册账号"
+      description="注册后，用新账号登录并分享校园日常。"
+    />
     <view class="section">
-      <text class="section__title">注册账号</text>
-      <text class="section__desc">账号注册后角色固定为普通用户；注册成功需要再用新账号登录。</text>
 
       <view class="stack form">
         <FormField
@@ -166,10 +170,6 @@ function goLogin(): void {
 </template>
 
 <style lang="scss" scoped>
-.form {
-  margin-top: $space-md;
-}
-
 .links {
   margin-top: $space-xs;
 

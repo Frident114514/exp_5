@@ -1,11 +1,12 @@
 <template>
   <view class="page-shell">
+    <AppHeader eyebrow="校园日记" title="发布动态" description="记录校园里的新鲜事，图文和视频都可以分享。" />
     <view class="page-content">
       <view class="card">
         <view class="section-heading">
           <view>
-            <text class="section-heading__title">发布动态</text>
-            <text class="section-heading__hint">记录校园生活，图片、视频与文字都可以分享</text>
+            <text class="section-heading__title">动态正文</text>
+            <text class="section-heading__hint">先写下想分享的内容，再补充图片或视频。</text>
           </view>
           <text :class="['counter', { 'counter--danger': textLength > POST_TEXT_MAX_LENGTH }]">
             {{ textLength }} / {{ POST_TEXT_MAX_LENGTH }}
@@ -279,6 +280,7 @@
 </template>
 
 <script setup lang="ts">
+import AppHeader from '@/components/AppHeader.vue'
 import { computed, ref, watch } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import StatusPanel from '@/components/StatusPanel.vue'
@@ -886,10 +888,8 @@ function openMyPosts(): void {
   min-height: 100vh;
   max-width: 960px;
   margin: 0 auto;
-  padding: 28rpx 28rpx 54rpx;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(255, 143, 184, 0.12), transparent 30%),
-    #fff7fa;
+  padding: 32rpx 32rpx calc(72rpx + env(safe-area-inset-bottom));
+  background: var(--page-background);
 }
 
 .page-content {
@@ -901,10 +901,10 @@ function openMyPosts(): void {
 
 .card {
   padding: 34rpx;
-  border: 1rpx solid #e4e8ef;
+  border: 1rpx solid #e8efee;
   border-radius: 28rpx;
   background: #ffffff;
-  box-shadow: 0 18rpx 60rpx rgba(27, 39, 71, 0.08);
+  box-shadow: 0 18rpx 60rpx rgba(27, 71, 71, 0.08);
 }
 
 .section-heading {
@@ -921,21 +921,21 @@ function openMyPosts(): void {
 }
 
 .section-heading__title {
-  color: #172033;
+  color: #15373a;
   font-size: 32rpx;
   font-weight: 800;
 }
 
 .section-heading__hint {
   margin-top: 8rpx;
-  color: #7a8496;
+  color: #536e70;
   font-size: 23rpx;
   line-height: 1.5;
 }
 
 .counter {
   flex: 0 0 auto;
-  color: #7a8496;
+  color: #536e70;
   font-size: 22rpx;
   font-variant-numeric: tabular-nums;
 }
@@ -949,23 +949,23 @@ function openMyPosts(): void {
   width: 100%;
   min-height: 300rpx;
   padding: 26rpx;
-  color: #20293a;
-  border: 1rpx solid #d8deea;
+  color: #15373a;
+  border: 1rpx solid #e8efee;
   border-radius: 20rpx;
-  background: #fbfcff;
+  background: #f7faf9;
   font-size: 29rpx;
   line-height: 1.7;
   box-sizing: border-box;
 }
 
 .post-input__placeholder {
-  color: #a1a9b6;
+  color: #a5b7b7;
 }
 
 .section-label {
   font-size: 25rpx;
   font-weight: 700;
-  color: #2a3245;
+  color: #15373a;
 }
 
 .field-error {
@@ -978,7 +978,7 @@ function openMyPosts(): void {
 .kind-section {
   margin-top: 28rpx;
   padding-top: 24rpx;
-  border-top: 1rpx solid #edf0f5;
+  border-top: 1rpx solid #e8efee;
 }
 
 .kind-row {
@@ -991,13 +991,13 @@ function openMyPosts(): void {
 .kind-chip {
   padding: 10rpx 28rpx;
   border-radius: 999rpx;
-  background: #f4f6fa;
-  color: #5a6477;
+  background: #f1f5f4;
+  color: #536e70;
   font-size: 24rpx;
 }
 
 .kind-chip--active {
-  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  background: var(--brand-gradient);
   color: #ffffff;
   font-weight: 600;
 }
@@ -1006,16 +1006,16 @@ function openMyPosts(): void {
   display: block;
   margin-top: 10rpx;
   font-size: 21rpx;
-  color: #8b95a5;
+  color: #7a9091;
   line-height: 1.5;
 }
 
 .appointment-section {
   margin-top: 22rpx;
   padding: 20rpx;
-  border: 1rpx solid #e9edf4;
+  border: 1rpx solid #e8efee;
   border-radius: 16rpx;
-  background: #fafbfd;
+  background: #f7faf9;
 }
 
 .appointment-head {
@@ -1027,7 +1027,7 @@ function openMyPosts(): void {
 
 .appointment-hint {
   font-size: 20rpx;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .field-row {
@@ -1047,7 +1047,7 @@ function openMyPosts(): void {
   flex: 0 0 auto;
   width: 190rpx;
   font-size: 23rpx;
-  color: #5a6477;
+  color: #536e70;
 }
 
 .field-row--column .field-label {
@@ -1063,22 +1063,22 @@ function openMyPosts(): void {
 
 .picker {
   padding: 10rpx 18rpx;
-  border: 1rpx solid #e3e8f1;
+  border: 1rpx solid #e8efee;
   border-radius: 12rpx;
   background: #ffffff;
   font-size: 23rpx;
-  color: #2a3245;
+  color: #15373a;
 }
 
 .field-input {
   flex: 1;
   height: 68rpx;
   padding: 0 18rpx;
-  border: 1rpx solid #e3e8f1;
+  border: 1rpx solid #e8efee;
   border-radius: 12rpx;
   background: #ffffff;
   font-size: 24rpx;
-  color: #1d2129;
+  color: #15373a;
   box-sizing: border-box;
 }
 
@@ -1091,12 +1091,12 @@ function openMyPosts(): void {
   width: 100%;
   min-height: 140rpx;
   padding: 16rpx 18rpx;
-  border: 1rpx solid #e3e8f1;
+  border: 1rpx solid #e8efee;
   border-radius: 12rpx;
   background: #ffffff;
   font-size: 24rpx;
   line-height: 1.6;
-  color: #1d2129;
+  color: #15373a;
 }
 
 .media-section,
@@ -1104,7 +1104,7 @@ function openMyPosts(): void {
 .suggest-section {
   margin-top: 28rpx;
   padding-top: 24rpx;
-  border-top: 1rpx solid #edf0f5;
+  border-top: 1rpx solid #e8efee;
 }
 
 .media-head {
@@ -1116,7 +1116,7 @@ function openMyPosts(): void {
 
 .media-hint {
   font-size: 20rpx;
-  color: #8b95a5;
+  color: #7a9091;
 }
 
 .media-grid {
@@ -1132,7 +1132,7 @@ function openMyPosts(): void {
   height: 190rpx;
   border-radius: 14rpx;
   overflow: hidden;
-  background: #eef0f4;
+  background: #eef5f4;
 }
 
 .media-item__content {
@@ -1198,20 +1198,20 @@ function openMyPosts(): void {
   gap: 6rpx;
   margin-top: 14rpx;
   height: 150rpx;
-  border: 1rpx dashed #d8deea;
+  border: 1rpx dashed #e8efee;
   border-radius: 16rpx;
-  background: #fbfcff;
+  background: #f7faf9;
 }
 
 .media-add__icon {
   font-size: 40rpx;
-  color: #9aa2b1;
+  color: #789091;
   line-height: 1;
 }
 
 .media-add__text {
   font-size: 22rpx;
-  color: #7a8496;
+  color: #536e70;
 }
 
 .tag-head {
@@ -1222,7 +1222,7 @@ function openMyPosts(): void {
 
 .tag-count {
   font-size: 22rpx;
-  color: #8b95a5;
+  color: #7a9091;
 }
 
 .tag-list {
@@ -1238,13 +1238,13 @@ function openMyPosts(): void {
   gap: 8rpx;
   padding: 6rpx 14rpx;
   border-radius: 999rpx;
-  background: #fff0f5;
-  color: #e75480;
+  background: var(--primary-soft);
+  color: var(--primary);
   font-size: 23rpx;
 }
 
 .tag-chip__remove {
-  color: #c06a8a;
+  color: var(--primary);
   font-size: 24rpx;
 }
 
@@ -1258,11 +1258,11 @@ function openMyPosts(): void {
   flex: 1;
   height: 72rpx;
   padding: 0 20rpx;
-  border: 1rpx solid #e3e8f1;
+  border: 1rpx solid #e8efee;
   border-radius: 14rpx;
-  background: #fbfcff;
+  background: #f7faf9;
   font-size: 25rpx;
-  color: #1d2129;
+  color: #15373a;
 }
 
 .tag-add-btn {
@@ -1273,8 +1273,8 @@ function openMyPosts(): void {
   height: 72rpx;
   padding: 0 28rpx;
   border-radius: 14rpx;
-  background: #fff0f5;
-  color: #e75480;
+  background: var(--primary-soft);
+  color: var(--primary);
   font-size: 24rpx;
   font-weight: 600;
 }
@@ -1289,14 +1289,14 @@ function openMyPosts(): void {
 
 .tag-preset-label {
   font-size: 21rpx;
-  color: #8b95a5;
+  color: #7a9091;
 }
 
 .tag-preset {
   padding: 4rpx 16rpx;
   border-radius: 999rpx;
-  background: #f4f6fa;
-  color: #5a6477;
+  background: #f1f5f4;
+  color: #536e70;
   font-size: 22rpx;
 }
 
@@ -1305,8 +1305,8 @@ function openMyPosts(): void {
 }
 
 .tag-preset--suggest {
-  background: #eef3ff;
-  color: #4e6bd8;
+  background: #eef5f4;
+  color: #147b75;
 }
 
 .suggest-head {
@@ -1318,7 +1318,7 @@ function openMyPosts(): void {
 .suggest-btn {
   padding: 8rpx 24rpx;
   border-radius: 999rpx;
-  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  background: var(--brand-gradient);
   color: #ffffff;
   font-size: 23rpx;
   font-weight: 600;
@@ -1332,7 +1332,7 @@ function openMyPosts(): void {
   display: block;
   margin-top: 10rpx;
   font-size: 21rpx;
-  color: #8b95a5;
+  color: #7a9091;
   line-height: 1.5;
 }
 
@@ -1340,8 +1340,8 @@ function openMyPosts(): void {
   margin-top: 16rpx;
   padding: 20rpx;
   border-radius: 16rpx;
-  background: #fafbfd;
-  border: 1rpx solid #e9edf4;
+  background: #f7faf9;
+  border: 1rpx solid #e8efee;
 }
 
 .suggest-block + .suggest-block {
@@ -1351,7 +1351,7 @@ function openMyPosts(): void {
 .suggest-block__label {
   display: block;
   font-size: 21rpx;
-  color: #8b95a5;
+  color: #7a9091;
 }
 
 .suggest-block__content {
@@ -1359,7 +1359,7 @@ function openMyPosts(): void {
   margin-top: 6rpx;
   font-size: 26rpx;
   line-height: 1.6;
-  color: #2a3245;
+  color: #15373a;
 }
 
 .suggest-block__actions {
@@ -1370,12 +1370,12 @@ function openMyPosts(): void {
 
 .mini-link {
   font-size: 23rpx;
-  color: #e75480;
+  color: var(--primary);
   font-weight: 600;
 }
 
 .mini-link--muted {
-  color: #8b95a5;
+  color: #7a9091;
   font-weight: 400;
 }
 
@@ -1388,7 +1388,7 @@ function openMyPosts(): void {
 
 .suggest-empty {
   font-size: 22rpx;
-  color: #8b95a5;
+  color: #7a9091;
 }
 
 .feedback {
@@ -1408,8 +1408,8 @@ function openMyPosts(): void {
 
 .primary-button {
   color: #ffffff;
-  background: linear-gradient(135deg, #3159f4, #557cff);
-  box-shadow: 0 12rpx 28rpx rgba(51, 92, 255, 0.22);
+  background: var(--brand-gradient);
+  box-shadow: 0 12rpx 28rpx rgba(17, 84, 80, 0.15);
 }
 
 .primary-button[disabled] {
@@ -1418,8 +1418,8 @@ function openMyPosts(): void {
 }
 
 .secondary-button {
-  color: #2748ad;
-  background: #fff0f5;
+  color: #15373a;
+  background: var(--primary-soft);
 }
 
 .success-actions {
@@ -1435,7 +1435,7 @@ function openMyPosts(): void {
 .text-button {
   margin: 0;
   padding: 18rpx;
-  color: #58647a;
+  color: #536e70;
   background: transparent;
   font-size: 24rpx;
 }

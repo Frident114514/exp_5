@@ -96,16 +96,16 @@ async function submit(): Promise<void> {
 </script>
 
 <style scoped>
-.sub { min-height: 100vh; padding: 24rpx 28rpx 60rpx; background: #fff7fa; }
+.sub { min-height: 100vh; padding: 32rpx 32rpx calc(72rpx + env(safe-area-inset-bottom)); background: var(--page-background); }
 .tabs { display: flex; gap: 10rpx; padding: 8rpx; border-radius: 999rpx; background: #fff; }
-.tabs__item { flex: 1; padding: 14rpx 0; text-align: center; border-radius: 999rpx; font-size: 26rpx; color: #7b6a72; }
-.tabs__item--active { background: linear-gradient(135deg, #ff8fb8, #ff5c93); color: #fff; font-weight: 600; }
+.tabs__item { flex: 1; padding: 14rpx 0; text-align: center; border-radius: 999rpx; font-size: 26rpx; color: #536e70; }
+.tabs__item--active { background: var(--brand-gradient); color: #fff; font-weight: 600; }
 .form { margin-top: 22rpx; padding: 26rpx; border-radius: 22rpx; background: #fff; display: flex; flex-direction: column; gap: 16rpx; }
-.field { height: 80rpx; padding: 0 22rpx; border-radius: 14rpx; background: #fdf1f5; font-size: 26rpx; }
-.hint { font-size: 21rpx; color: #9b8b93; line-height: 1.6; }
-.submit { margin-top: 8rpx; padding: 24rpx 0; text-align: center; border-radius: 999rpx; background: linear-gradient(135deg, #ff8fb8, #ff5c93); color: #fff; font-size: 28rpx; font-weight: 600; }
+.field { height: 80rpx; padding: 0 22rpx; border-radius: 14rpx; background: #eef5f4; font-size: 26rpx; }
+.hint { font-size: 21rpx; color: #536e70; line-height: 1.6; }
+.submit { margin-top: 8rpx; padding: 24rpx 0; text-align: center; border-radius: 999rpx; background: var(--brand-gradient); color: #fff; font-size: 28rpx; font-weight: 600; }
 .submit--busy { opacity: 0.7; }
-.result { margin-top: 22rpx; padding: 24rpx; border-radius: 18rpx; background: #fff0f5; }
-.result__title { font-size: 26rpx; font-weight: 600; color: #e75480; }
-.result__text { display: block; margin-top: 8rpx; font-size: 22rpx; color: #7b6a72; line-height: 1.6; }
+.result { margin-top: 22rpx; padding: 24rpx; border-radius: 18rpx; background: var(--primary-soft); }
+.result__title { font-size: 26rpx; font-weight: 600; color: var(--primary); }
+.result__text { display: block; margin-top: 8rpx; font-size: 22rpx; color: #536e70; line-height: 1.6; }
 </style>

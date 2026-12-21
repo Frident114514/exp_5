@@ -51,7 +51,7 @@ const initial = computed(() => Array.from(props.name.trim())[0] || '?')
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 50%;
-  background-color: #ffe9f2;
+  background-color: #e5f6ef;
 }
 
 .avatar__image {
@@ -60,7 +60,7 @@ const initial = computed(() => Array.from(props.name.trim())[0] || '?')
 }
 
 .avatar__text {
-  color: #e75480;
+  color: var(--primary);
   font-weight: 600;
 }
 </style>

@@ -9,31 +9,31 @@
  */
 
 /* ---------- 颜色：品牌 ---------- */
-$brand-primary: #ff6b9d;
-$brand-primary-dark: #e0527f;
-$brand-primary-light: #fff0f5;
+$brand-primary: #116e69;
+$brand-primary-dark: #115450;
+$brand-primary-light: #e5f3f1;
 
 /* ---------- 颜色：语义 ---------- */
-$color-success: #12a150;
-$color-success-light: #e8f7ee;
+$color-success: #147b75;
+$color-success-light: #e5f6ef;
 $color-warning: #e08a00;
 $color-warning-light: #fdf4e3;
-$color-danger: #e5484d;
-$color-danger-light: #fdecec;
+$color-danger: #b83d42;
+$color-danger-light: #f4f7f7;
 
 /* ---------- 颜色：文字 ---------- */
-$text-primary: #1d2129;
-$text-secondary: #4e5969;
-$text-tertiary: #86909c;
-$text-placeholder: #c0c4cc;
+$text-primary: #15373a;
+$text-secondary: #536e70;
+$text-tertiary: #789091;
+$text-placeholder: #a5b7b7;
 $text-inverse: #ffffff;
 
 /* ---------- 颜色：背景与描边 ---------- */
-$bg-page: #fff7fa;
+$bg-page: #f4f7f7;
 $bg-card: #ffffff;
-$bg-muted: #fdf2f6;
-$border-color: #f7e3ea;
-$divider-color: #fbeef3;
+$bg-muted: #eef5f4;
+$border-color: #e8efee;
+$divider-color: #e8efee;
 
 /* ---------- 字体 ---------- */
 $font-family-base: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue',
@@ -62,8 +62,8 @@ $radius-lg: 24rpx;
 $radius-pill: 999rpx;
 
 /* ---------- 阴影与层级 ---------- */
-$shadow-card: 0 4rpx 16rpx rgba(29, 33, 41, 0.06);
-$shadow-float: 0 8rpx 24rpx rgba(29, 33, 41, 0.12);
+$shadow-card: 0 4rpx 16rpx rgba(27, 71, 71, 0.055);
+$shadow-float: 0 8rpx 24rpx rgba(27, 71, 71, 0.11);
 
 /* ---------- 控件尺寸 ---------- */
 $control-height: 88rpx;

@@ -722,7 +722,7 @@ onResize(keepMascotInView)
 .hot__rank--3 { color: #d89522; }
 .hot__term { min-width: 0; flex: 1; font-size: 15px; line-height: 1.5; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .hot__scale { flex: 0 0 14%; height: 5px; border-radius: 3px; background: $mist; }
-.hot__fill { height: 100%; background: #70b7ad; border-radius: 3px; }
+.hot__fill { height: 100%; background: #5ea99f; border-radius: 3px; }
 .hot__row:nth-child(-n+4) .hot__fill { background: $coral; }
 .hot__heat { min-width: 16px; text-align: right; }
 .hot__empty { display: block; padding: 30px 0; text-align: center; color: $muted; font-size: $body; }
@@ -781,7 +781,7 @@ onResize(keepMascotInView)
   width: 6px;
   height: 7px;
   border-radius: 3px;
-  background: #fff8e3;
+  background: #fff6e6;
 }
 
 .chick__eye--l {
@@ -799,7 +799,7 @@ onResize(keepMascotInView)
   transform: translateX(-50%);
   width: 8px;
   height: 4px;
-  border: 1px solid #fff8e3;
+  border: 1px solid #fff6e6;
   border-top: none;
   border-radius: 0 0 460px 460px;
   box-sizing: border-box;
@@ -890,7 +890,7 @@ onResize(keepMascotInView)
   width: 9px;
   height: 2px;
   border: none;
-  background: #fff8e3;
+  background: #fff6e6;
   border-radius: 1px;
 }
 
@@ -916,7 +916,7 @@ onResize(keepMascotInView)
   width: 7px;
   height: 1px;
   border-radius: 1px;
-  background: #fff8e3;
+  background: #fff6e6;
 }
 
 .chick--error .chick__eye::before {

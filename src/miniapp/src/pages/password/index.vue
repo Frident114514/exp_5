@@ -9,6 +9,7 @@
 import { reactive, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import AppButton from '@/components/AppButton.vue'
+import AppHeader from '@/components/AppHeader.vue'
 import FormField from '@/components/FormField.vue'
 import { changePassword } from '@/api/auth'
 import { describeError } from '@/api/errors'
@@ -112,12 +113,13 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page account-page">
+    <AppHeader
+      eyebrow="账号安全"
+      title="修改密码"
+      description="新密码需含字母和数字且不同于原密码；修改后请用新密码重新登录。"
+    />
     <view class="section">
-      <text class="section__title">修改密码</text>
-      <text class="section__desc">
-        新密码需 8–32 位且同时包含字母和数字，不能与原密码相同。修改成功后需要用新密码重新登录。
-      </text>
 
       <view class="stack form">
         <FormField
@@ -164,8 +166,3 @@ async function submit(): Promise<void> {
   </view>
 </template>
 
-<style lang="scss" scoped>
-.form {
-  margin-top: $space-md;
-}
-</style>

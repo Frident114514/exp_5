@@ -1,40 +1,42 @@
 <template>
-  <view class="page">
+  <view class="page mailbox">
+    <AppHeader v-if="!id" eyebrow="每周回望" title="记忆明信片" description="把校园里分享过的片刻，收进一封周记。" />
     <view v-if="loading" class="section">正在读取明信片…</view>
     <view v-else-if="error" class="section">
       {{ error }}
-      <button @tap="load">重新加载</button>
+      <AppButton type="secondary" @click="load">重新加载</AppButton>
     </view>
-    <view v-else-if="card" class="section">
-      <image v-if="card.backgroundUrl && !broken" class="photo" mode="widthFix"
-        :src="absoluteMediaUrl(card.backgroundUrl)" @error="broken = true" />
-      <view v-if="!broken && card.backgroundAttribution" class="section__desc">{{ card.backgroundAttribution }}</view>
-      <text class="section__title">{{ card.title }}</text>
-      <view>{{ card.weekStartDate }} 至 {{ card.weekEndDate }}</view>
-      <view class="letter">{{ card.body }}</view>
-      <view>{{ card.postCount }} 条动态 <text v-if="card.topTags.length">· {{ card.topTags.join(' · ') }}</text></view>
-      <button v-if="readFailed" @tap="readCard(card)">已读状态未同步，点击重试</button>
+    <view v-else-if="card" class="reading">
+      <PostcardLetter :key="card.id" :card="card" />
+      <AppButton v-if="readFailed" type="secondary" @click="readCard(card)">已读状态未同步，点击重试</AppButton>
     </view>
     <template v-else-if="!id">
-      <view v-if="generating" class="section">上周的明信片正在生成 <button @tap="load">刷新</button></view>
+      <view v-if="generating" class="section">上周的明信片正在生成 <AppButton type="secondary" @click="load">刷新</AppButton></view>
       <view v-if="!items.length && !generating" class="section">
         <text class="section__title">还没有记忆明信片</text>
         发布公开动态，下周再来回顾吧。
       </view>
-      <view v-for="item in items" :key="item.id" class="section" @tap="openRoute('postcards', { id: item.id })">
-        <text class="section__title">{{ item.read ? '' : '未读 · ' }}{{ item.title }} ›</text>
-        <view>{{ item.weekStartDate }} 至 {{ item.weekEndDate }}</view>
-      </view>
+      <button v-for="item in items" :key="item.id" class="mail" @tap="openRoute('postcards', { id: item.id })">
+        <image class="mail__icon" src="/static/campus/mail.svg" />
+        <view class="mail__body">
+          <text class="mail__title">{{ item.title }}</text>
+          <text class="mail__date">{{ item.weekStartDate }} 至 {{ item.weekEndDate }}</text>
+        </view>
+        <text v-if="!item.read" class="mail__badge">未读</text>
+        <text aria-hidden="true">›</text>
+      </button>
     </template>
-    <button v-if="id" @tap="backToList">查看全部明信片</button>
+    <AppButton v-if="id" type="ghost" @click="backToList">查看全部明信片</AppButton>
   </view>
 </template>
 
 <script setup lang="ts">
+import AppHeader from '@/components/AppHeader.vue'
+import AppButton from '@/components/AppButton.vue'
+import PostcardLetter from '@/components/PostcardLetter.vue'
 import { ref, computed } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { historyCards, latest, markRead, type Postcard } from '@/api/postcards'
-import { absoluteMediaUrl } from '@/config/env'
 import { openRoute, requireLogin } from '@/utils/navigate'
 import { authStore } from '@/stores/auth'
 
@@ -45,7 +47,6 @@ const loading = ref(true)
 const generating = ref(false)
 const error = ref('')
 const readFailed = ref(false)
-const broken = ref(false)
 let version = 0
 
 onLoad(query => { id.value = Number(query?.id) || 0 })
@@ -71,7 +72,7 @@ async function load() {
   items.value = []
   loading.value = true
   error.value = ''
-  broken.value = readFailed.value = false
+  readFailed.value = false
   if (!requireLogin()) return
   const token = authStore.token
   try {
@@ -93,6 +94,23 @@ async function load() {
 </script>
 
 <style scoped lang="scss">
-.photo { width: 100%; }
-.letter { white-space: pre-wrap; margin: $space-md 0; line-height: 1.9; }
+.page.mailbox { max-width: 562px; }
+.reading { margin: $space-lg 0; }
+.mail {
+  @include button-reset;
+  @include card($space-md);
+  display: flex;
+  align-items: center;
+  gap: $space-md;
+  margin-bottom: $space-md;
+  line-height: $line-height-base;
+  color: $text-secondary;
+  text-align: left;
+
+  &__icon { width: 52rpx; height: 52rpx; flex: none; }
+  &__body { min-width: 0; flex: 1; }
+  &__title { display: block; color: $text-primary; font-size: $font-size-subtitle; font-weight: $font-weight-bold; overflow-wrap: anywhere; }
+  &__date { display: block; font-size: $font-size-caption; }
+  &__badge { font-size: $font-size-caption; color: $brand-primary; background: $brand-primary-light; padding: 4rpx $space-sm; border-radius: $radius-pill; }
+}
 </style>

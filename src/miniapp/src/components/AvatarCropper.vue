@@ -35,8 +35,8 @@
           :max="3"
           :step="0.05"
           :value="zoom"
-          active-color="#ff6b9d"
-          background-color="#f0f2f6"
+          active-color="#116e69"
+          background-color="#e8efee"
           block-size="24"
           @changing="onZoom"
           @change="onZoom"
@@ -290,12 +290,12 @@ async function confirm(): Promise<void> {
 .cropper__title {
   font-size: 30rpx;
   font-weight: 700;
-  color: #1d2129;
+  color: #15373a;
 }
 
 .cropper__hint {
   font-size: 21rpx;
-  color: #86909c;
+  color: #789091;
 }
 
 .cropper__stage {
@@ -353,7 +353,7 @@ async function confirm(): Promise<void> {
 .cropper__zoom-label {
   flex: 0 0 auto;
   font-size: 22rpx;
-  color: #4e5969;
+  color: #536e70;
 }
 
 .cropper__slider {
@@ -385,12 +385,12 @@ async function confirm(): Promise<void> {
 }
 
 .cropper-btn--ghost {
-  background: #f4f6fa;
-  color: #4e5969;
+  background: #f1f5f4;
+  color: #536e70;
 }
 
 .cropper-btn--primary {
-  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  background: var(--brand-gradient);
   color: #ffffff;
 }
 

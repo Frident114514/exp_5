@@ -29,7 +29,7 @@
                       "path":  "pages/publish/index",
                       "style":  {
                                     "navigationBarTitleText":  "发布动态",
-                                    "navigationBarBackgroundColor":  "#fff7fa"
+                                    "navigationBarBackgroundColor":  "#ffffff"
                                 }
                   },
                   {
@@ -54,7 +54,7 @@
                       "path":  "pages/my-posts/index",
                       "style":  {
                                     "navigationBarTitleText":  "我的动态",
-                                    "navigationBarBackgroundColor":  "#fff7fa",
+                                    "navigationBarBackgroundColor":  "#ffffff",
                                     "enablePullDownRefresh":  true
                                 }
                   },
@@ -62,7 +62,7 @@
                       "path":  "pages/edit/index",
                       "style":  {
                                     "navigationBarTitleText":  "编辑动态",
-                                    "navigationBarBackgroundColor":  "#fff7fa"
+                                    "navigationBarBackgroundColor":  "#ffffff"
                                 }
                   },
                   {
@@ -141,8 +141,8 @@
               ],
     "tabBar":  {
                    "color":  "#657879",
-                   "selectedColor":  "#e35340",
-                   "backgroundColor":  "#ffffff",
+                   "selectedColor":  "#e5503b",
+                   "backgroundColor":  "#f9fbfa",
                    "borderStyle":  "white",
                    "list":  [
                                 {
@@ -181,6 +181,6 @@
                         "navigationBarTextStyle":  "black",
                         "navigationBarTitleText":  "多媒体朋友圈",
                         "navigationBarBackgroundColor":  "#ffffff",
-                        "backgroundColor":  "#fff7fa"
+                        "backgroundColor":  "#f4f7f7"
                     }
 }

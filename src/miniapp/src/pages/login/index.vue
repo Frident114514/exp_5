@@ -8,6 +8,7 @@
 import { reactive, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import AppButton from '@/components/AppButton.vue'
+import AppHeader from '@/components/AppHeader.vue'
 import FormField from '@/components/FormField.vue'
 import { login } from '@/api/auth'
 import { describeError } from '@/api/errors'
@@ -77,16 +78,19 @@ function browseWithoutLogin(): void {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page account-page">
+    <AppHeader
+      eyebrow="校园社区"
+      title="账号登录"
+      description="回来看看，校园里又有哪些新鲜事。"
+    />
     <view class="section">
-      <text class="section__title">账号登录</text>
-      <text class="section__desc">登录后可发布动态、评分和评论；不登录也可以浏览广场与详情。</text>
 
       <view class="stack form">
         <FormField
           v-model="form.account"
           label="账号"
-          placeholder="3–32 位字母、数字或下划线"
+          placeholder="4–20 位字母、数字或下划线"
           required
           :maxlength="20"
           :error="errors.account"
@@ -120,18 +124,16 @@ function browseWithoutLogin(): void {
       </view>
     </view>
 
-    <view class="section">
-      <text class="section__title">登录说明</text>
-      <text class="section__desc">
-        登录有效期 12 小时，过期后需要重新登录；未注册过请先注册普通用户账号。
-      </text>
-    </view>
+    <text class="session-note">登录有效期为 12 小时，过期后请重新登录。</text>
   </view>
 </template>
 
 <style lang="scss" scoped>
-.form {
-  margin-top: $space-md;
+.session-note {
+  display: block;
+  text-align: center;
+  color: $text-secondary;
+  font-size: $font-size-caption;
 }
 
 .links {

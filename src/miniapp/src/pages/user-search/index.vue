@@ -9,6 +9,7 @@
  */
 import { computed, ref } from 'vue'
 import AppButton from '@/components/AppButton.vue'
+import AppHeader from '@/components/AppHeader.vue'
 import FormField from '@/components/FormField.vue'
 import StateView from '@/components/StateView.vue'
 import { describeError } from '@/api/errors'
@@ -98,9 +99,12 @@ function goFriends(): void {
 
 <template>
   <view class="page">
-    <view class="section">
-      <text class="section__title">搜索用户</text>
-      <text class="section__desc">按账号或昵称的字面子串搜索，不支持模糊拼音；不会搜到本人、管理员和已禁用用户。</text>
+    <AppHeader
+    eyebrow="校园连接"
+    title="搜索用户"
+    description="按账号或昵称查找，不支持拼音；不会出现本人、管理员或已停用账号。"
+  />
+  <view class="section">
       <view class="search">
         <FormField
           v-model="keyword"

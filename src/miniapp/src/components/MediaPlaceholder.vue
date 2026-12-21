@@ -131,7 +131,7 @@ function preview(index: number): void {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: #eef0f4;
+  background-color: #eef5f4;
 }
 
 .card-media__image,
@@ -149,7 +149,7 @@ function preview(index: number): void {
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #f1f3f8, #e6e9f0);
+  background: linear-gradient(135deg, #f1f5f4, #eef5f4);
 }
 
 .card-media__fallback-text {
@@ -166,7 +166,7 @@ function preview(index: number): void {
 
 .media__fallback-text {
   font-size: 22rpx;
-  color: #8a93a5;
+  color: #789091;
 }
 
 .card-media__play {
@@ -212,7 +212,7 @@ function preview(index: number): void {
   height: 300rpx;
   border-radius: 14rpx;
   overflow: hidden;
-  background: #eef0f4;
+  background: #eef5f4;
 }
 
 .media__tile:only-child {

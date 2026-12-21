@@ -85,14 +85,14 @@ withDefaults(
   padding: 12rpx 24rpx;
   border-radius: 18rpx;
   background: #ffffff;
-  border: 1rpx solid #f7e3ea;
-  box-shadow: 0 6rpx 18rpx rgba(214, 51, 108, 0.06);
+  border: 1rpx solid #e8efee;
+  box-shadow: 0 6rpx 18rpx rgba(27, 71, 71, 0.06);
 }
 
 .mascot__bubble-text {
   font-size: 22rpx;
   line-height: 1.5;
-  color: #7b6a72;
+  color: #536e70;
 }
 
 /* ---------- 舞台与身体 ---------- */
@@ -110,9 +110,9 @@ withDefaults(
   width: 148rpx;
   height: 134rpx;
   border-radius: 50% 50% 46% 46%;
-  background: linear-gradient(180deg, #ffffff, #fff2f7);
-  border: 2rpx solid #fbd9e5;
-  box-shadow: inset 0 -10rpx 18rpx rgba(214, 51, 108, 0.06), 0 10rpx 24rpx rgba(214, 51, 108, 0.08);
+  background: linear-gradient(180deg, #ffffff, #fff6e6);
+  border: 2rpx solid #fff6e6;
+  box-shadow: inset 0 -10rpx 18rpx rgba(27, 71, 71, 0.06), 0 10rpx 24rpx rgba(27, 71, 71, 0.08);
   animation: mascot-float 3.2s ease-in-out infinite;
 }
 
@@ -147,7 +147,7 @@ withDefaults(
   width: 22rpx;
   height: 30rpx;
   border-radius: 50% 50% 50% 50%;
-  background: #ff9dbf;
+  background: #e96b52;
   transform-origin: 50% 100%;
 }
 
@@ -159,7 +159,7 @@ withDefaults(
 .mascot__petal--b {
   left: 19rpx;
   top: -6rpx;
-  background: #ffb3cd;
+  background: #ff8f70;
 }
 
 .mascot__petal--c {
@@ -176,7 +176,7 @@ withDefaults(
   width: 116rpx;
   height: 88rpx;
   border-radius: 26rpx;
-  background: #3b2a33;
+  background: #15373a;
   box-shadow: inset 0 2rpx 6rpx rgba(0, 0, 0, 0.25);
 }
 
@@ -193,7 +193,7 @@ withDefaults(
   width: 16rpx;
   height: 22rpx;
   border-radius: 8rpx;
-  background: #fff1f6;
+  background: #fff6e6;
   animation: mascot-blink 4.5s infinite;
 }
 
@@ -205,7 +205,7 @@ withDefaults(
   width: 26rpx;
   height: 12rpx;
   border-radius: 0 0 999rpx 999rpx;
-  border: 3rpx solid #fff1f6;
+  border: 3rpx solid #fff6e6;
   border-top: none;
   box-sizing: border-box;
 }
@@ -216,7 +216,7 @@ withDefaults(
   width: 14rpx;
   height: 8rpx;
   border-radius: 50%;
-  background: #ff8fb8;
+  background: #e96b52;
   opacity: 0.7;
 }
 
@@ -257,7 +257,7 @@ withDefaults(
 .mascot--happy .mascot__mouth {
   width: 30rpx;
   height: 18rpx;
-  background: #ff8fb8;
+  background: #e96b52;
   border: none;
   border-radius: 999rpx;
 }
@@ -274,7 +274,7 @@ withDefaults(
   height: 4rpx;
   border: none;
   border-radius: 4rpx;
-  background: #fff1f6;
+  background: #fff6e6;
   bottom: 22rpx;
 }
 
@@ -289,7 +289,7 @@ withDefaults(
   width: 14rpx;
   height: 14rpx;
   border-radius: 50%;
-  border: 3rpx solid #fff1f6;
+  border: 3rpx solid #fff6e6;
   background: transparent;
 }
 
@@ -312,7 +312,7 @@ withDefaults(
   width: 18rpx;
   height: 4rpx;
   border-radius: 3rpx;
-  background: #fff1f6;
+  background: #fff6e6;
 }
 
 .mascot--error .mascot__eye::before {
@@ -328,7 +328,7 @@ withDefaults(
   height: 6rpx;
   border: none;
   border-radius: 4rpx;
-  background: #fff1f6;
+  background: #fff6e6;
   bottom: 22rpx;
 }
 
@@ -339,8 +339,8 @@ withDefaults(
   width: 34rpx;
   height: 52rpx;
   border-radius: 50%;
-  background: linear-gradient(160deg, #ffd3e2, #ffb3cd);
-  border: 2rpx solid #fbc7da;
+  background: linear-gradient(160deg, #fff6e6, #ff8f70);
+  border: 2rpx solid #ffd7c9;
 }
 
 .mascot__wing--left {
@@ -383,8 +383,8 @@ withDefaults(
   width: 40rpx;
   height: 18rpx;
   border-radius: 999rpx;
-  background: #ffb3cd;
-  border: 2rpx solid #fbc7da;
+  background: #ff8f70;
+  border: 2rpx solid #ffd7c9;
 }
 
 /* ---------- 状态装饰 ---------- */
@@ -397,14 +397,14 @@ withDefaults(
   padding: 8rpx 16rpx;
   border-radius: 999rpx;
   background: #ffffff;
-  border: 1rpx solid #f7e3ea;
+  border: 1rpx solid #e8efee;
 }
 
 .mascot__dot {
   width: 10rpx;
   height: 10rpx;
   border-radius: 50%;
-  background: #ff8fb8;
+  background: #e96b52;
   animation: mascot-dot 1.2s infinite;
 }
 
@@ -440,9 +440,9 @@ withDefaults(
   padding: 4rpx 12rpx;
   border-radius: 8rpx;
   background: #ffffff;
-  border: 2rpx solid #ffb3cd;
+  border: 2rpx solid #ff8f70;
   font-size: 18rpx;
-  color: #e75480;
+  color: #e5503b;
   transform: rotate(8deg);
 }
 

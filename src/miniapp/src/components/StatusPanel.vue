@@ -34,21 +34,21 @@ const mark = computed(() => {
 }
 
 .status-panel--success {
-  color: #075d42;
-  border-color: #bcebd8;
-  background: #e9f8f1;
+  color: #126b62;
+  border-color: #c8e8dc;
+  background: #e5f6ef;
 }
 
 .status-panel--error {
   color: #a42630;
-  border-color: #f4c9cd;
-  background: #fff0f1;
+  border-color: var(--danger-soft);
+  background: var(--danger-soft);
 }
 
 .status-panel--info {
-  color: #344054;
-  border-color: #dfe3ea;
-  background: #f8f9fc;
+  color: #315255;
+  border-color: #e0eae8;
+  background: #f7faf9;
 }
 
 .status-panel__mark {

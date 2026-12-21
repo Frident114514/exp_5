@@ -1,9 +1,6 @@
 <template>
   <view class="page">
-    <view class="head">
-      <text class="head__title">我的预约与报名</text>
-      <text class="head__hint">作者在这里审核报名；报名人可在动态详情里查看自己的报名状态</text>
-    </view>
+    <AppHeader eyebrow="活动与互助" title="我的预约与报名" description="管理动态报名、互助请求和审核状态。" />
 
     <StatePanel v-if="status === 'loading'" variant="loading" description="正在加载我的预约…" />
     <StatePanel
@@ -85,6 +82,7 @@
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import AppButton from '@/components/AppButton.vue'
+import AppHeader from '@/components/AppHeader.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import {
   listMyAppointments,
@@ -268,8 +266,8 @@ onLoad((query) => {
 <style scoped>
 .page {
   min-height: 100vh;
-  padding: 28rpx;
-  background: #fff7fa;
+  padding: 32rpx 32rpx calc(72rpx + env(safe-area-inset-bottom));
+  background: var(--page-background);
 }
 
 .head {
@@ -281,13 +279,13 @@ onLoad((query) => {
 .head__title {
   font-size: 40rpx;
   font-weight: 700;
-  color: #1b2130;
+  color: #15373a;
 }
 
 .head__hint {
   margin-top: 10rpx;
   font-size: 22rpx;
-  color: #8a93a5;
+  color: #789091;
   line-height: 1.6;
 }
 
@@ -301,7 +299,7 @@ onLoad((query) => {
   padding: 28rpx;
   border-radius: 22rpx;
   background: #ffffff;
-  box-shadow: 0 4rpx 18rpx rgba(28, 44, 76, 0.05);
+  box-shadow: 0 4rpx 18rpx rgba(27, 71, 71, 0.05);
 }
 
 .card__head {
@@ -313,7 +311,7 @@ onLoad((query) => {
 .card__kind {
   font-size: 30rpx;
   font-weight: 700;
-  color: #1b2334;
+  color: #15373a;
 }
 
 .card__status {
@@ -323,32 +321,32 @@ onLoad((query) => {
 }
 
 .card__status--open {
-  color: #0f7a9c;
-  background: #e5f5fb;
+  color: #147b75;
+  background: #e9f5f4;
 }
 
 .card__status--full {
   color: #b26a00;
-  background: #fff4e0;
+  background: #fff6e6;
 }
 
 .card__status--done {
-  color: #7b8496;
-  background: #eef0f4;
+  color: #536e70;
+  background: #eef5f4;
 }
 
 .card__meta {
   display: block;
   margin-top: 14rpx;
   font-size: 23rpx;
-  color: #6b7688;
+  color: #536e70;
 }
 
 .card__link {
   display: inline-block;
   margin-top: 10rpx;
   font-size: 22rpx;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .card__actions {
@@ -358,12 +356,12 @@ onLoad((query) => {
 .regs {
   margin-top: 20rpx;
   padding-top: 18rpx;
-  border-top: 1rpx dashed #e6ebf5;
+  border-top: 1rpx dashed #e8efee;
 }
 
 .regs__hint {
   font-size: 22rpx;
-  color: #9aa2b1;
+  color: #789091;
 }
 
 .reg {
@@ -371,7 +369,7 @@ onLoad((query) => {
   align-items: center;
   justify-content: space-between;
   padding: 16rpx 0;
-  border-bottom: 1rpx solid #f4f6fa;
+  border-bottom: 1rpx solid #f1f5f4;
 }
 
 .reg__main {
@@ -381,13 +379,13 @@ onLoad((query) => {
 
 .reg__user {
   font-size: 25rpx;
-  color: #2a3245;
+  color: #15373a;
 }
 
 .reg__status {
   margin-top: 4rpx;
   font-size: 21rpx;
-  color: #9aa2b1;
+  color: #789091;
 }
 
 .reg__note {
@@ -395,7 +393,7 @@ onLoad((query) => {
   margin-top: 6rpx;
   font-size: 21rpx;
   line-height: 1.5;
-  color: #7b8496;
+  color: #536e70;
   word-break: break-all;
 }
 
@@ -417,7 +415,7 @@ onLoad((query) => {
 
 .reg__btn--no {
   color: #c4323d;
-  background: #ffecee;
+  background: var(--primary-soft);
 }
 
 .footer {
@@ -427,11 +425,11 @@ onLoad((query) => {
 
 .footer__more {
   font-size: 23rpx;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .footer__done {
   font-size: 22rpx;
-  color: #a0a7b6;
+  color: #a5b7b7;
 }
 </style>

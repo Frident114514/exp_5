@@ -1,5 +1,6 @@
 <template>
   <view class="page">
+    <AppHeader eyebrow="兴趣与推荐" title="兴趣选择" description="选出你喜欢的方向，让推荐更贴近你的校园生活。" />
     <StatePanel v-if="status === 'loading'" variant="loading" description="正在加载兴趣目录…" />
     <StatePanel
       v-else-if="status === 'error'"
@@ -12,7 +13,7 @@
     <template v-else>
       <view class="section">
         <view class="section__head">
-          <text class="section__title">兴趣选择</text>
+          <text class="section__title">已选主题</text>
           <text class="section__extra">{{ selected.length }}/{{ maxSelected }}</text>
         </view>
         <text class="section__hint">选择你长期关注的方向，用于兴趣圈子与好友推荐的标签相似度；与动态自由标签分属两套目录</text>
@@ -46,7 +47,7 @@
           </view>
           <switch
             :checked="settings.receiveRecommendations"
-            color="#ff8fb8"
+            color="#116e69"
             @change="onReceiveChange"
           />
         </view>
@@ -57,7 +58,7 @@
           </view>
           <switch
             :checked="settings.allowBeingRecommended"
-            color="#ff8fb8"
+            color="#116e69"
             @change="onAllowChange"
           />
         </view>
@@ -143,6 +144,7 @@
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import AppButton from '@/components/AppButton.vue'
+import AppHeader from '@/components/AppHeader.vue'
 import Avatar from '@/components/Avatar.vue'
 import FeedPostCard from '@/components/FeedPostCard.vue'
 import PostActionSheet from '@/components/PostActionSheet.vue'
@@ -371,16 +373,16 @@ onShow(() => {
 <style scoped>
 .page {
   min-height: 100vh;
-  padding: 28rpx;
-  background: #fff7fa;
+  padding: 32rpx;
+  background: var(--page-background);
 }
 
 .section {
-  margin-bottom: 26rpx;
-  padding: 28rpx;
+  margin-bottom: 24rpx;
+  padding: 32rpx;
   border-radius: 24rpx;
   background: #ffffff;
-  box-shadow: 0 6rpx 22rpx rgba(28, 44, 76, 0.05);
+  box-shadow: 0 6rpx 22rpx rgba(27, 71, 71, 0.055);
 }
 
 .section__head {
@@ -390,14 +392,14 @@ onShow(() => {
 }
 
 .section__title {
-  font-size: 30rpx;
+  font-size: 32rpx;
   font-weight: 700;
-  color: #1b2334;
+  color: #15373a;
 }
 
 .section__extra {
   font-size: 22rpx;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .section__hint {
@@ -405,7 +407,7 @@ onShow(() => {
   margin-top: 12rpx;
   font-size: 22rpx;
   line-height: 1.6;
-  color: #8a93a5;
+  color: #789091;
 }
 
 .section__hint--warn {
@@ -416,7 +418,7 @@ onShow(() => {
   display: block;
   margin-top: 12rpx;
   font-size: 21rpx;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .group {
@@ -427,7 +429,7 @@ onShow(() => {
   display: block;
   margin-bottom: 12rpx;
   font-size: 23rpx;
-  color: #6b7688;
+  color: #536e70;
 }
 
 .chips {
@@ -439,13 +441,13 @@ onShow(() => {
 .chip {
   padding: 10rpx 24rpx;
   border-radius: 999rpx;
-  background: #fdf1f5;
+  background: #eef5f4;
   font-size: 24rpx;
-  color: #5a6477;
+  color: #536e70;
 }
 
 .chip--active {
-  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  background: var(--brand-gradient);
   color: #ffffff;
   font-weight: 600;
 }
@@ -465,13 +467,13 @@ onShow(() => {
 
 .switch-row__title {
   font-size: 26rpx;
-  color: #2a3245;
+  color: #15373a;
 }
 
 .switch-row__hint {
   margin-top: 6rpx;
   font-size: 21rpx;
-  color: #9aa2b1;
+  color: #789091;
   line-height: 1.5;
 }
 
@@ -489,9 +491,9 @@ onShow(() => {
   width: 76rpx;
   height: 76rpx;
   border-radius: 50%;
-  background: #ffe9f2;
-  color: #e75480;
-  font-size: 30rpx;
+  background: #e5f6ef;
+  color: var(--primary);
+  font-size: 32rpx;
   font-weight: 600;
 }
 
@@ -505,13 +507,13 @@ onShow(() => {
 .rec__name {
   font-size: 26rpx;
   font-weight: 600;
-  color: #2a3245;
+  color: #15373a;
 }
 
 .rec__reason {
   margin-top: 4rpx;
   font-size: 21rpx;
-  color: #9aa2b1;
+  color: #789091;
   line-height: 1.5;
 }
 
@@ -519,8 +521,8 @@ onShow(() => {
   flex: 0 0 auto;
   padding: 8rpx 22rpx;
   border-radius: 999rpx;
-  background: #fff0f5;
-  color: #e75480;
+  background: var(--primary-soft);
+  color: var(--primary);
   font-size: 23rpx;
 }
 
@@ -534,7 +536,7 @@ onShow(() => {
 
 .rec__reject {
   font-size: 21rpx;
-  color: #9aa2b1;
+  color: #789091;
 }
 
 .rec-exhausted {
@@ -547,7 +549,7 @@ onShow(() => {
 .rec-exhausted__link {
   font-size: 23rpx;
   font-weight: 600;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .feed-list {

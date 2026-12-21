@@ -1,6 +1,6 @@
 # M05 小程序工程与公共层实施约定
 
-状态：M05-S1（2026-11-25）已落地工程、设计令牌、公共组件、校验规则、路由表与认证 API 类型；M05-S2（2026-11-26）已落地统一请求层、登录态 store、注册/登录/个人资料/修改密码四个页面，以及 posts/media/interactions 接口模块；**第 2 周（2026-12-02）完成登录态统一（`stores/auth` 唯一写入 + 兼容键）、好友接口层与好友三页，小程序共 13 页**。真实接口联调与开发者工具内验收尚未进行。维护人：成员 05；对接人：成员 06、成员 07（页面与接口层使用），成员 01/02/03/04（对应后端接口）。
+状态：M05-S1（2026-11-25）已落地工程、设计令牌、公共组件、校验规则、路由表与认证 API 类型；2026-12-20 统一小程序全页面视觉 token；M05-S2（2026-11-26）已落地统一请求层、登录态 store、注册/登录/个人资料/修改密码四个页面，以及 posts/media/interactions 接口模块；**第 2 周（2026-12-02）完成登录态统一（`stores/auth` 唯一写入 + 兼容键）、好友接口层与好友三页，小程序共 13 页**。真实接口联调与开发者工具内验收尚未进行。维护人：成员 05；对接人：成员 06、成员 07（页面与接口层使用），成员 01/02/03/04（对应后端接口）。
 
 本文件是 `api.md`、`data-model.md` 在小程序端的补充约定：**新增字段或改动路径先改本文档，再改代码，并通知受影响的成员**。只描述已经存在的约定；标"待确认"的项必须在联调前由对应负责人给出结论。
 
@@ -18,18 +18,19 @@
 
 | 类别 | 变量 | 值 |
 | --- | --- | --- |
-| 品牌 | `$brand-primary` / `$brand-primary-dark` / `$brand-primary-light` | `#2F6FEB` / `#1F55C0` / `#EAF1FE` |
-| 语义 | `$color-success` / `$color-warning` / `$color-danger` | `#12A150` / `#E08A00` / `#E5484D` |
-| 语义浅底 | `$color-success-light` / `$color-warning-light` / `$color-danger-light` | `#E8F7EE` / `#FDF4E3` / `#FDECEC` |
-| 文字 | `$text-primary` / `$text-secondary` / `$text-tertiary` / `$text-placeholder` / `$text-inverse` | `#1D2129` / `#4E5969` / `#86909C` / `#C0C4CC` / `#FFFFFF` |
-| 背景 | `$bg-page` / `$bg-card` / `$bg-muted` | `#F4F5F7` / `#FFFFFF` / `#F7F8FA` |
-| 描边 | `$border-color` / `$divider-color` | `#E5E6EB` / `#F0F1F3` |
+| 品牌 | `$brand-primary` / `$brand-primary-dark` / `$brand-primary-light` | `#116E69` / `#115450` / `#E5F3F1` |
+| 主要操作渐变 | `--brand-gradient` | `linear-gradient(135deg, #147B75 0%, #115450 100%)` |
+| 语义 | `$color-success` / `$color-warning` / `$color-danger` | `#147B75` / `#E08A00` / `#B83D42` |
+| 语义浅底 | `$color-success-light` / `$color-warning-light` / `$color-danger-light` | `#E5F6EF` / `#FDF4E3` / `#F4F7F7` |
+| 文字 | `$text-primary` / `$text-secondary` / `$text-tertiary` / `$text-placeholder` / `$text-inverse` | `#15373A` / `#536E70` / `#789091` / `#A5B7B7` / `#FFFFFF` |
+| 背景 | `$bg-page` / `$bg-card` / `$bg-muted` | `#F4F7F7` / `#FFFFFF` / `#EEF5F4` |
+| 描边 | `$border-color` / `$divider-color` | `#E8EFEE` / `#E8EFEE` |
 | 字号 | `$font-size-caption` / `body` / `subtitle` / `title` / `headline` | `22` / `28` / `32` / `36` / `44` rpx |
 | 行高 | `$line-height-base` | `1.6` |
 | 间距 | `$space-xs` / `sm` / `md` / `lg` / `xl` | `8` / `16` / `24` / `32` / `48` rpx |
 | 圆角 | `$radius-sm` / `md` / `lg` / `pill` | `8` / `16` / `24` / `999` rpx |
 | 控件 | `$control-height` / `$control-height-lg` / `$control-radius` | `88rpx` / `96rpx` / `$radius-md` |
-| 阴影 | `$shadow-card` / `$shadow-float` | `0 4rpx 16rpx rgba(29,33,41,.06)` / `0 8rpx 24rpx rgba(29,33,41,.12)` |
+| 阴影 | `$shadow-card` / `$shadow-float` | `0 4rpx 16rpx rgba(27,71,71,.055)` / `0 8rpx 24rpx rgba(27,71,71,.11)` |
 | 动效 | `$duration-fast` / `$duration-base` | `150ms` / `250ms` |
 | 字体 | `$font-family-base` | 系统字体栈（PingFang SC / Microsoft YaHei 等） |
 
@@ -54,6 +55,10 @@ Mixin：`card($padding)`、`ellipsis`、`ellipsis-lines($lines)`、`flex-center`
 | `text` | `string` | `''` | 无插槽时的文字 |
 
 事件：`click`。防重复提交规则：`loading` 或 `disabled` 为真时不触发；间隔小于 `throttle` 的点击被忽略。提交类按钮必须把请求状态绑定到 `loading`。
+
+### AppHeader
+
+二级页共享标题组件，使用 `eyebrow`、`title`、`description` 三个字符串属性。组件采用白色渐隐的校园配图、珊瑚短线和深青标题，校园照片页继续使用 `CampusCover`。
 
 ### FormField
 

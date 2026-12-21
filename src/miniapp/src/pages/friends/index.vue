@@ -9,6 +9,7 @@
 import { onReachBottom, onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import AppButton from '@/components/AppButton.vue'
+import AppHeader from '@/components/AppHeader.vue'
 import StateView from '@/components/StateView.vue'
 import { describeError } from '@/api/errors'
 import { listFriends, removeFriend, type FriendUser } from '@/api/friends'
@@ -112,11 +113,12 @@ function goRequests(): void {
 
 <template>
   <view class="page">
-    <view class="section">
-      <view class="row">
-        <text class="section__title">我的好友</text>
-        <text class="text-caption">共 {{ total }} 人</text>
-      </view>
+    <AppHeader
+    eyebrow="校园连接"
+    title="我的好友"
+    :description="`已连接 ${total} 位同学，继续发现一起分享校园生活的伙伴。`"
+  />
+  <view class="section">
       <view class="actions">
         <AppButton type="secondary" :block="false" @click="goSearch">搜索加好友</AppButton>
         <AppButton type="ghost" :block="false" @click="goRequests">好友申请</AppButton>

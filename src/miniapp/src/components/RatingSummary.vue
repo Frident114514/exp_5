@@ -45,16 +45,16 @@ const text = computed(() => formatRating(props.rating))
 .rating--empty .rating__average {
   font-size: 26rpx;
   font-weight: 400;
-  color: #9aa2b1;
+  color: #789091;
 }
 
 .rating__count {
   font-size: 22rpx;
-  color: #9aa2b1;
+  color: #789091;
 }
 
 .rating__hint {
   font-size: 22rpx;
-  color: #b6bcc8;
+  color: #a5b7b7;
 }
 </style>

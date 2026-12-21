@@ -9,6 +9,7 @@
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import AppButton from '@/components/AppButton.vue'
+import AppHeader from '@/components/AppHeader.vue'
 import StateView from '@/components/StateView.vue'
 import { describeError } from '@/api/errors'
 import { isApiError } from '@/api/http'
@@ -88,9 +89,12 @@ function goFriends(): void {
 
 <template>
   <view class="page">
-    <view class="section">
-      <text class="section__title">好友申请</text>
-      <text class="section__desc">这里显示别人发给你的待处理申请；接受后双方互为好友。</text>
+    <AppHeader
+    eyebrow="校园连接"
+    title="好友申请"
+    description="看看谁想与你建立连接，接受后即可互相查看好友动态。"
+  />
+  <view class="section">
       <view class="actions">
         <AppButton type="ghost" :block="false" @click="goFriends">好友列表</AppButton>
       </view>

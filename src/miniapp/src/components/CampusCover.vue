@@ -46,10 +46,19 @@ function back(): void {
 .cover--search .haze {
   background: radial-gradient(ellipse 226px 126px at 48px 54px, #effbff 10%, rgba(239,251,255,.93) 40%, transparent 80%);
 }
-.caption { position: absolute; top: 13%; left: 5.5%; }
+.caption {
+  position: absolute;
+  top: 13%;
+  left: 5.5%;
+  padding: 10px 14px 11px;
+  border: 1px solid rgba(21, 55, 58, 0.08);
+  border-radius: 16px;
+  background: linear-gradient(112deg, rgba(255,255,255,.92), rgba(255,255,255,.62));
+  box-shadow: 0 8px 22px rgba(21, 55, 58, .08);
+}
 .title { width: fit-content; position: relative; font-weight: 900; font-size: 30px; line-height: 1.32; letter-spacing: 1px; color: $ink; }
 .spark { position: absolute; width: 21px; height: 21px; top: -5px; right: -21px; }
-.subtitle { display: block; margin-top: 4px; color: #294e52; font-size: 13px; font-weight: 550; letter-spacing: .4px; }
+.subtitle { display: block; margin-top: 4px; color: #24494b; font-size: 13px; font-weight: 600; letter-spacing: .4px; }
 .tools { position: absolute; left: $gutter; right: $gutter; bottom: -17px; }
 .cover--rank {
   background: #fff3d4;
@@ -69,7 +78,7 @@ function back(): void {
 @media (min-width: 760px) {
   .cover { border-radius: 25px; overflow: hidden; margin-bottom: 12px; }
   .cover .title { font-size: 38px; }
-  .cover .caption { left: 34px; top: 33px; }
+  .cover .caption { left: 34px; top: 33px; padding: 14px 18px 15px; }
   .cover--rank .caption { top: 16px; }
   .subtitle { font-size: 15px; }
   .tools { left: 30px; right: auto; width: 55%; bottom: 28px; }

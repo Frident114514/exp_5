@@ -26,6 +26,6 @@ onLaunch(() => {
 
 page {
   min-height: 100%;
-  background: #fff7fa;
+  background: var(--page-background);
 }
 </style>

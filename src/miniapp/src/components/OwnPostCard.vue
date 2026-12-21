@@ -55,10 +55,10 @@ const emit = defineEmits<{
 <style scoped>
 .post-card {
   padding: 30rpx;
-  border: 1rpx solid #e4e8ef;
+  border: 1rpx solid #e8efee;
   border-radius: 26rpx;
   background: #ffffff;
-  box-shadow: 0 12rpx 36rpx rgba(27, 39, 71, 0.055);
+  box-shadow: 0 12rpx 36rpx rgba(27, 71, 71, 0.055);
 }
 
 .post-card__meta {
@@ -78,22 +78,22 @@ const emit = defineEmits<{
 
 .post-card__id {
   padding: 6rpx 12rpx;
-  color: #2748ad;
+  color: #15373a;
   border-radius: 10rpx;
-  background: #fff0f5;
+  background: var(--primary-soft);
   font-size: 22rpx;
   font-weight: 800;
 }
 
 .post-card__author {
-  color: #1d2939;
+  color: #15373a;
   font-size: 27rpx;
   font-weight: 750;
 }
 
 .post-card__author-id,
 .post-card__time {
-  color: #7a8496;
+  color: #536e70;
   font-size: 22rpx;
 }
 
@@ -103,7 +103,7 @@ const emit = defineEmits<{
 
 .post-card__text {
   display: block;
-  color: #20293a;
+  color: #15373a;
   font-size: 29rpx;
   line-height: 1.75;
   white-space: pre-wrap;
@@ -117,7 +117,7 @@ const emit = defineEmits<{
   gap: 20rpx;
   margin-top: 30rpx;
   padding-top: 22rpx;
-  border-top: 1rpx solid #edf0f5;
+  border-top: 1rpx solid #e8efee;
 }
 
 .post-card__labels {
@@ -128,9 +128,9 @@ const emit = defineEmits<{
 
 .post-card__label {
   padding: 7rpx 13rpx;
-  color: #5b6475;
+  color: #536e70;
   border-radius: 9rpx;
-  background: #f3f5f8;
+  background: #f1f5f4;
   font-size: 21rpx;
 }
 
@@ -156,13 +156,13 @@ const emit = defineEmits<{
 }
 
 .post-card__button--ghost {
-  color: #2748ad;
-  background: #fff0f5;
+  color: #15373a;
+  background: var(--primary-soft);
 }
 
 .post-card__button--danger {
   color: #b52a36;
-  background: #fff0f1;
+  background: var(--danger-soft);
 }
 
 .post-card__button[disabled] {

@@ -1,9 +1,6 @@
 <template>
   <view class="hub">
-    <view class="hub__head">
-      <text class="hub__title">好友</text>
-      <text class="hub__hint">找到同学、处理申请、查看本周推荐</text>
-    </view>
+    <AppHeader eyebrow="校园连接" title="好友" description="找到同学、处理申请，看看本周的兴趣推荐。" />
 
     <view class="tabs">
       <view
@@ -112,6 +109,7 @@
 </template>
 
 <script setup lang="ts">
+import AppHeader from '@/components/AppHeader.vue'
 /**
  * 好友主页 · 维护人：M05（第三周新增底部 tab）
  *
@@ -318,10 +316,8 @@ onShow(() => {
 <style scoped>
 .hub {
   min-height: 100vh;
-  padding: 28rpx;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(255, 143, 184, 0.16), transparent 40%),
-    #fff7fa;
+  padding: 32rpx 32rpx calc(72rpx + env(safe-area-inset-bottom));
+  background: var(--page-background);
 }
 
 .hub__head {
@@ -333,13 +329,13 @@ onShow(() => {
 .hub__title {
   font-size: 42rpx;
   font-weight: 700;
-  color: #1b2130;
+  color: #15373a;
 }
 
 .hub__hint {
   margin-top: 8rpx;
   font-size: 22rpx;
-  color: #9b8b93;
+  color: #536e70;
 }
 
 .tabs {
@@ -348,7 +344,7 @@ onShow(() => {
   padding: 8rpx;
   border-radius: 999rpx;
   background: #ffffff;
-  box-shadow: 0 6rpx 22rpx rgba(214, 51, 108, 0.06);
+  box-shadow: 0 6rpx 22rpx rgba(27, 71, 71, 0.06);
 }
 
 .tabs__item {
@@ -360,11 +356,11 @@ onShow(() => {
   padding: 14rpx 0;
   border-radius: 999rpx;
   font-size: 26rpx;
-  color: #7b6a72;
+  color: #536e70;
 }
 
 .tabs__item--active {
-  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  background: var(--brand-gradient);
   color: #ffffff;
   font-weight: 600;
 }
@@ -373,7 +369,7 @@ onShow(() => {
   min-width: 30rpx;
   padding: 0 8rpx;
   border-radius: 999rpx;
-  background: #ff5c93;
+  background: #e5503b;
   color: #ffffff;
   font-size: 18rpx;
   line-height: 30rpx;
@@ -382,7 +378,7 @@ onShow(() => {
 
 .tabs__item--active .tabs__badge {
   background: #ffffff;
-  color: #ff5c93;
+  color: var(--primary);
 }
 
 .search-entry {
@@ -393,11 +389,11 @@ onShow(() => {
   padding: 20rpx 26rpx;
   border-radius: 999rpx;
   background: #ffffff;
-  border: 1rpx solid #f7e3ea;
+  border: 1rpx solid #e8efee;
 }
 
 .search-entry--active {
-  background: #fff7fa;
+  background: #f4f7f7;
 }
 
 .search-entry__icon {
@@ -407,12 +403,12 @@ onShow(() => {
 .search-entry__text {
   flex: 1;
   font-size: 26rpx;
-  color: #9b8b93;
+  color: #536e70;
 }
 
 .search-entry__arrow {
   font-size: 34rpx;
-  color: #e8c9d5;
+  color: #c9dedb;
   line-height: 1;
 }
 
@@ -424,20 +420,20 @@ onShow(() => {
   margin-top: 22rpx;
   padding: 18rpx 22rpx;
   border-radius: 16rpx;
-  background: #fff0f5;
+  background: var(--primary-soft);
 }
 
 .tips__text {
   flex: 1;
   font-size: 22rpx;
   line-height: 1.6;
-  color: #8a6b76;
+  color: #536e70;
 }
 
 .tips__link {
   flex: 0 0 auto;
   font-size: 22rpx;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .exhausted {
@@ -449,19 +445,19 @@ onShow(() => {
   padding: 24rpx;
   border-radius: 18rpx;
   background: #ffffff;
-  box-shadow: 0 4rpx 16rpx rgba(214, 51, 108, 0.05);
+  box-shadow: 0 4rpx 16rpx rgba(27, 71, 71, 0.05);
 }
 
 .exhausted__msg {
   font-size: 24rpx;
   line-height: 1.6;
-  color: #5a6477;
+  color: #536e70;
 }
 
 .exhausted__link {
   font-size: 24rpx;
   font-weight: 600;
-  color: #e75480;
+  color: var(--primary);
 }
 
 .list {
@@ -478,7 +474,7 @@ onShow(() => {
   padding: 24rpx;
   border-radius: 20rpx;
   background: #ffffff;
-  box-shadow: 0 4rpx 16rpx rgba(214, 51, 108, 0.05);
+  box-shadow: 0 4rpx 16rpx rgba(27, 71, 71, 0.05);
 }
 
 .row__avatar {
@@ -488,8 +484,8 @@ onShow(() => {
   width: 78rpx;
   height: 78rpx;
   border-radius: 50%;
-  background: #ffe9f2;
-  color: #e75480;
+  background: #e5f6ef;
+  color: var(--primary);
   font-size: 30rpx;
   font-weight: 600;
 }
@@ -504,13 +500,13 @@ onShow(() => {
 .row__name {
   font-size: 28rpx;
   font-weight: 600;
-  color: #2a2630;
+  color: #15373a;
 }
 
 .row__sub {
   margin-top: 4rpx;
   font-size: 21rpx;
-  color: #9b8b93;
+  color: #536e70;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -522,7 +518,7 @@ onShow(() => {
 }
 
 .row__action--muted {
-  color: #9b8b93;
+  color: #536e70;
 }
 
 .row__actions {
@@ -538,16 +534,16 @@ onShow(() => {
 
 .pill--ok {
   color: #ffffff;
-  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  background: var(--brand-gradient);
 }
 
 .pill--no {
-  color: #b04a6b;
-  background: #ffe9f2;
+  color: var(--primary);
+  background: #e5f6ef;
 }
 
 .pill--add {
   color: #ffffff;
-  background: linear-gradient(135deg, #ff8fb8, #ff5c93);
+  background: var(--brand-gradient);
 }
 </style>

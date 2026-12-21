@@ -441,16 +441,16 @@ async function submitRating(): Promise<void> {
 .sheet__title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1d2129;
+  color: #15373a;
 }
 
 .sheet__counter {
   font-size: 22rpx;
-  color: #86909c;
+  color: #789091;
 }
 
 .sheet__counter--danger {
-  color: #e5484d;
+  color: var(--danger);
 }
 
 .sheet--rating {
@@ -462,7 +462,7 @@ async function submitRating(): Promise<void> {
   .sheet-btn { height: 46px; font-size: $body; border-radius: 24px; cursor: pointer; }
   .sheet-btn--primary { flex: 2; }
 }
-.sheet__score { font-size: 17px; font-weight: 750; color: #bf4328; background: $warm; padding: 3px 14px; border-radius: 22px; }
+.sheet__score { font-size: 17px; font-weight: 750; color: $teal; background: $soft; padding: 3px 14px; border-radius: 22px; }
 
 .sheet__input {
   box-sizing: border-box;
@@ -470,16 +470,16 @@ async function submitRating(): Promise<void> {
   min-height: 200rpx;
   margin-top: 20rpx;
   padding: 20rpx;
-  border: 1rpx solid #e9edf4;
+  border: 1rpx solid #e8efee;
   border-radius: 16rpx;
-  background: #fbfcff;
+  background: #f7faf9;
   font-size: 28rpx;
   line-height: 1.6;
-  color: #1d2129;
+  color: #15373a;
 }
 
 .sheet__placeholder {
-  color: #c0c4cc;
+  color: #a5b7b7;
 }
 
 .sheet__images {
@@ -495,8 +495,8 @@ async function submitRating(): Promise<void> {
   height: 148rpx;
   border-radius: 14rpx;
   overflow: hidden;
-  background: #f4f6fa;
-  border: 1rpx solid #e9edf4;
+  background: #f1f5f4;
+  border: 1rpx solid #e8efee;
   box-sizing: border-box;
 }
 
@@ -540,9 +540,9 @@ async function submitRating(): Promise<void> {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #fafbfd;
+  background: #f7faf9;
   border-style: dashed;
-  color: #86909c;
+  color: #789091;
 }
 
 .sheet__image-add {
@@ -559,10 +559,10 @@ async function submitRating(): Promise<void> {
   display: block;
   margin-top: 10rpx;
   font-size: 20rpx;
-  color: #9aa2b1;
+  color: #789091;
 }
 
-.rating { margin-top: 18px; padding: 16px 12px 12px; border-radius: $radius; background: linear-gradient(120deg, #fff7ee, #f3f8f7); }
+.rating { margin-top: 18px; padding: 16px 12px 12px; border-radius: $radius; background: linear-gradient(120deg, $soft, $paper); }
 .sheet__scale { display: flex; justify-content: space-between; }
 .rating__step { width: 44px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: $muted; font-size: 13px; cursor: pointer; }
 .rating__star { width: 25px; height: 25px; transition: transform .16s; }
@@ -575,7 +575,7 @@ async function submitRating(): Promise<void> {
   display: block;
   margin-top: 12rpx;
   font-size: 23rpx;
-  color: #e5484d;
+  color: var(--danger);
 }
 
 .sheet__actions {

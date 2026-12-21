@@ -1,5 +1,6 @@
 <template>
   <view class="page-shell">
+    <AppHeader eyebrow="校园日记" title="编辑动态" description="调整文字、媒体和标签，你的原内容会按修改保留。" />
     <view class="page-content">
       <view v-if="loadStatus === 'loading'" class="card loading-card">
         <view class="loading-card__spinner" />
@@ -14,8 +15,8 @@
       <view v-else-if="post" class="card">
         <view class="section-heading">
           <view>
-            <text class="section-heading__title">编辑动态</text>
-            <text class="section-heading__hint">未改动的媒体和标签会保持原样；只有你明确删除或替换才会变更</text>
+            <text class="section-heading__title">动态正文</text>
+            <text class="section-heading__hint">原媒体和标签保持原样，除非你明确修改它们。</text>
           </view>
           <text :class="['counter', { 'counter--danger': textLength > POST_TEXT_MAX_LENGTH }]">
             {{ textLength }} / {{ POST_TEXT_MAX_LENGTH }}
@@ -125,6 +126,7 @@
 </template>
 
 <script setup lang="ts">
+import AppHeader from '@/components/AppHeader.vue'
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import StatusPanel from '@/components/StatusPanel.vue'
@@ -504,10 +506,8 @@ function goBack(): void {
   min-height: 100vh;
   max-width: 960px;
   margin: 0 auto;
-  padding: 28rpx 28rpx 54rpx;
-  background:
-    radial-gradient(circle at 0% 100%, rgba(89, 122, 255, 0.07), transparent 34%),
-    #fff7fa;
+  padding: 32rpx 32rpx calc(72rpx + env(safe-area-inset-bottom));
+  background: var(--page-background);
 }
 
 .page-content {
@@ -519,10 +519,10 @@ function goBack(): void {
 
 .card {
   padding: 34rpx;
-  border: 1rpx solid #e4e8ef;
+  border: 1rpx solid #e8efee;
   border-radius: 28rpx;
   background: #ffffff;
-  box-shadow: 0 18rpx 60rpx rgba(27, 39, 71, 0.08);
+  box-shadow: 0 18rpx 60rpx rgba(27, 71, 71, 0.08);
 }
 
 .loading-card {
@@ -536,14 +536,14 @@ function goBack(): void {
 .loading-card__spinner {
   width: 30rpx;
   height: 30rpx;
-  border: 4rpx solid #dce4ff;
-  border-top-color: #ff6b9d;
+  border: 4rpx solid #e5f6ef;
+  border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
 
 .loading-card__text {
-  color: #667085;
+  color: #536e70;
   font-size: 24rpx;
 }
 
@@ -567,21 +567,21 @@ function goBack(): void {
 }
 
 .section-heading__title {
-  color: #172033;
+  color: #15373a;
   font-size: 31rpx;
   font-weight: 800;
 }
 
 .section-heading__hint {
   margin-top: 7rpx;
-  color: #7a8496;
+  color: #536e70;
   font-size: 22rpx;
   line-height: 1.5;
 }
 
 .counter {
   flex: 0 0 auto;
-  color: #7a8496;
+  color: #536e70;
   font-size: 22rpx;
 }
 
@@ -594,23 +594,23 @@ function goBack(): void {
   width: 100%;
   min-height: 300rpx;
   padding: 26rpx;
-  color: #20293a;
-  border: 1rpx solid #d8deea;
+  color: #15373a;
+  border: 1rpx solid #e8efee;
   border-radius: 20rpx;
-  background: #fbfcff;
+  background: #f7faf9;
   font-size: 29rpx;
   line-height: 1.7;
   box-sizing: border-box;
 }
 
 .post-input__placeholder {
-  color: #a1a9b6;
+  color: #a5b7b7;
 }
 
 .section-label {
   font-size: 25rpx;
   font-weight: 700;
-  color: #2a3245;
+  color: #15373a;
 }
 
 .field-error {
@@ -624,7 +624,7 @@ function goBack(): void {
 .tag-section {
   margin-top: 28rpx;
   padding-top: 24rpx;
-  border-top: 1rpx solid #edf0f5;
+  border-top: 1rpx solid #e8efee;
 }
 
 .media-head {
@@ -636,14 +636,14 @@ function goBack(): void {
 
 .media-hint {
   font-size: 20rpx;
-  color: #8b95a5;
+  color: #7a9091;
 }
 
 .media-empty {
   display: block;
   margin-top: 14rpx;
   font-size: 22rpx;
-  color: #8b95a5;
+  color: #7a9091;
 }
 
 .media-grid {
@@ -659,7 +659,7 @@ function goBack(): void {
   height: 190rpx;
   border-radius: 14rpx;
   overflow: hidden;
-  background: #eef0f4;
+  background: #eef5f4;
 }
 
 .media-item__content {
@@ -725,20 +725,20 @@ function goBack(): void {
   gap: 6rpx;
   margin-top: 14rpx;
   height: 150rpx;
-  border: 1rpx dashed #d8deea;
+  border: 1rpx dashed #e8efee;
   border-radius: 16rpx;
-  background: #fbfcff;
+  background: #f7faf9;
 }
 
 .media-add__icon {
   font-size: 40rpx;
-  color: #9aa2b1;
+  color: #789091;
   line-height: 1;
 }
 
 .media-add__text {
   font-size: 22rpx;
-  color: #7a8496;
+  color: #536e70;
 }
 
 .tag-head {
@@ -749,7 +749,7 @@ function goBack(): void {
 
 .tag-count {
   font-size: 22rpx;
-  color: #8b95a5;
+  color: #7a9091;
 }
 
 .tag-list {
@@ -765,13 +765,13 @@ function goBack(): void {
   gap: 8rpx;
   padding: 6rpx 14rpx;
   border-radius: 999rpx;
-  background: #fff0f5;
-  color: #e75480;
+  background: var(--primary-soft);
+  color: var(--primary);
   font-size: 23rpx;
 }
 
 .tag-chip__remove {
-  color: #c06a8a;
+  color: var(--primary);
   font-size: 24rpx;
 }
 
@@ -785,11 +785,11 @@ function goBack(): void {
   flex: 1;
   height: 72rpx;
   padding: 0 20rpx;
-  border: 1rpx solid #e3e8f1;
+  border: 1rpx solid #e8efee;
   border-radius: 14rpx;
-  background: #fbfcff;
+  background: #f7faf9;
   font-size: 25rpx;
-  color: #1d2129;
+  color: #15373a;
 }
 
 .tag-add-btn {
@@ -800,8 +800,8 @@ function goBack(): void {
   height: 72rpx;
   padding: 0 28rpx;
   border-radius: 14rpx;
-  background: #fff0f5;
-  color: #e75480;
+  background: var(--primary-soft);
+  color: var(--primary);
   font-size: 24rpx;
   font-weight: 600;
 }
@@ -829,8 +829,8 @@ function goBack(): void {
 
 .primary-button {
   color: #ffffff;
-  background: linear-gradient(135deg, #3159f4, #557cff);
-  box-shadow: 0 12rpx 28rpx rgba(51, 92, 255, 0.2);
+  background: var(--brand-gradient);
+  box-shadow: 0 12rpx 28rpx rgba(17, 84, 80, 0.14);
 }
 
 .primary-button[disabled],
@@ -839,8 +839,8 @@ function goBack(): void {
 }
 
 .secondary-button {
-  color: #40506c;
-  background: #eef1f6;
+  color: #536e70;
+  background: #f1f5f4;
 }
 
 .card > .primary-button {

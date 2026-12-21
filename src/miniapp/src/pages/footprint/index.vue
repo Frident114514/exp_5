@@ -1,5 +1,6 @@
 <template>
   <view class="page">
+    <AppHeader eyebrow="个人档案" title="创作足迹" description="回看一段时间里的发布、标签与社区互动。" />
     <view class="ranges">
       <button v-for="option in ranges" :key="option.key" size="mini"
         :class="{ selected: option.key === range }" @tap="load(option.key)">
@@ -10,11 +11,11 @@
     <view v-if="loading" class="section">正在读取创作足迹…</view>
     <view v-else-if="!data" class="section">
       暂时无法读取创作足迹
-      <button @tap="load(range)">重试</button>
+      <AppButton type="secondary" @click="load(range)">重试</AppButton>
     </view>
     <view v-else-if="!data.overview.postCount" class="section">
       这段时间还没有公开动态
-      <button @tap="openRoute('publish')">发布动态</button>
+      <AppButton @click="openRoute('publish')">发布动态</AppButton>
     </view>
     <template v-else>
       <view class="section">
@@ -52,6 +53,8 @@
 </template>
 
 <script setup lang="ts">
+import AppHeader from '@/components/AppHeader.vue'
+import AppButton from '@/components/AppButton.vue'
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { get } from '@/api/http'
@@ -115,5 +118,18 @@ async function load(period: Period) {
 <style scoped lang="scss">
 .ranges, .row { display: flex; justify-content: space-between; margin-bottom: $space-sm; }
 .trend { max-height: 480rpx; }
-.ranges .selected { background: $brand-primary-dark; color: white; }
+.ranges {
+  @include card($space-xs);
+  border-radius: $radius-pill;
+  button {
+    flex: 1;
+    padding: 12rpx 0;
+    background: transparent;
+    font-size: $font-size-body;
+    color: $text-secondary;
+    border-radius: $radius-pill;
+  }
+  .selected { background: var(--brand-gradient); color: $text-inverse; }
+}
+.page > .section__desc { margin: $space-md 0; font-size: $font-size-caption; }
 </style>

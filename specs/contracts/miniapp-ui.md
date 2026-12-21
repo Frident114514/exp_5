@@ -1,6 +1,6 @@
 # 小程序界面规范 v1（第 2 周定稿）
 
-状态：2026-12-02 定稿，M05 维护。适用对象：M05（账号/好友）、M06（发布/编辑/我的动态）、M07（广场/详情/互动）。
+状态：2026-12-02 定稿，M05 维护。2026-12-20 统一为雾灰绿底、白色卡片和深青操作色，珊瑚色仅作小面积强调，并统一二级页标题、卡片层级与交互反馈。适用对象：M05（账号/好友）、M06（发布/编辑/我的动态）、M07（广场/详情/互动）。
 配套实现：`src/miniapp/src/uni.scss`（令牌）、`src/styles/base.scss`（全局工具类）、`src/components/`（公共组件）。
 
 **使用规则**
@@ -14,19 +14,20 @@
 
 | 用途 | 变量 | 值 |
 | --- | --- | --- |
-| 品牌主色 | `$brand-primary` | `#2F6FEB` |
-| 主色按下态/深色 | `$brand-primary-dark` | `#1F55C0` |
-| 主色浅底（选中、标签） | `$brand-primary-light` | `#EAF1FE` |
-| 成功 | `$color-success` / `$color-success-light` | `#12A150` / `#E8F7EE` |
+| 品牌主色 | `$brand-primary` | `#116E69` |
+| 主色按下态/深色 | `$brand-primary-dark` | `#115450` |
+| 主色浅底（选中、标签） | `$brand-primary-light` | `#E5F3F1` |
+| 主要操作渐变 | `--brand-gradient` | `linear-gradient(135deg, #147B75 0%, #115450 100%)` |
+| 成功 | `$color-success` / `$color-success-light` | `#147B75` / `#E5F6EF` |
 | 警示（"需登录"角标） | `$color-warning` / `$color-warning-light` | `#E08A00` / `#FDF4E3` |
-| 危险（删除、错误） | `$color-danger` / `$color-danger-light` | `#E5484D` / `#FDECEC` |
-| 主文字 | `$text-primary` | `#1D2129` |
-| 次文字（说明、账号） | `$text-secondary` | `#4E5969` |
-| 辅助文字（时间、计数） | `$text-tertiary` | `#86909C` |
-| 占位文字 | `$text-placeholder` | `#C0C4CC` |
-| 页面底色 | `$bg-page` | `#F4F5F7` |
-| 卡片/输入框底 | `$bg-card` / `$bg-muted` | `#FFFFFF` / `#F7F8FA` |
-| 描边/分隔线 | `$border-color` / `$divider-color` | `#E5E6EB` / `#F0F1F3` |
+| 危险（删除、错误） | `$color-danger` / `$color-danger-light` | `#B83D42` / `#F4F7F7` |
+| 主文字 | `$text-primary` | `#15373A` |
+| 次文字（说明、账号） | `$text-secondary` | `#536E70` |
+| 辅助文字（时间、计数） | `$text-tertiary` | `#789091` |
+| 占位文字 | `$text-placeholder` | `#A5B7B7` |
+| 页面底色 | `$bg-page` | `#F4F7F7` |
+| 卡片/输入框底 | `$bg-card` / `$bg-muted` | `#FFFFFF` / `#EEF5F4` |
+| 描边/分隔线 | `$border-color` / `$divider-color` | `#E8EFEE` / `#E8EFEE` |
 
 ## 2. 字体
 
@@ -41,7 +42,7 @@
 - 圆角：`$radius-sm` 8、`$radius-md` 16（输入框/按钮）、`$radius-lg` 24（卡片）、`$radius-pill` 999（角标、胶囊）。
 - 控件高度：`$control-height` 88rpx，大按钮 `$control-height-lg` 96rpx；输入框与按钮同高。
 - 阴影：卡片 `$shadow-card`，浮层 `$shadow-float`；不要自定义阴影。
-- 页面骨架：根节点 `class="page"`（24rpx 内边距 + 页面底色）；分块用 `.section`（白底卡片）。工具类见 `styles/base.scss`：`.section__title`、`.section__desc`、`.text-caption`、`.divider`、`.row`、`.stack`、`.safe-bottom`。
+- 页面骨架：根节点 `class="page"`（32rpx 内边距 + 雾灰绿纯色背景）；分块用 `.section`（白底、细描边与柔和阴影卡片），二级页标题优先使用 `AppHeader`。工具类见 `styles/base.scss`：`.section__title`、`.section__desc`、`.text-caption`、`.divider`、`.row`、`.stack`、`.safe-bottom`。
 
 > 小程序里 `<text>` 默认行内，标题和说明必须显式成块（`.section__title` / `.section__desc` 已设 `display:block`）。公共样式缺失时页面会出现"标题和说明挤在一行"，改样式后要在模拟器里看一次。
 

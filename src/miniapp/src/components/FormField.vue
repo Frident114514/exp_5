@@ -151,7 +151,13 @@ function toggleVisible(): void {
     background-color: $bg-muted;
     border: 1px solid $border-color;
     border-radius: $control-radius;
-    transition: border-color $duration-fast ease;
+    transition: border-color $duration-fast ease, box-shadow $duration-fast ease;
+
+    &:focus-within {
+      border-color: $brand-primary;
+      box-shadow: 0 0 0 6rpx $brand-primary-light;
+      background: $bg-card;
+    }
   }
 
   &__input {

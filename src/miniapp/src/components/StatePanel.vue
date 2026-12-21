@@ -74,7 +74,7 @@ const iconText = computed(() => ICON[props.variant] || '•')
   width: 120rpx;
   height: 120rpx;
   border-radius: 50%;
-  background-color: #eef0f4;
+  background-color: #eef5f4;
   font-size: 48rpx;
   color: #62787b;
 }
@@ -82,26 +82,26 @@ const iconText = computed(() => ICON[props.variant] || '•')
 .state__art { width: 100%; height: 100%; border-radius: 50%; }
 
 .state__icon--error {
-  background-color: #fff1f0;
-  color: #e5484d;
+  background-color: var(--danger-soft);
+  color: var(--danger);
 }
 
 .state__icon--notfound {
-  background-color: #f4f5f7;
+  background-color: #f1f5f4;
 }
 
 .state__title {
   margin-top: 28rpx;
   font-size: 32rpx;
   font-weight: 600;
-  color: #23293a;
+  color: #15373a;
 }
 
 .state__desc {
   margin-top: 12rpx;
   font-size: 26rpx;
   line-height: 1.6;
-  color: #62787b;
+  color: #536e70;
   text-align: center;
 }
 
@@ -112,7 +112,7 @@ const iconText = computed(() => ICON[props.variant] || '•')
   line-height: 76rpx;
   font-size: 28rpx;
   color: #ffffff;
-  background-color: #15373a;
+  background: var(--brand-gradient);
   border-radius: 38rpx;
 }
 
