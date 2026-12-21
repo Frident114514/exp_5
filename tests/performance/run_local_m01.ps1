@@ -1,5 +1,6 @@
-param([Parameter(Mandatory)][string]$MysqlBin,[int]$MaxBurst=10000,[switch]$BurstOnly,[int]$MeConcurrency=64,[int]$WarmupSeconds=20,[int]$WarmupRate=1000,[int]$MeWaiters=1024,[int]$MeWaitMs=200,[int[]]$BurstSizes=@(10000),[switch]$Profile,[switch]$Calibrate,[switch]$DiagnosticsOff,[switch]$KeepAlive,[ValidateRange(1,5)][int]$Repetitions=1)
+param([Parameter(Mandatory)][string]$MysqlBin,[int]$MaxBurst=10000,[switch]$BurstOnly,[int]$MeConcurrency=64,[int]$WarmupSeconds=20,[int]$WarmupRate=1000,[int]$MeWaiters=1024,[int]$MeWaitMs=200,[int[]]$BurstSizes=@(10000),[switch]$Profile,[switch]$Calibrate,[switch]$DiagnosticsOff,[switch]$KeepAlive,[ValidateRange(1,5)][int]$Repetitions=1,[switch]$PasswordOnly,[string]$ExternalFixtureDir,[int]$ExternalPort=18082,[string]$ExternalBindAddress='127.0.0.1')
 $ErrorActionPreference='Stop'
+if ($BurstOnly -and $PasswordOnly) { throw 'Select either BurstOnly or PasswordOnly.' }
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $evidence=Join-Path $repo ("tests/evidence/M01/performance-"+(Get-Date -Format 'yyyy-MM-dd-HHmmss'))
 $privateDir=Join-Path $env:TEMP ("m01-load-"+[guid]::NewGuid().ToString('N'))
@@ -16,6 +17,7 @@ $db=$null; $app=$null; $load=$null
 Add-Type -Path (Join-Path $PSScriptRoot 'M01Load.cs')
 $names=@('MOMENTS_DB_URL','MOMENTS_DB_USER','MOMENTS_DB_PASSWORD','MOMENTS_JWT_SECRET','MOMENTS_ADMIN_ACCOUNT','MOMENTS_ADMIN_PASSWORD','MOMENTS_ADMIN_NICKNAME','MOMENTS_ME_CONCURRENCY','MOMENTS_ME_WAITERS','MOMENTS_ME_WAIT_MS','MOMENTS_DIAGNOSTICS_ENABLED','SERVER_TOMCAT_CONNECTION_TIMEOUT','SPRING_PROFILES_ACTIVE','SERVER_PORT','SERVER_ADDRESS','MYSQL_PWD','M01_USERS_FILE','BASE_URL','MODE','RATE','DURATION','BURST_VUS','VUS','MAX_VUS','K6_SUMMARY_TREND_STATS')
 $previous=@{}
+$names+=@('MOMENTS_MEDIA_DIR','MOMENTS_LLM_ENABLED')
 foreach($name in $names){$previous[$name]=[Environment]::GetEnvironmentVariable($name,'Process')}
 function Free-Port {
  $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
@@ -46,11 +48,14 @@ try {
  $env:MOMENTS_DB_URL="jdbc:mysql://127.0.0.1:${dbPort}/m01_load"
  $env:MOMENTS_DB_USER='m01_load';$env:MOMENTS_DB_PASSWORD=$dbPassword;$env:MYSQL_PWD=$dbPassword
  $env:MOMENTS_JWT_SECRET=[Convert]::ToBase64String($jwtKey)
+ $env:MOMENTS_MEDIA_DIR=Join-Path $privateDir 'media'
+ $env:MOMENTS_LLM_ENABLED='false'
  $env:MOMENTS_ME_CONCURRENCY=[string]$MeConcurrency
  $env:MOMENTS_ME_WAITERS=[string]$MeWaiters;$env:MOMENTS_ME_WAIT_MS=[string]$MeWaitMs
  $env:MOMENTS_DIAGNOSTICS_ENABLED=if($DiagnosticsOff){'false'}else{'true'}
- if($BurstOnly){$env:SERVER_TOMCAT_CONNECTION_TIMEOUT='60s'}
+ if($BurstOnly -or $ExternalFixtureDir){$env:SERVER_TOMCAT_CONNECTION_TIMEOUT='60s'}
  $env:SPRING_PROFILES_ACTIVE='high-concurrency';$env:SERVER_ADDRESS='127.0.0.1';$env:SERVER_PORT=[string](Free-Port)
+ if($ExternalFixtureDir){$env:SERVER_ADDRESS=$ExternalBindAddress;$env:SERVER_PORT=[string]$ExternalPort}
  $env:BASE_URL="http://127.0.0.1:$env:SERVER_PORT/api/v1"
  $java=Join-Path $env:JAVA_HOME 'bin/java.exe'
  $jar=Join-Path $repo 'src/backend/target/moments-backend-0.1.0-SNAPSHOT.jar'
@@ -92,6 +97,29 @@ SELECT id,account FROM users WHERE account LIKE 'load_%' ORDER BY id;
  $fixtures | ConvertTo-Json -Compress | Set-Content -LiteralPath $env:M01_USERS_FILE -Encoding utf8NoBOM
  $first=Invoke-RestMethod "$env:BASE_URL/users/me" -Headers @{Authorization="Bearer $($fixtures[0].accessToken)"}
  if($first.data.account -ne $fixtures[0].account){throw 'Token fixture validation failed'}
+ if($ExternalFixtureDir){
+  New-Item -ItemType Directory -Force $ExternalFixtureDir | Out-Null
+  $export=Join-Path $ExternalFixtureDir 'users.local.json'
+  $fixtures | Select-Object account,accessToken | ConvertTo-Json -Compress | Set-Content -LiteralPath $export -Encoding utf8NoBOM
+  Write-Output "EXTERNAL_READY port=$ExternalPort fixture=$export evidence=$evidence"
+  $stopFile=Join-Path $ExternalFixtureDir 'stop.request'
+  $deadline=(Get-Date).AddMinutes(30)
+  $samples=[Collections.Generic.List[object]]::new()
+  try {
+   while((Get-Date) -lt $deadline -and !(Test-Path -LiteralPath $stopFile)){
+    if($app.HasExited -or $db.HasExited){throw 'Isolated server exited'}
+    $app.Refresh(); $dbWorker.Refresh(); $os=Get-CimInstance Win32_OperatingSystem
+    $samples.Add(@{time=(Get-Date -Format o);appCpuSeconds=$app.TotalProcessorTime.TotalSeconds;appWorkingSet=$app.WorkingSet64;dbCpuSeconds=$dbWorker.TotalProcessorTime.TotalSeconds;dbWorkingSet=$dbWorker.WorkingSet64;freeMemoryKB=$os.FreePhysicalMemory})
+    if($os.FreePhysicalMemory -lt 1500000){throw 'Stopped to preserve host memory'}
+    Start-Sleep -Seconds 2
+   }
+  } finally {
+   $samples | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $evidence 'external-resources.json') -Encoding utf8
+   Remove-Item -LiteralPath $export -ErrorAction SilentlyContinue
+  }
+  Write-Output "EXTERNAL_STOPPED evidence=$evidence"
+  return
+ }
  # Only the isolated seed account can read experiment observations; tokens stay private.
  "UPDATE users SET role='ADMIN' WHERE account='m01_seed';" | & $client --protocol=TCP --host=127.0.0.1 "--port=$dbPort" --user=m01_load m01_load
  if($LASTEXITCODE -ne 0){throw 'Could not prepare diagnostics reader'}
@@ -128,6 +156,17 @@ SELECT id,account FROM users WHERE account LIKE 'load_%' ORDER BY id;
    }
   })
   $trials+=@{Name='recovery-100rps';Mode='me';Rate=100;Duration='10s'}
+ }
+ if($PasswordOnly){
+  # Warm the password path before measuring the two endpoints separately.
+  $trials=@(
+   @{Name='login_warmup';Mode='login';Rate=2;Duration='5s'},
+   @{Name='register_5rps';Mode='register';Rate=5;Duration='20s'},
+   @{Name='register_10rps';Mode='register';Rate=10;Duration='20s'},
+   @{Name='register_20rps';Mode='register';Rate=20;Duration='20s'},
+   @{Name='login_10rps';Mode='login';Rate=10;Duration='20s'},
+   @{Name='login_20rps';Mode='login';Rate=20;Duration='20s'}
+  )
  }
  @{meConcurrency=$MeConcurrency;meWaiters=$MeWaiters;meWaitMs=$MeWaitMs;burstSizes=$BurstSizes;warmupSeconds=$WarmupSeconds;warmupRate=$WarmupRate;serverConnectionTimeoutSeconds=if($BurstOnly){60}else{5};serverConnectionTimeoutScope='entire Java service process, including all measured requests';dispatch='configured burst tasks released by one gate';burstOnly=[bool]$BurstOnly;preconnectedClients=if($BurstOnly){$BurstSizes}else{@()};responseReading='immediate, no artificial delay in business test';requestTimeoutSeconds=15;diagnosticsEnabled=(-not $DiagnosticsOff);connectionPolicy=if($KeepAlive){'keep-alive, one request, cleanup excluded'}else{'close'};repetitions=$Repetitions;calibration=[bool]$Calibrate;threadPoolMinimum=if($BurstOnly){128}else{'runtime default'};jfr=[bool]$Profile} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $evidence 'experiment.json') -Encoding utf8
  $samples=[Collections.Generic.List[object]]::new();$runs=[Collections.Generic.List[object]]::new()

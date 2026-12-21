@@ -1,0 +1,8 @@
+{
+  "completedBusinessResult": false,
+  "utc": "2026-12-21T13:24:14.9667467Z",
+  "phase": "complete",
+  "exceptionType": "System.Net.Sockets.SocketException",
+  "socketError": "AddressAlreadyInUse",
+  "trial": "preconnected-10000-3"
+}

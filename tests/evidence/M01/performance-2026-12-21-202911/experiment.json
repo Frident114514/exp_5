@@ -1,0 +1,29 @@
+{
+  "meConcurrency": 64,
+  "dispatch": "configured burst tasks released by one gate",
+  "burstOnly": true,
+  "serverConnectionTimeoutSeconds": 60,
+  "meWaiters": 4096,
+  "requestTimeoutSeconds": 15,
+  "calibration": false,
+  "threadPoolMinimum": 128,
+  "warmupSeconds": 20,
+  "diagnosticsEnabled": false,
+  "repetitions": 3,
+  "burstSizes": [
+    1000,
+    5000,
+    10000
+  ],
+  "meWaitMs": 400,
+  "serverConnectionTimeoutScope": "entire Java service process, including all measured requests",
+  "warmupRate": 1000,
+  "connectionPolicy": "close",
+  "preconnectedClients": [
+    1000,
+    5000,
+    10000
+  ],
+  "jfr": false,
+  "responseReading": "immediate, no artificial delay in business test"
+}

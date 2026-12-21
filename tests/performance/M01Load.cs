@@ -123,18 +123,25 @@ public static class Runner {
     public static async Task<string> Run(string file,string api,string mode,int rate,int seconds,int burst,
             bool preconnect=false,string trial="trial",string detailsFile=null,bool keepAlive=false) {
         if(preconnect && mode!="me")throw new ArgumentException("Preconnected mode supports me only");
+        int expectedStatus=mode=="register"?201:200;
         var users=JsonSerializer.Deserialize<User[]>(File.ReadAllText(file));
         var records=new ConcurrentBag<Sample>();
         using var handler=new SocketsHttpHandler {MaxConnectionsPerServer=20000,ConnectTimeout=TimeSpan.FromSeconds(3),UseProxy=false};
         using var client=new HttpClient(handler){Timeout=Timeout.InfiniteTimeSpan};
         var sockets=new TcpClient[preconnect?burst:0];
+        var requests=new byte[sockets.Length][];
         int connectionsEstablished=0;
         var elapsed=new Stopwatch();
         int active=0,maxActive=0,awaiting=0,maxAwaiting=0,dropped=0;
         Phase="preconnect";PhaseElapsedMs=0;
         try {
             if(preconnect) {
-                var uri=new Uri(api);
+                var uri=new Uri(api+"/users/me");
+                string connection=keepAlive?"keep-alive":"close";
+                for(int i=0;i<burst;i++) {
+                    var user=users[i%users.Length];
+                    requests[i]=Encoding.ASCII.GetBytes($"GET {uri.PathAndQuery} HTTP/1.1\r\nHost: {uri.Authority}\r\nAuthorization: Bearer {user.accessToken}\r\nX-M01-Trial: {trial}\r\nX-M01-Request-Id: {i}\r\nConnection: {connection}\r\n\r\n");
+                }
                 await Parallel.ForEachAsync(Enumerable.Range(0,burst),
                     new ParallelOptions{MaxDegreeOfParallelism=128,CancellationToken=Stop.Token},async(i,ct)=>{
                         for(int attempt=0;;attempt++) {
@@ -153,12 +160,9 @@ public static class Runner {
                     if(preconnect) {
                         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(Stop.Token);
                         timeout.CancelAfter(TimeSpan.FromSeconds(15));
-                        var uri=new Uri(api+"/users/me");
-                        string connection=keepAlive?"keep-alive":"close";
-                        var bytes=Encoding.ASCII.GetBytes($"GET {uri.PathAndQuery} HTTP/1.1\r\nHost: {uri.Authority}\r\nAuthorization: Bearer {user.accessToken}\r\nX-M01-Trial: {trial}\r\nX-M01-Request-Id: {index}\r\nConnection: {connection}\r\n\r\n");
                         var stream=sockets[index].GetStream();
                         s.writeStartMs=elapsed.Elapsed.TotalMilliseconds;
-                        await stream.WriteAsync(bytes,timeout.Token).ConfigureAwait(false);
+                        await stream.WriteAsync(requests[index],timeout.Token).ConfigureAwait(false);
                         s.writeCompletedMs=elapsed.Elapsed.TotalMilliseconds;
                         pending=true;Peak(ref maxAwaiting,Interlocked.Increment(ref awaiting));
                         body=await new Reader(stream,timeout.Token,s,elapsed).Response().ConfigureAwait(false);
@@ -166,9 +170,12 @@ public static class Runner {
                     } else {
                         using var requestTimeout=CancellationTokenSource.CreateLinkedTokenSource(Stop.Token);
                         requestTimeout.CancelAfter(TimeSpan.FromSeconds(15));
-                        using var request=new HttpRequestMessage(mode=="login"?HttpMethod.Post:HttpMethod.Get,api+(mode=="login"?"/auth/login":"/users/me"));
+                        bool register=mode=="register";
+                        string endpoint=register?"/auth/register":mode=="login"?"/auth/login":"/users/me";
+                        using var request=new HttpRequestMessage(mode=="me"?HttpMethod.Get:HttpMethod.Post,api+endpoint);
                         request.Headers.Add("X-M01-Trial",trial);request.Headers.Add("X-M01-Request-Id",index.ToString());
-                        if(mode=="login")request.Content=new StringContent(JsonSerializer.Serialize(new{account=user.account,password=user.password}),Encoding.UTF8,"application/json");
+                        if(register)request.Content=new StringContent(JsonSerializer.Serialize(new{account=$"{trial}_{index}",password=user.password,nickname="Load registration"}),Encoding.UTF8,"application/json");
+                        else if(mode=="login")request.Content=new StringContent(JsonSerializer.Serialize(new{account=user.account,password=user.password}),Encoding.UTF8,"application/json");
                         else request.Headers.Authorization=new AuthenticationHeaderValue("Bearer",user.accessToken);
                         s.writeStartMs=elapsed.Elapsed.TotalMilliseconds;
                         using var response=await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,requestTimeout.Token).ConfigureAwait(false);
@@ -177,10 +184,10 @@ public static class Runner {
                         s.responseCompletedMs=elapsed.Elapsed.TotalMilliseconds;
                         // HttpClient does not expose socket write completion or first-byte time.
                     }
-                    if(s.status==200) {
+                    if(s.status==expectedStatus) {
                         using var json=JsonDocument.Parse(body);var data=json.RootElement.GetProperty("data");
                         s.valid=json.RootElement.GetProperty("code").GetString()=="OK" &&
-                            (mode=="login"?data.GetProperty("user"):data).GetProperty("account").GetString()==user.account;
+                            (mode=="login"?data.GetProperty("user"):data).GetProperty("account").GetString()==(mode=="register"?$"{trial}_{index}":user.account);
                     }
                 } catch(Exception error) {
                     s.failure=Failure(error);s.exceptionType=error.GetType().Name;
@@ -209,7 +216,7 @@ public static class Runner {
             elapsed.Stop();Phase="connection_cleanup";
         } finally {foreach(var socket in sockets)socket?.Dispose();Phase="complete";}
         var all=records.OrderBy(s=>s.id).ToArray();
-        var good=all.Where(s=>s.status==200&&s.valid&&s.failure=="none").ToArray();
+        var good=all.Where(s=>s.status==expectedStatus&&s.valid&&s.failure=="none").ToArray();
         double Latency(Sample s)=>(s.responseCompletedMs>=0?s.responseCompletedMs:s.parseCompletedMs)-s.writeStartMs;
         double ParseLatency(Sample s)=>s.parseCompletedMs-s.writeStartMs;
         double successRate=all.Length==0?0:(double)good.Length/all.Length;
@@ -228,13 +235,15 @@ public static class Runner {
             connectionPolicy=keepAlive?"keep-alive, one request per connection, cleanup excluded":"close",connectionReuse=false,
             requests=all.Length,success=good.Length,successRate,rejected429=all.Count(s=>s.status==429),rejected503=all.Count(s=>s.status==503),
             transportErrors=all.Count(s=>s.status==0),failures=all.Where(s=>s.failure!="none").GroupBy(s=>s.failure).ToDictionary(g=>g.Key,g=>g.Count()),
-            invalid200=all.Count(s=>s.status==200&&!s.valid),dropped,connectionsEstablished,fullyWritten=all.Count(s=>s.writeCompletedMs>=0),
+            invalid200=all.Count(s=>s.status==200&&!s.valid),invalidExpectedStatus=all.Count(s=>s.status==expectedStatus&&!s.valid),
+            dropped,connectionsEstablished,fullyWritten=all.Count(s=>s.writeCompletedMs>=0),
             maxActiveTasks=maxActive,maxWrittenAwaitingObservedComplete=maxAwaiting,clientWrittenResponseIntervalPeak=peakOverlap,
             intervalMeaning="client observed socket write completion to HTTP message read completion; not server execution or wire timestamps",
             writeStartSpreadMs=Spread(all.Select(s=>s.writeStartMs)),writeCompletedSpreadMs=Spread(all.Select(s=>s.writeCompletedMs)),
             firstObservedResponseByteMs=First(all.Select(s=>s.firstByteMs)),firstCompleteResponseMs=First(all.Select(s=>s.responseCompletedMs)),
             elapsedSeconds=duration,successfulRps=good.Length/duration,
             successP95Ms=P(good.Select(Latency),.95),successP99Ms=P(good.Select(Latency),.99),
+            releaseToCompletionP95Ms=burst>0?P(good.Select(s=>s.responseCompletedMs),.95):-1,
             successIncludingParseP95Ms=P(good.Select(ParseLatency),.95),latencyByStatus=statusTimes,
             pass=successRate>.99&&P(good.Select(Latency),.95)>=0&&P(good.Select(Latency),.95)<1000&&dropped==0
         },JsonOptions);

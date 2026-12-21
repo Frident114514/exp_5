@@ -1,0 +1,3502 @@
+[
+  {
+    "phase": "requests",
+    "dbWorkingSet": 569729024,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      32,
+      9,
+      3
+    ],
+    "loadCpuSeconds": 14.921875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 499834880,
+    "appPrivate": 641785856,
+    "freeMemoryKB": 13480636,
+    "dbCpuSeconds": 4.1875,
+    "time": "2026-12-21T21:22:40.2429665+08:00",
+    "requestPhaseElapsedMs": 512.395,
+    "loadWorkingSet": 296112128,
+    "appCpuSeconds": 86.578125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 571777024,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      32,
+      9,
+      3
+    ],
+    "loadCpuSeconds": 15.609375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 517246976,
+    "appPrivate": 652201984,
+    "freeMemoryKB": 13454308,
+    "dbCpuSeconds": 4.515625,
+    "time": "2026-12-21T21:22:40.9007846+08:00",
+    "requestPhaseElapsedMs": 1170.3756,
+    "loadWorkingSet": 297127936,
+    "appCpuSeconds": 94.015625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567050240,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      32,
+      9,
+      3
+    ],
+    "loadCpuSeconds": 15.859375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 535748608,
+    "appPrivate": 667447296,
+    "freeMemoryKB": 13421992,
+    "dbCpuSeconds": 4.515625,
+    "time": "2026-12-21T21:22:41.5420904+08:00",
+    "requestPhaseElapsedMs": 1799.11,
+    "loadWorkingSet": 297664512,
+    "appCpuSeconds": 96.234375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567050240,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      32,
+      9,
+      3
+    ],
+    "loadCpuSeconds": 16.40625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 553717760,
+    "appPrivate": 674828288,
+    "freeMemoryKB": 13399568,
+    "dbCpuSeconds": 4.515625,
+    "time": "2026-12-21T21:22:42.1928490+08:00",
+    "requestPhaseElapsedMs": 2456.3202,
+    "loadWorkingSet": 299048960,
+    "appCpuSeconds": 98.578125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567050240,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      33,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 16.59375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 558641152,
+    "appPrivate": 677228544,
+    "freeMemoryKB": 13396828,
+    "dbCpuSeconds": 4.515625,
+    "time": "2026-12-21T21:22:42.8114572+08:00",
+    "requestPhaseElapsedMs": 3080.0926,
+    "loadWorkingSet": 301228032,
+    "appCpuSeconds": 100.53125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567050240,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      33,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 17.1875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 574824448,
+    "appPrivate": 691445760,
+    "freeMemoryKB": 13394884,
+    "dbCpuSeconds": 4.515625,
+    "time": "2026-12-21T21:22:43.4664465+08:00",
+    "requestPhaseElapsedMs": 3733.8027,
+    "loadWorkingSet": 301727744,
+    "appCpuSeconds": 102.765625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567050240,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      33,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 17.65625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 582905856,
+    "appPrivate": 698109952,
+    "freeMemoryKB": 13382604,
+    "dbCpuSeconds": 4.515625,
+    "time": "2026-12-21T21:22:44.1116882+08:00",
+    "requestPhaseElapsedMs": 4376.9997,
+    "loadWorkingSet": 303411200,
+    "appCpuSeconds": 104.953125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567062528,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      33,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 18.0,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 583143424,
+    "appPrivate": 698388480,
+    "freeMemoryKB": 13378440,
+    "dbCpuSeconds": 4.515625,
+    "time": "2026-12-21T21:22:44.7222693+08:00",
+    "requestPhaseElapsedMs": 4985.6895,
+    "loadWorkingSet": 303636480,
+    "appCpuSeconds": 107.109375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567062528,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      33,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 18.0625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 590790656,
+    "appPrivate": 705925120,
+    "freeMemoryKB": 13378468,
+    "dbCpuSeconds": 4.515625,
+    "time": "2026-12-21T21:22:45.3395218+08:00",
+    "requestPhaseElapsedMs": 5608.6717,
+    "loadWorkingSet": 303714304,
+    "appCpuSeconds": 109.359375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567062528,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      34,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 18.140625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 587939840,
+    "appPrivate": 703041536,
+    "freeMemoryKB": 13376648,
+    "dbCpuSeconds": 4.515625,
+    "time": "2026-12-21T21:22:45.9473168+08:00",
+    "requestPhaseElapsedMs": 6203.0212,
+    "loadWorkingSet": 303796224,
+    "appCpuSeconds": 111.34375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567062528,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      34,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 18.21875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 590315520,
+    "appPrivate": 705417216,
+    "freeMemoryKB": 13373052,
+    "dbCpuSeconds": 4.53125,
+    "time": "2026-12-21T21:22:46.5687427+08:00",
+    "requestPhaseElapsedMs": 6835.5751,
+    "loadWorkingSet": 303837184,
+    "appCpuSeconds": 114.03125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567062528,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      34,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 18.625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 603271168,
+    "appPrivate": 718954496,
+    "freeMemoryKB": 13363812,
+    "dbCpuSeconds": 4.609375,
+    "time": "2026-12-21T21:22:47.2334238+08:00",
+    "requestPhaseElapsedMs": 7493.2436,
+    "loadWorkingSet": 303812608,
+    "appCpuSeconds": 117.71875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567062528,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      34,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 19.5625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 602181632,
+    "appPrivate": 717406208,
+    "freeMemoryKB": 13338376,
+    "dbCpuSeconds": 6.4375,
+    "time": "2026-12-21T21:22:47.8385906+08:00",
+    "requestPhaseElapsedMs": 8104.5641,
+    "loadWorkingSet": 303882240,
+    "appCpuSeconds": 126.75
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567062528,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      34,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 20.453125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 602890240,
+    "appPrivate": 718098432,
+    "freeMemoryKB": 13332748,
+    "dbCpuSeconds": 7.3125,
+    "time": "2026-12-21T21:22:48.4543678+08:00",
+    "requestPhaseElapsedMs": 8710.5309,
+    "loadWorkingSet": 304193536,
+    "appCpuSeconds": 132.28125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567062528,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      35,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 21.3125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 587665408,
+    "appPrivate": 707530752,
+    "freeMemoryKB": 13347096,
+    "dbCpuSeconds": 7.4375,
+    "time": "2026-12-21T21:22:49.0871874+08:00",
+    "requestPhaseElapsedMs": 9350.3705,
+    "loadWorkingSet": 300371968,
+    "appCpuSeconds": 136.40625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567062528,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      35,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 21.53125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 606191616,
+    "appPrivate": 721473536,
+    "freeMemoryKB": 13311840,
+    "dbCpuSeconds": 7.46875,
+    "time": "2026-12-21T21:22:49.7159800+08:00",
+    "requestPhaseElapsedMs": 9973.7095,
+    "loadWorkingSet": 300408832,
+    "appCpuSeconds": 139.5625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567062528,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      35,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 21.75,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 602103808,
+    "appPrivate": 717225984,
+    "freeMemoryKB": 13340032,
+    "dbCpuSeconds": 7.46875,
+    "time": "2026-12-21T21:22:50.3507123+08:00",
+    "requestPhaseElapsedMs": 10614.9381,
+    "loadWorkingSet": 302759936,
+    "appCpuSeconds": 142.015625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      35,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 21.828125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 603631616,
+    "appPrivate": 718647296,
+    "freeMemoryKB": 13350020,
+    "dbCpuSeconds": 7.46875,
+    "time": "2026-12-21T21:22:50.9532812+08:00",
+    "requestPhaseElapsedMs": 11223.3924,
+    "loadWorkingSet": 302858240,
+    "appCpuSeconds": 144.1875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      36,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 22.1875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 583274496,
+    "appPrivate": 697479168,
+    "freeMemoryKB": 13365124,
+    "dbCpuSeconds": 7.53125,
+    "time": "2026-12-21T21:22:51.5786330+08:00",
+    "requestPhaseElapsedMs": 11836.7128,
+    "loadWorkingSet": 302850048,
+    "appCpuSeconds": 147.265625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      36,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 22.265625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 575946752,
+    "appPrivate": 691998720,
+    "freeMemoryKB": 13355176,
+    "dbCpuSeconds": 7.53125,
+    "time": "2026-12-21T21:22:52.1011886+08:00",
+    "requestPhaseElapsedMs": 12366.8538,
+    "loadWorkingSet": 302866432,
+    "appCpuSeconds": 147.765625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      36,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 23.140625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 585089024,
+    "appPrivate": 699904000,
+    "freeMemoryKB": 13348364,
+    "dbCpuSeconds": 7.859375,
+    "time": "2026-12-21T21:22:52.6511418+08:00",
+    "requestPhaseElapsedMs": 12912.1985,
+    "loadWorkingSet": 302886912,
+    "appCpuSeconds": 150.109375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      36,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 23.265625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 585089024,
+    "appPrivate": 699904000,
+    "freeMemoryKB": 13349804,
+    "dbCpuSeconds": 7.859375,
+    "time": "2026-12-21T21:22:53.1645119+08:00",
+    "requestPhaseElapsedMs": 13427.5489,
+    "loadWorkingSet": 302981120,
+    "appCpuSeconds": 150.109375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      36,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 23.375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 585089024,
+    "appPrivate": 699904000,
+    "freeMemoryKB": 13349996,
+    "dbCpuSeconds": 7.859375,
+    "time": "2026-12-21T21:22:53.6587685+08:00",
+    "requestPhaseElapsedMs": 13928.3059,
+    "loadWorkingSet": 303099904,
+    "appCpuSeconds": 150.125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      36,
+      10,
+      3
+    ],
+    "loadCpuSeconds": 23.453125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 514351104,
+    "appPrivate": 635084800,
+    "freeMemoryKB": 13423584,
+    "dbCpuSeconds": 7.859375,
+    "time": "2026-12-21T21:22:54.1902948+08:00",
+    "requestPhaseElapsedMs": 14457.1877,
+    "loadWorkingSet": 303165440,
+    "appCpuSeconds": 150.46875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      37,
+      11,
+      3
+    ],
+    "loadCpuSeconds": 23.53125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 516751360,
+    "appPrivate": 637575168,
+    "freeMemoryKB": 13400368,
+    "dbCpuSeconds": 7.859375,
+    "time": "2026-12-21T21:22:54.7640896+08:00",
+    "requestPhaseElapsedMs": 15020.7734,
+    "loadWorkingSet": 303181824,
+    "appCpuSeconds": 150.53125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      37,
+      11,
+      3
+    ],
+    "loadCpuSeconds": 23.671875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 516751360,
+    "appPrivate": 637575168,
+    "freeMemoryKB": 13374492,
+    "dbCpuSeconds": 7.859375,
+    "time": "2026-12-21T21:22:55.2990509+08:00",
+    "requestPhaseElapsedMs": 15569.2355,
+    "loadWorkingSet": 303202304,
+    "appCpuSeconds": 150.546875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      37,
+      11,
+      3
+    ],
+    "loadCpuSeconds": 24.703125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 516943872,
+    "appPrivate": 637763584,
+    "freeMemoryKB": 13408284,
+    "dbCpuSeconds": 8.4375,
+    "time": "2026-12-21T21:22:55.8168044+08:00",
+    "requestPhaseElapsedMs": 16086.5584,
+    "loadWorkingSet": 303218688,
+    "appCpuSeconds": 152.765625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      37,
+      11,
+      3
+    ],
+    "loadCpuSeconds": 25.125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 517427200,
+    "appPrivate": 638246912,
+    "freeMemoryKB": 13407940,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:22:56.3527894+08:00",
+    "requestPhaseElapsedMs": 16621.531,
+    "loadWorkingSet": 303448064,
+    "appCpuSeconds": 153.6875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      37,
+      11,
+      3
+    ],
+    "loadCpuSeconds": 25.21875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 517427200,
+    "appPrivate": 638246912,
+    "freeMemoryKB": 13345956,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:22:56.8841084+08:00",
+    "requestPhaseElapsedMs": 17154.2414,
+    "loadWorkingSet": 303534080,
+    "appCpuSeconds": 153.6875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      37,
+      11,
+      3
+    ],
+    "loadCpuSeconds": 25.34375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 517509120,
+    "appPrivate": 638328832,
+    "freeMemoryKB": 13331060,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:22:57.3926643+08:00",
+    "requestPhaseElapsedMs": 17657.5198,
+    "loadWorkingSet": 303681536,
+    "appCpuSeconds": 153.6875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      38,
+      11,
+      3
+    ],
+    "loadCpuSeconds": 25.40625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 517509120,
+    "appPrivate": 638328832,
+    "freeMemoryKB": 13330420,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:22:57.8941984+08:00",
+    "requestPhaseElapsedMs": 18157.3129,
+    "loadWorkingSet": 301748224,
+    "appCpuSeconds": 153.6875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      38,
+      11,
+      3
+    ],
+    "loadCpuSeconds": 25.4375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 517509120,
+    "appPrivate": 638328832,
+    "freeMemoryKB": 13303164,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:22:58.3975362+08:00",
+    "requestPhaseElapsedMs": 18656.3974,
+    "loadWorkingSet": 301748224,
+    "appCpuSeconds": 153.6875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      38,
+      11,
+      3
+    ],
+    "loadCpuSeconds": 25.46875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 519561216,
+    "appPrivate": 639893504,
+    "freeMemoryKB": 13312160,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:22:58.9121665+08:00",
+    "requestPhaseElapsedMs": 19170.9967,
+    "loadWorkingSet": 301756416,
+    "appCpuSeconds": 153.71875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      38,
+      11,
+      3
+    ],
+    "loadCpuSeconds": 25.515625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 519569408,
+    "appPrivate": 639905792,
+    "freeMemoryKB": 13316040,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:22:59.4219958+08:00",
+    "requestPhaseElapsedMs": 19686.786,
+    "loadWorkingSet": 301686784,
+    "appCpuSeconds": 153.71875
+  },
+  {
+    "phase": "complete",
+    "dbWorkingSet": 566726656,
+    "trial": "warmup-1",
+    "loadGcCollections": [
+      39,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 25.828125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 519569408,
+    "appPrivate": 639905792,
+    "freeMemoryKB": 13279020,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:22:59.9613455+08:00",
+    "requestPhaseElapsedMs": 19999.054,
+    "loadWorkingSet": 321232896,
+    "appCpuSeconds": 153.71875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566726656,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 27.015625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 520515584,
+    "appPrivate": 641077248,
+    "freeMemoryKB": 13213616,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:23:00.6010747+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 336744448,
+    "appCpuSeconds": 154.15625
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566726656,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 27.671875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 520531968,
+    "appPrivate": 641077248,
+    "freeMemoryKB": 13156796,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:23:01.1026577+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 338395136,
+    "appCpuSeconds": 154.1875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566726656,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 28.1875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 521023488,
+    "appPrivate": 641552384,
+    "freeMemoryKB": 13115108,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:23:01.6070616+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 339103744,
+    "appCpuSeconds": 154.21875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566726656,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 28.71875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 521072640,
+    "appPrivate": 641495040,
+    "freeMemoryKB": 13112084,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:23:02.1076470+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 339865600,
+    "appCpuSeconds": 154.25
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566726656,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 28.984375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 521072640,
+    "appPrivate": 641495040,
+    "freeMemoryKB": 13172736,
+    "dbCpuSeconds": 8.96875,
+    "time": "2026-12-21T21:23:02.6133426+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 341229568,
+    "appCpuSeconds": 154.265625
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566726656,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 29.296875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 521072640,
+    "appPrivate": 641495040,
+    "freeMemoryKB": 13243276,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:03.1059587+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 342265856,
+    "appCpuSeconds": 154.28125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566726656,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 29.34375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 521183232,
+    "appPrivate": 641622016,
+    "freeMemoryKB": 13246168,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:03.5981370+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 342945792,
+    "appCpuSeconds": 154.296875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566726656,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 29.59375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 521187328,
+    "appPrivate": 641622016,
+    "freeMemoryKB": 13241856,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:04.0668972+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 343621632,
+    "appCpuSeconds": 154.3125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566726656,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 30.09375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 521248768,
+    "appPrivate": 641683456,
+    "freeMemoryKB": 13250060,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:04.5505964+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 344592384,
+    "appCpuSeconds": 154.328125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566726656,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 30.4375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 521187328,
+    "appPrivate": 641597440,
+    "freeMemoryKB": 13247640,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:05.0552252+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 345317376,
+    "appCpuSeconds": 154.390625
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566726656,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 30.9375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 521416704,
+    "appPrivate": 641875968,
+    "freeMemoryKB": 13269860,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:05.5442460+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 345980928,
+    "appCpuSeconds": 154.453125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566726656,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 31.4375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 521859072,
+    "appPrivate": 642318336,
+    "freeMemoryKB": 13265932,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:06.0281708+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 346742784,
+    "appCpuSeconds": 154.5
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 31.796875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 521920512,
+    "appPrivate": 642379776,
+    "freeMemoryKB": 13288684,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:06.5360334+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 347586560,
+    "appCpuSeconds": 154.515625
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 32.171875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 522080256,
+    "appPrivate": 642531328,
+    "freeMemoryKB": 13378308,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:07.0542692+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 348303360,
+    "appCpuSeconds": 154.546875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 32.6875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 522211328,
+    "appPrivate": 642531328,
+    "freeMemoryKB": 13460348,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:07.5854553+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 348774400,
+    "appCpuSeconds": 154.578125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 33.21875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 522592256,
+    "appPrivate": 642850816,
+    "freeMemoryKB": 13460916,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:08.0658532+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 349425664,
+    "appCpuSeconds": 154.625
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 33.359375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 522838016,
+    "appPrivate": 643162112,
+    "freeMemoryKB": 13461512,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:08.5857524+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 351825920,
+    "appCpuSeconds": 154.65625
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 33.515625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 522862592,
+    "appPrivate": 643162112,
+    "freeMemoryKB": 13460312,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:09.0759744+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 352288768,
+    "appCpuSeconds": 154.6875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 33.984375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 522862592,
+    "appPrivate": 643162112,
+    "freeMemoryKB": 13462620,
+    "dbCpuSeconds": 8.984375,
+    "time": "2026-12-21T21:23:09.5472191+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 353034240,
+    "appCpuSeconds": 154.6875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 34.0625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 522858496,
+    "appPrivate": 643162112,
+    "freeMemoryKB": 13457688,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:10.0718451+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 353910784,
+    "appCpuSeconds": 154.6875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 34.4375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 522858496,
+    "appPrivate": 643162112,
+    "freeMemoryKB": 13436368,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:10.5658589+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 354312192,
+    "appCpuSeconds": 154.703125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      41,
+      12,
+      4
+    ],
+    "loadCpuSeconds": 34.5,
+    "loadThreadPoolPending": 21,
+    "appWorkingSet": 522985472,
+    "appPrivate": 643289088,
+    "freeMemoryKB": 13430820,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:11.0710414+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 354689024,
+    "appCpuSeconds": 154.71875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      42,
+      13,
+      4
+    ],
+    "loadCpuSeconds": 35.234375,
+    "loadThreadPoolPending": 12,
+    "appWorkingSet": 522985472,
+    "appPrivate": 643289088,
+    "freeMemoryKB": 13429680,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:11.5771644+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 356286464,
+    "appCpuSeconds": 154.734375
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      42,
+      13,
+      4
+    ],
+    "loadCpuSeconds": 35.59375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 524660736,
+    "appPrivate": 644960256,
+    "freeMemoryKB": 13424480,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:12.1228290+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 357961728,
+    "appCpuSeconds": 154.828125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      42,
+      13,
+      4
+    ],
+    "loadCpuSeconds": 36.09375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 529530880,
+    "appPrivate": 648593408,
+    "freeMemoryKB": 13421276,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:12.6310144+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 358326272,
+    "appCpuSeconds": 154.96875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      42,
+      13,
+      4
+    ],
+    "loadCpuSeconds": 36.375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 530132992,
+    "appPrivate": 649203712,
+    "freeMemoryKB": 13420300,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:13.1231962+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 358338560,
+    "appCpuSeconds": 155.015625
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      42,
+      13,
+      4
+    ],
+    "loadCpuSeconds": 36.890625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 530128896,
+    "appPrivate": 649203712,
+    "freeMemoryKB": 13420428,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:13.5932581+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 358338560,
+    "appCpuSeconds": 155.046875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      42,
+      13,
+      4
+    ],
+    "loadCpuSeconds": 37.390625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 530128896,
+    "appPrivate": 649203712,
+    "freeMemoryKB": 13412840,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:14.0831408+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 358359040,
+    "appCpuSeconds": 155.125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      42,
+      13,
+      4
+    ],
+    "loadCpuSeconds": 38.15625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 554717184,
+    "appPrivate": 674586624,
+    "freeMemoryKB": 13377804,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:14.6356363+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 358948864,
+    "appCpuSeconds": 155.890625
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      42,
+      13,
+      4
+    ],
+    "loadCpuSeconds": 38.953125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 554917888,
+    "appPrivate": 674586624,
+    "freeMemoryKB": 13369796,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:15.1432913+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 359612416,
+    "appCpuSeconds": 155.9375
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      42,
+      13,
+      4
+    ],
+    "loadCpuSeconds": 39.78125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 695848960,
+    "appPrivate": 775278592,
+    "freeMemoryKB": 13236132,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:15.6699058+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 359919616,
+    "appCpuSeconds": 156.265625
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      42,
+      13,
+      4
+    ],
+    "loadCpuSeconds": 40.515625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 695922688,
+    "appPrivate": 775442432,
+    "freeMemoryKB": 13216840,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:16.1743096+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 360615936,
+    "appCpuSeconds": 156.3125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 566657024,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      42,
+      13,
+      4
+    ],
+    "loadCpuSeconds": 40.578125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 695922688,
+    "appPrivate": 775442432,
+    "freeMemoryKB": 13212648,
+    "dbCpuSeconds": 9.015625,
+    "time": "2026-12-21T21:23:16.6696649+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 360751104,
+    "appCpuSeconds": 156.359375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      56,
+      23,
+      5
+    ],
+    "loadCpuSeconds": 47.015625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1278828544,
+    "appPrivate": 1530077184,
+    "freeMemoryKB": 12542392,
+    "dbCpuSeconds": 10.265625,
+    "time": "2026-12-21T21:23:17.5946935+08:00",
+    "requestPhaseElapsedMs": 783.3297,
+    "loadWorkingSet": 487825408,
+    "appCpuSeconds": 166.03125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      57,
+      23,
+      5
+    ],
+    "loadCpuSeconds": 47.375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1367867392,
+    "appPrivate": 1538174976,
+    "freeMemoryKB": 12419652,
+    "dbCpuSeconds": 10.484375,
+    "time": "2026-12-21T21:23:18.2908971+08:00",
+    "requestPhaseElapsedMs": 1479.337,
+    "loadWorkingSet": 487862272,
+    "appCpuSeconds": 184.265625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      59,
+      25,
+      5
+    ],
+    "loadCpuSeconds": 47.640625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1369612288,
+    "appPrivate": 1538977792,
+    "freeMemoryKB": 12462680,
+    "dbCpuSeconds": 10.609375,
+    "time": "2026-12-21T21:23:18.9286279+08:00",
+    "requestPhaseElapsedMs": 2116.9816,
+    "loadWorkingSet": 493457408,
+    "appCpuSeconds": 195.421875
+  },
+  {
+    "phase": "connection_cleanup",
+    "dbWorkingSet": 566992896,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      60,
+      25,
+      5
+    ],
+    "loadCpuSeconds": 48.328125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1453182976,
+    "appPrivate": 1775472640,
+    "freeMemoryKB": 12431904,
+    "dbCpuSeconds": 10.71875,
+    "time": "2026-12-21T21:23:19.5755506+08:00",
+    "requestPhaseElapsedMs": 2426.2809,
+    "loadWorkingSet": 493461504,
+    "appCpuSeconds": 200.609375
+  },
+  {
+    "phase": "connection_cleanup",
+    "dbWorkingSet": 566992896,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      60,
+      25,
+      5
+    ],
+    "loadCpuSeconds": 48.9375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1458315264,
+    "appPrivate": 1775292416,
+    "freeMemoryKB": 12443864,
+    "dbCpuSeconds": 10.71875,
+    "time": "2026-12-21T21:23:20.1663816+08:00",
+    "requestPhaseElapsedMs": 2426.2809,
+    "loadWorkingSet": 490381312,
+    "appCpuSeconds": 202.09375
+  },
+  {
+    "phase": "complete",
+    "dbWorkingSet": 566992896,
+    "trial": "preconnected-10000-1",
+    "loadGcCollections": [
+      60,
+      25,
+      5
+    ],
+    "loadCpuSeconds": 49.5,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1459482624,
+    "appPrivate": 1774882816,
+    "freeMemoryKB": 12473304,
+    "dbCpuSeconds": 10.734375,
+    "time": "2026-12-21T21:23:20.7026318+08:00",
+    "requestPhaseElapsedMs": 2426.2809,
+    "loadWorkingSet": 498847744,
+    "appCpuSeconds": 202.390625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      61,
+      25,
+      5
+    ],
+    "loadCpuSeconds": 50.1875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1492267008,
+    "appPrivate": 1774809088,
+    "freeMemoryKB": 12439024,
+    "dbCpuSeconds": 11.28125,
+    "time": "2026-12-21T21:23:21.3091734+08:00",
+    "requestPhaseElapsedMs": 381.8147,
+    "loadWorkingSet": 506200064,
+    "appCpuSeconds": 204.109375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      61,
+      25,
+      5
+    ],
+    "loadCpuSeconds": 50.734375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1535819776,
+    "appPrivate": 1774809088,
+    "freeMemoryKB": 12414120,
+    "dbCpuSeconds": 11.75,
+    "time": "2026-12-21T21:23:21.8459898+08:00",
+    "requestPhaseElapsedMs": 924.6817,
+    "loadWorkingSet": 506200064,
+    "appCpuSeconds": 205.53125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      61,
+      25,
+      5
+    ],
+    "loadCpuSeconds": 50.796875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1575190528,
+    "appPrivate": 1774817280,
+    "freeMemoryKB": 12376148,
+    "dbCpuSeconds": 11.75,
+    "time": "2026-12-21T21:23:22.3487090+08:00",
+    "requestPhaseElapsedMs": 1423.871,
+    "loadWorkingSet": 506269696,
+    "appCpuSeconds": 206.3125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      61,
+      25,
+      5
+    ],
+    "loadCpuSeconds": 50.828125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1575550976,
+    "appPrivate": 1774673920,
+    "freeMemoryKB": 12372764,
+    "dbCpuSeconds": 11.75,
+    "time": "2026-12-21T21:23:22.8653456+08:00",
+    "requestPhaseElapsedMs": 1937.057,
+    "loadWorkingSet": 506400768,
+    "appCpuSeconds": 206.359375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      62,
+      26,
+      5
+    ],
+    "loadCpuSeconds": 50.890625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1575550976,
+    "appPrivate": 1774673920,
+    "freeMemoryKB": 12369156,
+    "dbCpuSeconds": 11.765625,
+    "time": "2026-12-21T21:23:23.3716237+08:00",
+    "requestPhaseElapsedMs": 2438.0979,
+    "loadWorkingSet": 511197184,
+    "appCpuSeconds": 206.359375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      62,
+      26,
+      5
+    ],
+    "loadCpuSeconds": 50.9375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1588908032,
+    "appPrivate": 1774673920,
+    "freeMemoryKB": 12362572,
+    "dbCpuSeconds": 11.78125,
+    "time": "2026-12-21T21:23:23.8601934+08:00",
+    "requestPhaseElapsedMs": 2938.5741,
+    "loadWorkingSet": 511197184,
+    "appCpuSeconds": 206.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      62,
+      26,
+      5
+    ],
+    "loadCpuSeconds": 51.359375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1630212096,
+    "appPrivate": 1774608384,
+    "freeMemoryKB": 12323660,
+    "dbCpuSeconds": 12.296875,
+    "time": "2026-12-21T21:23:24.3669905+08:00",
+    "requestPhaseElapsedMs": 3443.2648,
+    "loadWorkingSet": 511201280,
+    "appCpuSeconds": 208.046875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      62,
+      26,
+      5
+    ],
+    "loadCpuSeconds": 51.6875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1671622656,
+    "appPrivate": 1774608384,
+    "freeMemoryKB": 12282012,
+    "dbCpuSeconds": 12.6875,
+    "time": "2026-12-21T21:23:24.8718207+08:00",
+    "requestPhaseElapsedMs": 3937.8331,
+    "loadWorkingSet": 511205376,
+    "appCpuSeconds": 209.328125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      62,
+      26,
+      5
+    ],
+    "loadCpuSeconds": 51.78125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1676734464,
+    "appPrivate": 1774612480,
+    "freeMemoryKB": 12273664,
+    "dbCpuSeconds": 12.71875,
+    "time": "2026-12-21T21:23:25.3786147+08:00",
+    "requestPhaseElapsedMs": 4454.1072,
+    "loadWorkingSet": 511205376,
+    "appCpuSeconds": 209.5
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      62,
+      26,
+      5
+    ],
+    "loadCpuSeconds": 51.8125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1676734464,
+    "appPrivate": 1774612480,
+    "freeMemoryKB": 12272772,
+    "dbCpuSeconds": 12.71875,
+    "time": "2026-12-21T21:23:25.9043668+08:00",
+    "requestPhaseElapsedMs": 4981.8022,
+    "loadWorkingSet": 511205376,
+    "appCpuSeconds": 209.5
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      63,
+      26,
+      5
+    ],
+    "loadCpuSeconds": 51.859375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1676734464,
+    "appPrivate": 1774612480,
+    "freeMemoryKB": 12273444,
+    "dbCpuSeconds": 12.71875,
+    "time": "2026-12-21T21:23:26.4203982+08:00",
+    "requestPhaseElapsedMs": 5496.5675,
+    "loadWorkingSet": 508526592,
+    "appCpuSeconds": 209.5625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      63,
+      26,
+      5
+    ],
+    "loadCpuSeconds": 51.890625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1679773696,
+    "appPrivate": 1774612480,
+    "freeMemoryKB": 12271660,
+    "dbCpuSeconds": 12.71875,
+    "time": "2026-12-21T21:23:26.9394093+08:00",
+    "requestPhaseElapsedMs": 6013.6733,
+    "loadWorkingSet": 508522496,
+    "appCpuSeconds": 209.5625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      63,
+      26,
+      5
+    ],
+    "loadCpuSeconds": 51.953125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680314368,
+    "appPrivate": 1775140864,
+    "freeMemoryKB": 12265968,
+    "dbCpuSeconds": 12.71875,
+    "time": "2026-12-21T21:23:27.4554360+08:00",
+    "requestPhaseElapsedMs": 6530.5161,
+    "loadWorkingSet": 508522496,
+    "appCpuSeconds": 209.625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      63,
+      26,
+      5
+    ],
+    "loadCpuSeconds": 51.984375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680322560,
+    "appPrivate": 1775140864,
+    "freeMemoryKB": 12270188,
+    "dbCpuSeconds": 12.71875,
+    "time": "2026-12-21T21:23:27.9773003+08:00",
+    "requestPhaseElapsedMs": 7055.877,
+    "loadWorkingSet": 508555264,
+    "appCpuSeconds": 209.625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      63,
+      26,
+      5
+    ],
+    "loadCpuSeconds": 52.03125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680400384,
+    "appPrivate": 1775140864,
+    "freeMemoryKB": 12267312,
+    "dbCpuSeconds": 12.71875,
+    "time": "2026-12-21T21:23:28.4819595+08:00",
+    "requestPhaseElapsedMs": 7555.2953,
+    "loadWorkingSet": 508551168,
+    "appCpuSeconds": 209.625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      63,
+      26,
+      5
+    ],
+    "loadCpuSeconds": 52.3125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680519168,
+    "appPrivate": 1775149056,
+    "freeMemoryKB": 12266332,
+    "dbCpuSeconds": 12.9375,
+    "time": "2026-12-21T21:23:28.9869537+08:00",
+    "requestPhaseElapsedMs": 8051.5452,
+    "loadWorkingSet": 508551168,
+    "appCpuSeconds": 210.53125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      64,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 52.921875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680519168,
+    "appPrivate": 1775149056,
+    "freeMemoryKB": 12261196,
+    "dbCpuSeconds": 13.375,
+    "time": "2026-12-21T21:23:29.5247298+08:00",
+    "requestPhaseElapsedMs": 8601.7465,
+    "loadWorkingSet": 511930368,
+    "appCpuSeconds": 212.5625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      64,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 52.9375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680519168,
+    "appPrivate": 1775149056,
+    "freeMemoryKB": 12265620,
+    "dbCpuSeconds": 13.375,
+    "time": "2026-12-21T21:23:30.0531469+08:00",
+    "requestPhaseElapsedMs": 9117.961,
+    "loadWorkingSet": 511934464,
+    "appCpuSeconds": 212.5625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      64,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 52.984375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680523264,
+    "appPrivate": 1775149056,
+    "freeMemoryKB": 12261972,
+    "dbCpuSeconds": 13.375,
+    "time": "2026-12-21T21:23:30.5471122+08:00",
+    "requestPhaseElapsedMs": 9618.8704,
+    "loadWorkingSet": 511934464,
+    "appCpuSeconds": 212.5625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      64,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 53.015625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680523264,
+    "appPrivate": 1775149056,
+    "freeMemoryKB": 12263032,
+    "dbCpuSeconds": 13.375,
+    "time": "2026-12-21T21:23:31.0847489+08:00",
+    "requestPhaseElapsedMs": 10152.4399,
+    "loadWorkingSet": 511930368,
+    "appCpuSeconds": 212.5625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      64,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 53.0625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680523264,
+    "appPrivate": 1775149056,
+    "freeMemoryKB": 12285640,
+    "dbCpuSeconds": 13.375,
+    "time": "2026-12-21T21:23:31.6252436+08:00",
+    "requestPhaseElapsedMs": 10698.0973,
+    "loadWorkingSet": 511930368,
+    "appCpuSeconds": 212.5625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 566992896,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      65,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 53.109375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680523264,
+    "appPrivate": 1775149056,
+    "freeMemoryKB": 12279260,
+    "dbCpuSeconds": 13.375,
+    "time": "2026-12-21T21:23:32.1673858+08:00",
+    "requestPhaseElapsedMs": 11231.5992,
+    "loadWorkingSet": 511909888,
+    "appCpuSeconds": 212.625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      65,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 53.15625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680683008,
+    "appPrivate": 1775218688,
+    "freeMemoryKB": 12275704,
+    "dbCpuSeconds": 13.375,
+    "time": "2026-12-21T21:23:32.6687214+08:00",
+    "requestPhaseElapsedMs": 11732.6049,
+    "loadWorkingSet": 511942656,
+    "appCpuSeconds": 212.796875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      65,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 53.21875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680756736,
+    "appPrivate": 1775222784,
+    "freeMemoryKB": 12275084,
+    "dbCpuSeconds": 13.375,
+    "time": "2026-12-21T21:23:33.1555921+08:00",
+    "requestPhaseElapsedMs": 12221.0778,
+    "loadWorkingSet": 511942656,
+    "appCpuSeconds": 212.859375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      65,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 53.34375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680756736,
+    "appPrivate": 1775222784,
+    "freeMemoryKB": 12262272,
+    "dbCpuSeconds": 13.4375,
+    "time": "2026-12-21T21:23:33.6781089+08:00",
+    "requestPhaseElapsedMs": 12754.3343,
+    "loadWorkingSet": 511942656,
+    "appCpuSeconds": 213.03125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      65,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 53.734375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680756736,
+    "appPrivate": 1775222784,
+    "freeMemoryKB": 12264092,
+    "dbCpuSeconds": 13.59375,
+    "time": "2026-12-21T21:23:34.1950475+08:00",
+    "requestPhaseElapsedMs": 13269.5087,
+    "loadWorkingSet": 512036864,
+    "appCpuSeconds": 213.75
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      65,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 53.890625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680756736,
+    "appPrivate": 1775222784,
+    "freeMemoryKB": 12262216,
+    "dbCpuSeconds": 13.640625,
+    "time": "2026-12-21T21:23:34.7067952+08:00",
+    "requestPhaseElapsedMs": 13784.0662,
+    "loadWorkingSet": 512036864,
+    "appCpuSeconds": 213.921875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      66,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 53.953125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680756736,
+    "appPrivate": 1775222784,
+    "freeMemoryKB": 12259368,
+    "dbCpuSeconds": 13.640625,
+    "time": "2026-12-21T21:23:35.2518429+08:00",
+    "requestPhaseElapsedMs": 14330.4735,
+    "loadWorkingSet": 512040960,
+    "appCpuSeconds": 213.921875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      66,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 54.0,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680756736,
+    "appPrivate": 1775222784,
+    "freeMemoryKB": 12198632,
+    "dbCpuSeconds": 13.640625,
+    "time": "2026-12-21T21:23:35.8503888+08:00",
+    "requestPhaseElapsedMs": 14921.2793,
+    "loadWorkingSet": 512040960,
+    "appCpuSeconds": 213.921875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      66,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 54.046875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680756736,
+    "appPrivate": 1775222784,
+    "freeMemoryKB": 12224416,
+    "dbCpuSeconds": 13.640625,
+    "time": "2026-12-21T21:23:36.4125022+08:00",
+    "requestPhaseElapsedMs": 15486.5385,
+    "loadWorkingSet": 512069632,
+    "appCpuSeconds": 213.921875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      66,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 54.09375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680789504,
+    "appPrivate": 1775222784,
+    "freeMemoryKB": 12197700,
+    "dbCpuSeconds": 13.640625,
+    "time": "2026-12-21T21:23:36.9352448+08:00",
+    "requestPhaseElapsedMs": 16013.2465,
+    "loadWorkingSet": 511688704,
+    "appCpuSeconds": 214.015625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      66,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 54.515625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1680789504,
+    "appPrivate": 1775222784,
+    "freeMemoryKB": 12192092,
+    "dbCpuSeconds": 13.875,
+    "time": "2026-12-21T21:23:37.4632568+08:00",
+    "requestPhaseElapsedMs": 16532.3777,
+    "loadWorkingSet": 508067840,
+    "appCpuSeconds": 214.75
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      67,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 54.65625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1691422720,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12184472,
+    "dbCpuSeconds": 13.96875,
+    "time": "2026-12-21T21:23:37.9705072+08:00",
+    "requestPhaseElapsedMs": 17036.5868,
+    "loadWorkingSet": 508137472,
+    "appCpuSeconds": 214.953125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      67,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 55.0,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692020736,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12185324,
+    "dbCpuSeconds": 14.375,
+    "time": "2026-12-21T21:23:38.4738610+08:00",
+    "requestPhaseElapsedMs": 17544.3568,
+    "loadWorkingSet": 508137472,
+    "appCpuSeconds": 216.609375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      67,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 55.21875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12181116,
+    "dbCpuSeconds": 14.6875,
+    "time": "2026-12-21T21:23:38.9552650+08:00",
+    "requestPhaseElapsedMs": 18033.9704,
+    "loadWorkingSet": 508137472,
+    "appCpuSeconds": 217.359375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      67,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 55.265625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12161012,
+    "dbCpuSeconds": 14.6875,
+    "time": "2026-12-21T21:23:39.4700552+08:00",
+    "requestPhaseElapsedMs": 18538.8007,
+    "loadWorkingSet": 508137472,
+    "appCpuSeconds": 217.359375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      67,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 55.515625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12164452,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:39.9838429+08:00",
+    "requestPhaseElapsedMs": 19058.1242,
+    "loadWorkingSet": 508141568,
+    "appCpuSeconds": 217.78125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      67,
+      27,
+      5
+    ],
+    "loadCpuSeconds": 55.546875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12147688,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:40.4703679+08:00",
+    "requestPhaseElapsedMs": 19542.5692,
+    "loadWorkingSet": 508268544,
+    "appCpuSeconds": 217.78125
+  },
+  {
+    "phase": "complete",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-2",
+    "loadGcCollections": [
+      68,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 55.71875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12146400,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:40.9785941+08:00",
+    "requestPhaseElapsedMs": 20006.9004,
+    "loadWorkingSet": 509898752,
+    "appCpuSeconds": 217.78125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 56.6875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12118040,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:41.5343584+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 538247168,
+    "appCpuSeconds": 217.84375
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 57.046875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12118492,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:42.0437163+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 538447872,
+    "appCpuSeconds": 217.875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 57.28125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12115680,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:42.5207702+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 538705920,
+    "appCpuSeconds": 217.90625
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 57.578125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12118420,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:43.0640330+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 538775552,
+    "appCpuSeconds": 217.9375
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 58.015625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12134424,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:43.5701275+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 539172864,
+    "appCpuSeconds": 217.953125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 58.328125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12156220,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:44.0823669+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 540073984,
+    "appCpuSeconds": 217.984375
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 58.765625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12155968,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:44.5879624+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 540102656,
+    "appCpuSeconds": 218.0
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 59.03125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12197408,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:45.0918892+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 540196864,
+    "appCpuSeconds": 218.03125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 59.421875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692049408,
+    "appPrivate": 1775230976,
+    "freeMemoryKB": 12196484,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:45.5841668+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 540512256,
+    "appCpuSeconds": 218.046875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 59.671875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692000256,
+    "appPrivate": 1775153152,
+    "freeMemoryKB": 12198020,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:46.1252805+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 540676096,
+    "appCpuSeconds": 218.078125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 60.21875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692000256,
+    "appPrivate": 1775153152,
+    "freeMemoryKB": 12197820,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:46.6455571+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 540741632,
+    "appCpuSeconds": 218.09375
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 60.75,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692000256,
+    "appPrivate": 1775153152,
+    "freeMemoryKB": 12196848,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:47.1542925+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 540819456,
+    "appCpuSeconds": 218.125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 61.15625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692000256,
+    "appPrivate": 1775153152,
+    "freeMemoryKB": 12196568,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:47.6655448+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 541048832,
+    "appCpuSeconds": 218.140625
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 61.484375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692000256,
+    "appPrivate": 1775153152,
+    "freeMemoryKB": 12195776,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:48.1473788+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 541437952,
+    "appCpuSeconds": 218.1875
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      69,
+      28,
+      5
+    ],
+    "loadCpuSeconds": 61.984375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1692000256,
+    "appPrivate": 1775153152,
+    "freeMemoryKB": 12197516,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:48.6390664+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 541716480,
+    "appCpuSeconds": 218.203125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      70,
+      29,
+      5
+    ],
+    "loadCpuSeconds": 63.109375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1691992064,
+    "appPrivate": 1775153152,
+    "freeMemoryKB": 12192784,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:49.1873487+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 544251904,
+    "appCpuSeconds": 218.34375
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      70,
+      29,
+      5
+    ],
+    "loadCpuSeconds": 65.34375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1691971584,
+    "appPrivate": 1775153152,
+    "freeMemoryKB": 12185536,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:49.7519577+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 543977472,
+    "appCpuSeconds": 218.78125
+  },
+  {
+    "phase": "preconnect",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      70,
+      29,
+      5
+    ],
+    "loadCpuSeconds": 66.75,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1691951104,
+    "appPrivate": 1775153152,
+    "freeMemoryKB": 12154872,
+    "dbCpuSeconds": 14.78125,
+    "time": "2026-12-21T21:23:50.2736689+08:00",
+    "requestPhaseElapsedMs": 0.0,
+    "loadWorkingSet": 545181696,
+    "appCpuSeconds": 219.109375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      80,
+      35,
+      5
+    ],
+    "loadCpuSeconds": 70.90625,
+    "loadThreadPoolPending": 4294,
+    "appWorkingSet": 1769955328,
+    "appPrivate": 1852551168,
+    "freeMemoryKB": 12069552,
+    "dbCpuSeconds": 16.046875,
+    "time": "2026-12-21T21:23:51.0066582+08:00",
+    "requestPhaseElapsedMs": 389.148,
+    "loadWorkingSet": 585555968,
+    "appCpuSeconds": 224.59375
+  },
+  {
+    "phase": "connection_cleanup",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      87,
+      40,
+      5
+    ],
+    "loadCpuSeconds": 73.78125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773617152,
+    "appPrivate": 1853259776,
+    "freeMemoryKB": 11982440,
+    "dbCpuSeconds": 18.171875,
+    "time": "2026-12-21T21:23:51.9348645+08:00",
+    "requestPhaseElapsedMs": 1010.1093,
+    "loadWorkingSet": 619782144,
+    "appCpuSeconds": 234.84375
+  },
+  {
+    "phase": "connection_cleanup",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      87,
+      40,
+      5
+    ],
+    "loadCpuSeconds": 74.4375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773617152,
+    "appPrivate": 1853259776,
+    "freeMemoryKB": 11985648,
+    "dbCpuSeconds": 18.171875,
+    "time": "2026-12-21T21:23:52.5697253+08:00",
+    "requestPhaseElapsedMs": 1010.1093,
+    "loadWorkingSet": 618139648,
+    "appCpuSeconds": 236.265625
+  },
+  {
+    "phase": "complete",
+    "dbWorkingSet": 567185408,
+    "trial": "preconnected-10000-2",
+    "loadGcCollections": [
+      87,
+      40,
+      5
+    ],
+    "loadCpuSeconds": 74.640625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773617152,
+    "appPrivate": 1853259776,
+    "freeMemoryKB": 12013176,
+    "dbCpuSeconds": 18.1875,
+    "time": "2026-12-21T21:23:53.0535997+08:00",
+    "requestPhaseElapsedMs": 1010.1093,
+    "loadWorkingSet": 633061376,
+    "appCpuSeconds": 236.34375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      89,
+      42,
+      6
+    ],
+    "loadCpuSeconds": 74.875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773617152,
+    "appPrivate": 1853259776,
+    "freeMemoryKB": 12021664,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:53.6617257+08:00",
+    "requestPhaseElapsedMs": 339.3487,
+    "loadWorkingSet": 614739968,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      89,
+      42,
+      6
+    ],
+    "loadCpuSeconds": 74.921875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773617152,
+    "appPrivate": 1853259776,
+    "freeMemoryKB": 12025992,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:54.1585438+08:00",
+    "requestPhaseElapsedMs": 838.902,
+    "loadWorkingSet": 615776256,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      90,
+      43,
+      6
+    ],
+    "loadCpuSeconds": 74.984375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773617152,
+    "appPrivate": 1853259776,
+    "freeMemoryKB": 12038160,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:54.7054859+08:00",
+    "requestPhaseElapsedMs": 1385.3445,
+    "loadWorkingSet": 608002048,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      90,
+      43,
+      6
+    ],
+    "loadCpuSeconds": 75.015625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773617152,
+    "appPrivate": 1853259776,
+    "freeMemoryKB": 12038580,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:55.2002169+08:00",
+    "requestPhaseElapsedMs": 1884.8766,
+    "loadWorkingSet": 608006144,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      90,
+      43,
+      6
+    ],
+    "loadCpuSeconds": 75.046875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773617152,
+    "appPrivate": 1853259776,
+    "freeMemoryKB": 12043592,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:55.6969212+08:00",
+    "requestPhaseElapsedMs": 2381.9151,
+    "loadWorkingSet": 608006144,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      90,
+      43,
+      6
+    ],
+    "loadCpuSeconds": 75.109375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773580288,
+    "appPrivate": 1853194240,
+    "freeMemoryKB": 12043116,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:56.1972209+08:00",
+    "requestPhaseElapsedMs": 2883.9825,
+    "loadWorkingSet": 608006144,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      90,
+      43,
+      6
+    ],
+    "loadCpuSeconds": 75.15625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773543424,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12049248,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:56.7016760+08:00",
+    "requestPhaseElapsedMs": 3384.3554,
+    "loadWorkingSet": 608006144,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      90,
+      43,
+      6
+    ],
+    "loadCpuSeconds": 75.1875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773543424,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12051492,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:57.2087785+08:00",
+    "requestPhaseElapsedMs": 3886.0404,
+    "loadWorkingSet": 608010240,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      91,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 75.25,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773543424,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12053060,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:57.7489135+08:00",
+    "requestPhaseElapsedMs": 4435.6507,
+    "loadWorkingSet": 603844608,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      91,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 75.28125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773543424,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12060536,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:58.2184566+08:00",
+    "requestPhaseElapsedMs": 4906.2069,
+    "loadWorkingSet": 603906048,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      91,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 75.296875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773543424,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12054556,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:58.7311048+08:00",
+    "requestPhaseElapsedMs": 5417.3715,
+    "loadWorkingSet": 603906048,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      91,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 75.34375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773543424,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12051900,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:59.2428244+08:00",
+    "requestPhaseElapsedMs": 5919.2603,
+    "loadWorkingSet": 603951104,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      91,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 75.390625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773543424,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12055132,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:23:59.7506870+08:00",
+    "requestPhaseElapsedMs": 6431.6312,
+    "loadWorkingSet": 603951104,
+    "appCpuSeconds": 236.375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      92,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 75.4375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773543424,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12050600,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:24:00.2548071+08:00",
+    "requestPhaseElapsedMs": 6927.8746,
+    "loadWorkingSet": 601346048,
+    "appCpuSeconds": 236.40625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      92,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 75.46875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773543424,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12050520,
+    "dbCpuSeconds": 18.21875,
+    "time": "2026-12-21T21:24:00.7718225+08:00",
+    "requestPhaseElapsedMs": 7459.5779,
+    "loadWorkingSet": 601346048,
+    "appCpuSeconds": 236.40625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      92,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 75.765625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773543424,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12051912,
+    "dbCpuSeconds": 18.25,
+    "time": "2026-12-21T21:24:01.2595748+08:00",
+    "requestPhaseElapsedMs": 7943.2605,
+    "loadWorkingSet": 601346048,
+    "appCpuSeconds": 236.65625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      92,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 76.734375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1773543424,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12053516,
+    "dbCpuSeconds": 19.0,
+    "time": "2026-12-21T21:24:01.7816933+08:00",
+    "requestPhaseElapsedMs": 8457.2911,
+    "loadWorkingSet": 601407488,
+    "appCpuSeconds": 239.03125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      92,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 77.28125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1776939008,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12052208,
+    "dbCpuSeconds": 19.671875,
+    "time": "2026-12-21T21:24:02.2933740+08:00",
+    "requestPhaseElapsedMs": 8975.4967,
+    "loadWorkingSet": 601468928,
+    "appCpuSeconds": 240.953125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      92,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 77.640625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12053080,
+    "dbCpuSeconds": 19.84375,
+    "time": "2026-12-21T21:24:02.8050102+08:00",
+    "requestPhaseElapsedMs": 9490.0843,
+    "loadWorkingSet": 602914816,
+    "appCpuSeconds": 241.53125
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      93,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 79.203125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12054460,
+    "dbCpuSeconds": 20.59375,
+    "time": "2026-12-21T21:24:03.3046877+08:00",
+    "requestPhaseElapsedMs": 9988.8041,
+    "loadWorkingSet": 602968064,
+    "appCpuSeconds": 243.71875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      93,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 84.984375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12054940,
+    "dbCpuSeconds": 20.921875,
+    "time": "2026-12-21T21:24:03.8055684+08:00",
+    "requestPhaseElapsedMs": 10482.2621,
+    "loadWorkingSet": 603062272,
+    "appCpuSeconds": 245.40625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      93,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 88.296875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12066628,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:04.2941889+08:00",
+    "requestPhaseElapsedMs": 10969.6894,
+    "loadWorkingSet": 603123712,
+    "appCpuSeconds": 245.40625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      94,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 88.640625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12072576,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:04.8065186+08:00",
+    "requestPhaseElapsedMs": 11485.4547,
+    "loadWorkingSet": 603377664,
+    "appCpuSeconds": 245.40625
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      94,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 88.765625,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12073292,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:05.3074348+08:00",
+    "requestPhaseElapsedMs": 11994.4304,
+    "loadWorkingSet": 603377664,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567185408,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      94,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 88.8125,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12075592,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:05.7813481+08:00",
+    "requestPhaseElapsedMs": 12463.6198,
+    "loadWorkingSet": 603443200,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      94,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 88.84375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12074600,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:06.2740072+08:00",
+    "requestPhaseElapsedMs": 12950.5381,
+    "loadWorkingSet": 603475968,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      94,
+      44,
+      6
+    ],
+    "loadCpuSeconds": 89.609375,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12075212,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:06.7782860+08:00",
+    "requestPhaseElapsedMs": 13458.6942,
+    "loadWorkingSet": 603480064,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      95,
+      45,
+      7
+    ],
+    "loadCpuSeconds": 95.0625,
+    "loadThreadPoolPending": 388,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12288208,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:07.3554780+08:00",
+    "requestPhaseElapsedMs": 14038.2323,
+    "loadWorkingSet": 399085568,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      95,
+      45,
+      7
+    ],
+    "loadCpuSeconds": 99.703125,
+    "loadThreadPoolPending": 816,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12289124,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:07.8301860+08:00",
+    "requestPhaseElapsedMs": 14513.1372,
+    "loadWorkingSet": 400244736,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      95,
+      45,
+      7
+    ],
+    "loadCpuSeconds": 102.203125,
+    "loadThreadPoolPending": 869,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12268504,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:08.3525644+08:00",
+    "requestPhaseElapsedMs": 15037.5684,
+    "loadWorkingSet": 400621568,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      95,
+      45,
+      7
+    ],
+    "loadCpuSeconds": 103.28125,
+    "loadThreadPoolPending": 870,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12270704,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:08.8557494+08:00",
+    "requestPhaseElapsedMs": 15539.6847,
+    "loadWorkingSet": 400625664,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      95,
+      45,
+      7
+    ],
+    "loadCpuSeconds": 104.40625,
+    "loadThreadPoolPending": 871,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12266596,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:09.4109533+08:00",
+    "requestPhaseElapsedMs": 16098.4953,
+    "loadWorkingSet": 400625664,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      95,
+      45,
+      7
+    ],
+    "loadCpuSeconds": 106.171875,
+    "loadThreadPoolPending": 870,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12270568,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:09.9898717+08:00",
+    "requestPhaseElapsedMs": 16675.5123,
+    "loadWorkingSet": 400625664,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      96,
+      45,
+      7
+    ],
+    "loadCpuSeconds": 108.109375,
+    "loadThreadPoolPending": 869,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12269320,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:10.5127204+08:00",
+    "requestPhaseElapsedMs": 17194.5042,
+    "loadWorkingSet": 403636224,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      96,
+      45,
+      7
+    ],
+    "loadCpuSeconds": 109.234375,
+    "loadThreadPoolPending": 871,
+    "appWorkingSet": 1777233920,
+    "appPrivate": 1853124608,
+    "freeMemoryKB": 12261992,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:11.0376785+08:00",
+    "requestPhaseElapsedMs": 17720.436,
+    "loadWorkingSet": 403636224,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      96,
+      45,
+      7
+    ],
+    "loadCpuSeconds": 111.71875,
+    "loadThreadPoolPending": 849,
+    "appWorkingSet": 1777184768,
+    "appPrivate": 1853046784,
+    "freeMemoryKB": 12261316,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:11.5484946+08:00",
+    "requestPhaseElapsedMs": 18235.9946,
+    "loadWorkingSet": 403644416,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      96,
+      45,
+      7
+    ],
+    "loadCpuSeconds": 113.234375,
+    "loadThreadPoolPending": 849,
+    "appWorkingSet": 1777184768,
+    "appPrivate": 1853046784,
+    "freeMemoryKB": 12261500,
+    "dbCpuSeconds": 20.9375,
+    "time": "2026-12-21T21:24:12.0921314+08:00",
+    "requestPhaseElapsedMs": 18773.4285,
+    "loadWorkingSet": 403697664,
+    "appCpuSeconds": 245.421875
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      96,
+      45,
+      7
+    ],
+    "loadCpuSeconds": 114.109375,
+    "loadThreadPoolPending": 850,
+    "appWorkingSet": 1777184768,
+    "appPrivate": 1853046784,
+    "freeMemoryKB": 12218964,
+    "dbCpuSeconds": 20.953125,
+    "time": "2026-12-21T21:24:12.6123862+08:00",
+    "requestPhaseElapsedMs": 19296.0521,
+    "loadWorkingSet": 403697664,
+    "appCpuSeconds": 245.4375
+  },
+  {
+    "phase": "requests",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      96,
+      45,
+      7
+    ],
+    "loadCpuSeconds": 114.90625,
+    "loadThreadPoolPending": 851,
+    "appWorkingSet": 1777184768,
+    "appPrivate": 1853046784,
+    "freeMemoryKB": 12179188,
+    "dbCpuSeconds": 20.953125,
+    "time": "2026-12-21T21:24:13.1316152+08:00",
+    "requestPhaseElapsedMs": 19817.2494,
+    "loadWorkingSet": 403697664,
+    "appCpuSeconds": 245.4375
+  },
+  {
+    "phase": "complete",
+    "dbWorkingSet": 567119872,
+    "trial": "warmup-3",
+    "loadGcCollections": [
+      97,
+      46,
+      7
+    ],
+    "loadCpuSeconds": 117.671875,
+    "loadThreadPoolPending": 0,
+    "appWorkingSet": 1777184768,
+    "appPrivate": 1853046784,
+    "freeMemoryKB": 11793988,
+    "dbCpuSeconds": 20.96875,
+    "time": "2026-12-21T21:24:13.7239653+08:00",
+    "requestPhaseElapsedMs": 20317.0935,
+    "loadWorkingSet": 404865024,
+    "appCpuSeconds": 245.484375
+  }
+]

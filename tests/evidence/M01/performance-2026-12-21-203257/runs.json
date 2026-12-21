@@ -1,0 +1,32 @@
+[
+  {
+    "name": "login_warmup",
+    "elapsedSeconds": 5.2813647,
+    "pass": true
+  },
+  {
+    "name": "register_5rps",
+    "elapsedSeconds": 20.2836041,
+    "pass": false
+  },
+  {
+    "name": "register_10rps",
+    "elapsedSeconds": 20.2133275,
+    "pass": false
+  },
+  {
+    "name": "register_20rps",
+    "elapsedSeconds": 20.3108191,
+    "pass": false
+  },
+  {
+    "name": "login_10rps",
+    "elapsedSeconds": 20.4455525,
+    "pass": true
+  },
+  {
+    "name": "login_20rps",
+    "elapsedSeconds": 20.2618665,
+    "pass": false
+  }
+]

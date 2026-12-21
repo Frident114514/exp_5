@@ -1,0 +1,17 @@
+[
+  {
+    "elapsedSeconds": 181.9244529,
+    "name": "warmup-1",
+    "pass": true
+  },
+  {
+    "elapsedSeconds": 3.0662095,
+    "name": "preconnected-1000-1",
+    "pass": true
+  },
+  {
+    "elapsedSeconds": 10.4707718,
+    "name": "recovery-100rps",
+    "pass": true
+  }
+]

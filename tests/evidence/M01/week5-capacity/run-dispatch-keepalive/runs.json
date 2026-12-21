@@ -1,0 +1,27 @@
+[
+  {
+    "pass": true,
+    "elapsedSeconds": 20.5068407,
+    "name": "warmup-1"
+  },
+  {
+    "pass": false,
+    "elapsedSeconds": 20.687858,
+    "name": "preconnected-10000-1"
+  },
+  {
+    "pass": true,
+    "elapsedSeconds": 20.2587086,
+    "name": "warmup-2"
+  },
+  {
+    "pass": true,
+    "elapsedSeconds": 12.066468,
+    "name": "preconnected-10000-2"
+  },
+  {
+    "pass": false,
+    "elapsedSeconds": 20.658193,
+    "name": "warmup-3"
+  }
+]

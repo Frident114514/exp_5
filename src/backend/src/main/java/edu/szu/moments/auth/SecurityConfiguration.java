@@ -82,7 +82,7 @@ class SecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http, UserRepository users, ObjectMapper mapper,
+    SecurityFilterChain apiSecurity(HttpSecurity http, UserAuthStateReader users, ObjectMapper mapper,
                                     AuthAdmission admission, M01Diagnostics diagnostics) throws Exception {
         return http.csrf(AbstractHttpConfigurer::disable)
                 .addFilterBefore(new AuthLoadFilter(admission, mapper, diagnostics), BearerTokenAuthenticationFilter.class)
@@ -118,7 +118,7 @@ class SecurityConfiguration {
                 .build();
     }
 
-    private static AbstractAuthenticationToken authenticate(Jwt jwt, UserRepository users, M01Diagnostics diagnostics) {
+    private static AbstractAuthenticationToken authenticate(Jwt jwt, UserAuthStateReader users, M01Diagnostics diagnostics) {
         Object version = jwt.getClaims().get("ver");
         if (!(version instanceof Integer || version instanceof Long)) {
             throw new InvalidBearerTokenException("Invalid token version");
@@ -129,7 +129,7 @@ class SecurityConfiguration {
         } catch (NumberFormatException failure) {
             throw new InvalidBearerTokenException("Invalid token subject");
         }
-        UserAuthState user = diagnostics.databaseLookup(() -> users.findAuthState(id))
+        UserAuthState user = diagnostics.databaseLookup(() -> users.findById(id))
                 .orElseThrow(() -> new InvalidBearerTokenException("Unknown user"));
         if (!user.active() || user.tokenVersion() != ((Number) version).longValue()) {
             throw new InvalidBearerTokenException("Inactive token");

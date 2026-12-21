@@ -1,0 +1,67 @@
+[
+  {
+    "name": "warmup-1",
+    "elapsedSeconds": 20.5498377,
+    "pass": true
+  },
+  {
+    "name": "preconnected-1000-1",
+    "elapsedSeconds": 2.5449565,
+    "pass": true
+  },
+  {
+    "name": "preconnected-5000-1",
+    "elapsedSeconds": 12.8617301,
+    "pass": true
+  },
+  {
+    "name": "preconnected-10000-1",
+    "elapsedSeconds": 19.8206682,
+    "pass": true
+  },
+  {
+    "name": "warmup-2",
+    "elapsedSeconds": 20.4366304,
+    "pass": true
+  },
+  {
+    "name": "preconnected-1000-2",
+    "elapsedSeconds": 2.7321489,
+    "pass": true
+  },
+  {
+    "name": "preconnected-5000-2",
+    "elapsedSeconds": 6.0562859,
+    "pass": true
+  },
+  {
+    "name": "preconnected-10000-2",
+    "elapsedSeconds": 10.5438113,
+    "pass": true
+  },
+  {
+    "name": "warmup-3",
+    "elapsedSeconds": 20.2785215,
+    "pass": true
+  },
+  {
+    "name": "preconnected-1000-3",
+    "elapsedSeconds": 2.7174498,
+    "pass": true
+  },
+  {
+    "name": "preconnected-5000-3",
+    "elapsedSeconds": 9.4916644,
+    "pass": true
+  },
+  {
+    "name": "preconnected-10000-3",
+    "elapsedSeconds": 19.8687486,
+    "pass": true
+  },
+  {
+    "name": "recovery-100rps",
+    "elapsedSeconds": 10.1189682,
+    "pass": true
+  }
+]

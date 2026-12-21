@@ -1,0 +1,40 @@
+{
+  "engine": "dotnet-preconnected-http11-v2",
+  "trial": "preconnected-5000-2",
+  "mode": "me",
+  "scheduled": 5000,
+  "connectionPolicy": "close",
+  "connectionReuse": false,
+  "requests": 5000,
+  "success": 5000,
+  "successRate": 1,
+  "rejected429": 0,
+  "rejected503": 0,
+  "transportErrors": 0,
+  "failures": {},
+  "invalid200": 0,
+  "dropped": 0,
+  "connectionsEstablished": 5000,
+  "fullyWritten": 5000,
+  "maxActiveTasks": 1497,
+  "maxWrittenAwaitingObservedComplete": 1497,
+  "clientWrittenResponseIntervalPeak": 1497,
+  "intervalMeaning": "client observed socket write completion to HTTP message read completion; not server execution or wire timestamps",
+  "writeStartSpreadMs": 470.943,
+  "writeCompletedSpreadMs": 471.208,
+  "firstObservedResponseByteMs": 11.3799,
+  "firstCompleteResponseMs": 11.7114,
+  "elapsedSeconds": 0.4777131,
+  "successfulRps": 10466.533155569734,
+  "successP95Ms": 135.5381,
+  "successP99Ms": 142.10450000000003,
+  "successIncludingParseP95Ms": 135.6017,
+  "latencyByStatus": {
+    "200": {
+      "count": 5000,
+      "p95Ms": 135.5381,
+      "p99Ms": 142.10450000000003
+    }
+  },
+  "pass": true
+}

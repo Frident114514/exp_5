@@ -1,0 +1,41 @@
+{
+  "engine": "dotnet-httpclient-v2",
+  "trial": "login_10rps",
+  "mode": "login",
+  "scheduled": 200,
+  "connectionPolicy": "close",
+  "connectionReuse": false,
+  "requests": 200,
+  "success": 200,
+  "successRate": 1,
+  "rejected429": 0,
+  "rejected503": 0,
+  "transportErrors": 0,
+  "failures": {},
+  "invalid200": 0,
+  "invalidExpectedStatus": 0,
+  "dropped": 0,
+  "connectionsEstablished": 0,
+  "fullyWritten": 0,
+  "maxActiveTasks": 2,
+  "maxWrittenAwaitingObservedComplete": 0,
+  "clientWrittenResponseIntervalPeak": 0,
+  "intervalMeaning": "client observed socket write completion to HTTP message read completion; not server execution or wire timestamps",
+  "writeStartSpreadMs": 19914.6913,
+  "writeCompletedSpreadMs": -1,
+  "firstObservedResponseByteMs": -1,
+  "firstCompleteResponseMs": 136.6803,
+  "elapsedSeconds": 20.0420789,
+  "successfulRps": 9.979004722908261,
+  "successP95Ms": 135.54880000000048,
+  "successP99Ms": 138.5656999999992,
+  "successIncludingParseP95Ms": 135.5666000000001,
+  "latencyByStatus": {
+    "200": {
+      "count": 200,
+      "p95Ms": 135.54880000000048,
+      "p99Ms": 138.5656999999992
+    }
+  },
+  "pass": true
+}

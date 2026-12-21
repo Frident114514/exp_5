@@ -1,0 +1,19 @@
+{
+  "database": "MySQL 8.4.13",
+  "authConcurrency": 4,
+  "meConcurrency": 64,
+  "dbPool": 20,
+  "users": 10000,
+  "authRate": 10,
+  "engine": "dotnet-async-http",
+  "authBurst": 20,
+  "logicalProcessors": 32,
+  "cpu": "AMD Ryzen 9 8945HX with Radeon Graphics        ",
+  "memoryBytes": 33605316608,
+  "date": "2026-12-21T21:17:45.7380210+08:00",
+  "profile": "high-concurrency",
+  "topology": "dotnet load client Java MySQL on same Windows machine",
+  "httpConnections": 16384,
+  "dotnet": "11.0.0",
+  "javaHeapMax": "2g"
+}

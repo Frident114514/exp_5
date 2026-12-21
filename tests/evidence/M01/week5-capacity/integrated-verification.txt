@@ -1,0 +1,28 @@
+Base: c9c63cc plus M01 JDBC/query and load script changes
+Runtime: Java 21, isolated MySQL 8.4, MOMENTS_LLM_ENABLED=false
+Command: src/backend/scripts/verify_mysql.ps1 -MysqlBin D:/MomentsPreview/mysql84/bin
+
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.419 s -- in edu.szu.moments.api.M01DiagnosticsTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 25.91 s -- in edu.szu.moments.appointments.AppointmentMediaSearchRegressionTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.479 s -- in edu.szu.moments.appointments.AppointmentMutualAidTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.689 s -- in edu.szu.moments.appointments.AppointmentPersistenceIntegrationTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.078 s -- in edu.szu.moments.appointments.AppointmentServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.067 s -- in edu.szu.moments.appointments.AppointmentWorkflowTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.609 s -- in edu.szu.moments.auth.AuthAdmissionTest
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 26.02 s -- in edu.szu.moments.auth.AuthIntegrationTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 34.70 s -- in edu.szu.moments.auth.InterestRecommendationIntegrationTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.272 s -- in edu.szu.moments.auth.ProfileIntegrationTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.801 s -- in edu.szu.moments.auth.SocialStatisticsIntegrationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.472 s -- in edu.szu.moments.content.ContentHttpIntegrationTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.369 s -- in edu.szu.moments.content.SensitiveWordServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in edu.szu.moments.interaction.PostStatsTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.22 s -- in edu.szu.moments.media.MediaMainAppIntegrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.443 s -- in edu.szu.moments.mutualaid.HelpRequestServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.045 s -- in edu.szu.moments.mutualaid.MutualAidContextTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.861 s -- in edu.szu.moments.mutualaid.MutualAidPersistenceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.933 s -- in edu.szu.moments.mutualaid.MutualAidWeek4IntegrationTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in edu.szu.moments.posts.PostFilterKindTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.10 s -- in edu.szu.moments.posts.WeekThreeFeedIntegrationTest
+[INFO] Tests run: 143, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  03:05 min
