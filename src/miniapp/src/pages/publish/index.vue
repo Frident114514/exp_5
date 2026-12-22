@@ -316,6 +316,7 @@ type UploadStatus = 'uploading' | 'done' | 'failed'
 
 interface MediaDraft {
   localId: string
+  fileName?: string
   tempPath: string
   previewPath: string
   kind: MediaKind
@@ -534,6 +535,7 @@ function validateChosen(item: ChosenMedia): boolean {
 function pushMedia(chosen: ChosenMedia): void {
   const draft: MediaDraft = {
     localId: `media_${Date.now()}_${sequence++}`,
+    fileName: chosen.name,
     tempPath: chosen.path,
     previewPath: chosen.path,
     kind: chosen.kind,
@@ -583,7 +585,7 @@ async function uploadOne(item: MediaDraft): Promise<void> {
   try {
     const result = await uploadMedia(item.tempPath, (percent) => {
       item.progress = percent
-    })
+    }, item.fileName)
     item.mediaId = result.mediaId
     item.url = result.url
     item.status = 'done'

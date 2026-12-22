@@ -52,6 +52,38 @@ class MediaMainAppIntegrationTest {
     @Autowired MediaService mediaService;
 
     @Test
+    void multipartVideoCanBeUploadedAndReadThroughMainApp() {
+        String account = "m03_parts_" + UUID.randomUUID().toString().substring(0, 8);
+        registerAndGetId(account);
+        String token = loginToken(account);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        byte[] video = createTestMp4(1500);
+        var init = http.postForEntity(API + "/media/multipart/init", new HttpEntity<>(Map.of(
+            "fileName", "camera.mp4", "mimeType", "video/mp4", "totalSize", video.length, "totalParts", 2
+        ), headers), JsonNode.class);
+        assertThat(init.getStatusCode()).isEqualTo(HttpStatus.OK);
+        String path = API + "/media/multipart/" + init.getBody().path("data").path("uploadId").asText();
+        HttpHeaders binaryHeaders = new HttpHeaders();
+        binaryHeaders.setBearerAuth(token);
+        binaryHeaders.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        for (int part = 1; part <= 2; part++) {
+            byte[] chunk = Arrays.copyOfRange(video, (part - 1) * 750, part * 750);
+            var sent = http.exchange(path + "/parts/" + part, HttpMethod.PUT,
+                new HttpEntity<>(chunk, binaryHeaders), JsonNode.class);
+            assertThat(sent.getStatusCode()).isEqualTo(HttpStatus.OK);
+        }
+        var completed = http.postForEntity(path + "/complete", authEntity(token), JsonNode.class);
+        assertThat(completed.getStatusCode()).isEqualTo(HttpStatus.OK);
+        long id = completed.getBody().path("data").path("mediaId").asLong();
+        createPost(token, "分片视频验收", id);
+        var content = http.getForEntity(API + "/media/" + id + "/content", byte[].class);
+        assertThat(content.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(content.getBody()).isEqualTo(video);
+    }
+
+    @Test
     void fullMediaLifecycleThroughMainAppSecurityAndDatabase() throws Exception {
         String userAccount = "m03_u_" + UUID.randomUUID().toString().substring(0, 8);
         String adminAccount = "m03_a_" + UUID.randomUUID().toString().substring(0, 8);

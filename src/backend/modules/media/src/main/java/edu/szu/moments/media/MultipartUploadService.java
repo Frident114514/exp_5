@@ -56,6 +56,7 @@ public class MultipartUploadService {
         this.clock = clock;
     }
 
+    @Transactional
     public MultipartInitResponse init(MultipartInitRequest request) {
         Actor actor = requireUser();
         identity.lockActiveActor(actor);
@@ -105,7 +106,8 @@ public class MultipartUploadService {
 
     public MultipartPartResponse uploadPart(String uploadId, int partNumber, InputStream body, long declaredLength) {
         Actor actor = requireUser();
-        identity.lockActiveActor(actor);
+        // Part bytes are temporary. The completion transaction rechecks the actor
+        // before publishing a media record without locking the user during network I/O.
         Object lock = sessionLocks.computeIfAbsent(uploadId, ignored -> new Object());
         synchronized (lock) {
             SessionMeta meta = requireOwnedSession(uploadId, actor.id());

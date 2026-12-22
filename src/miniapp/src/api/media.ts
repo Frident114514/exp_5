@@ -4,7 +4,7 @@
  * POST /media，multipart/form-data，字段名 file。
  * 动态图片 JPEG/PNG/WebP ≤ 30MB；视频 MP4/MOV ≤ 50MB。上传后状态 PENDING，发布动态时用 mediaId 绑定。
  */
-import { apiErrorFromResponse, createApiError, notifyUnauthorized } from './http.ts'
+import { apiErrorFromResponse, createApiError, del, notifyUnauthorized, post, put } from './http.ts'
 import { buildApiUrl } from '../config/env.ts'
 import { authStore } from '../stores/auth.ts'
 import type { MediaUploadResult } from './types.ts'
@@ -36,16 +36,30 @@ function uploadFailure(message: string): string {
   return '上传连接中断，请稍后重试'
 }
 
-export function uploadMedia(
+const UPLOAD_TIMEOUT_MS = 120_000
+const PART_BYTES = 4 * 1024 * 1024
+
+export async function uploadMedia(
   filePath: string,
   onProgress?: (percent: number) => void,
+  fileName?: string,
 ): Promise<MediaUploadResult> {
+  // #ifdef H5
+  if (filePath.startsWith('blob:')) {
+    const file = await fetch(filePath).then((response) => response.blob()).catch(() => {
+      throw createApiError(0, 'NETWORK_ERROR', '无法读取所选文件，请重新选择')
+    })
+    if (file.size > PART_BYTES) return uploadInParts(file, fileName, onProgress)
+  }
+  // #endif
+
   return new Promise<MediaUploadResult>((resolve, reject) => {
     const token = authStore.token
     const task = uni.uploadFile({
       url: buildApiUrl('/media'),
       filePath,
       name: 'file',
+      timeout: UPLOAD_TIMEOUT_MS,
       header: token ? { Authorization: `Bearer ${token}` } : {},
       success: (res) => {
         const body = parseBody(res.data)
@@ -71,3 +85,39 @@ export function uploadMedia(
     }
   })
 }
+
+// #ifdef H5
+async function uploadInParts(
+  file: Blob,
+  fileName?: string,
+  onProgress?: (percent: number) => void,
+): Promise<MediaUploadResult> {
+  const totalParts = Math.ceil(file.size / PART_BYTES)
+  const { uploadId, maxPartBytes } = await post<{ uploadId: string; maxPartBytes: number }>(
+    '/media/multipart/init',
+    { fileName: fileName || 'upload', mimeType: file.type, totalSize: file.size, totalParts },
+  )
+  const path = `/media/multipart/${encodeURIComponent(uploadId)}`
+  try {
+    if (maxPartBytes < PART_BYTES) throw createApiError(413, 'UNKNOWN_ERROR', '服务端分片上限不足，请稍后重试')
+    for (let index = 0; index < totalParts; index += 1) {
+      const end = Math.min(file.size, (index + 1) * PART_BYTES)
+      const bytes = await file.slice(index * PART_BYTES, end).arrayBuffer()
+      const partPath = `${path}/parts/${index + 1}`
+      const options = { timeout: UPLOAD_TIMEOUT_MS, headers: { 'Content-Type': 'application/octet-stream' } }
+      try {
+        await put(partPath, bytes, options)
+      } catch (error) {
+        // A part can be overwritten at the same index if its response was lost.
+        if ((error as { status?: number })?.status !== 0) throw error
+        await put(partPath, bytes, options)
+      }
+      onProgress?.(Math.min(99, Math.round(end / file.size * 100)))
+    }
+    return await post<MediaUploadResult>(`${path}/complete`, undefined, { timeout: UPLOAD_TIMEOUT_MS })
+  } catch (error) {
+    void del(path).catch(() => {})
+    throw error
+  }
+}
+// #endif
