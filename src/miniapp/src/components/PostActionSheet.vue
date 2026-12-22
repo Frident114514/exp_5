@@ -124,7 +124,7 @@ import { addPostComment, ratePost } from '@/api/interaction.ts'
 import { describeError } from '@/api/errors.ts'
 import { uploadMedia } from '@/api/media.ts'
 import type { Comment, PostRatingResult } from '@/api/types.ts'
-import { chosenMediaFormatError } from '@/utils/mediaRules.ts'
+import { chosenMediaFormatError, POST_IMAGE_MAX_MB } from '@/utils/mediaRules.ts'
 
 const props = withDefaults(
   defineProps<{
@@ -162,7 +162,7 @@ interface CommentImageDraft {
 }
 
 const MAX_COMMENT_IMAGES = 3
-const MAX_COMMENT_IMAGE_BYTES = 10 * 1024 * 1024
+const MAX_COMMENT_IMAGE_BYTES = POST_IMAGE_MAX_MB * 1024 * 1024
 const commentImages = ref<CommentImageDraft[]>([])
 let imageSequence = 0
 /** 同一评论请求重试时复用，修改正文/图片后失效；服务端以此保证不重复创建。 */
@@ -254,7 +254,7 @@ function chooseImages(): void {
           | undefined
         const size = Number(file?.size ?? 0)
         if (size > MAX_COMMENT_IMAGE_BYTES) {
-          error.value = '单张图片不能超过 10MB'
+          error.value = '单张图片不能超过 30 MB'
           continue
         }
         const formatError = chosenMediaFormatError({
@@ -293,7 +293,7 @@ async function uploadImage(item: CommentImageDraft): Promise<void> {
   } catch (err) {
     item.status = 'failed'
     item.error = describeError(err)
-    error.value = '图片上传失败，请重试或删除'
+    error.value = item.error
   }
 }
 
