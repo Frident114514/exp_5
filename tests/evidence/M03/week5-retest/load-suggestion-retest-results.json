@@ -1,0 +1,87 @@
+{
+  "runId": "m03retest1222",
+  "scenario": "suggestion",
+  "vu": 10,
+  "warmupSec": 30,
+  "durationSec": 60,
+  "elapsedMs": 83531,
+  "base": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+  "environment": {
+    "loadHost": "LAPTOP-EB262N51",
+    "platform": "win32",
+    "node": "v22.23.4",
+    "entry": "公网 Tailscale Funnel HTTPS 入口；Node fetch 直连，不经本机 HTTP_PROXY",
+    "serviceVersion": "云端运行版本需主机维护者提供（未从外部接口读取）",
+    "cpuMemoryDbWait": "未采集：负载机在成员电脑，无云服务器权限，需主机维护者提供"
+  },
+  "configuredVu": 10,
+  "measuredPeakInFlight": 0,
+  "rps": 0.05,
+  "requests": {
+    "total": 4,
+    "sample": 4,
+    "warmup": 0
+  },
+  "counts": {
+    "SUCCESS": 2,
+    "CONTENT_ERROR": 1,
+    "EXPECTED_REJECT": 1
+  },
+  "failureRate": 0.25,
+  "latencyMs": {
+    "p50": 19598,
+    "p95": 33095,
+    "p99": 33095,
+    "successP95": 19927
+  },
+  "slaP95Ms": 1000,
+  "stopReason": "观测窗口触发共同规则停止条件：错误率=0.00% P95=19927ms SLA=1000ms [confirmed] 当前档结果保留，不再升档",
+  "firstBreachAt": "2026-12-22T15:11:58.551Z",
+  "byCase": {
+    "S01": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 19927,
+      "p95Ms": 19927
+    },
+    "S02": {
+      "requests": 1,
+      "success": 0,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 1,
+      "p50Ms": 10875,
+      "p95Ms": 10875
+    },
+    "S03": {
+      "requests": 1,
+      "success": 0,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 33095,
+      "p95Ms": 33095
+    },
+    "S04": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 19598,
+      "p95Ms": 19598
+    }
+  },
+  "disk": {
+    "before": null,
+    "after": null,
+    "usableDiskDeltaBytes": null,
+    "imageBytesDelta": null,
+    "videoBytesDelta": null
+  },
+  "csv": "load-suggestion-retest-requests.csv",
+  "note": "HTTP 200 不等于成功；响应体字段/长度/头部已逐请求校验，失败按类型单列。"
+}

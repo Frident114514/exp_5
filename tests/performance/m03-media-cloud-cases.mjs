@@ -18,6 +18,20 @@ import os from 'node:os';
 dns.setDefaultResultOrder('ipv4first');
 
 const BASE = process.env.M03_BASE || 'https://iz6zu9k0toofjez.tail68f89b.ts.net';
+// Funnel 多 IPv4 出口中个别出口 TLS 握手超时；可用 M03_RESOLVE_IP 固定到实测可用出口。
+const RESOLVE_IP = process.env.M03_RESOLVE_IP || '';
+if (RESOLVE_IP) {
+  const host = new URL(BASE).hostname;
+  const origLookup = dns.lookup;
+  dns.lookup = function (hostname, options, callback) {
+    if (hostname === host) {
+      const cb = typeof options === 'function' ? options : callback;
+      if (options && typeof options === 'object' && options.all) return cb(null, [{ address: RESOLVE_IP, family: 4 }]);
+      return cb(null, RESOLVE_IP, 4);
+    }
+    return origLookup.apply(dns, arguments);
+  };
+}
 const RUN_ID = process.env.M03_RUN_ID || 'm03c1222';
 const TOKEN = process.env.M03_TOKEN || '';
 const OTHER = process.env.M03_OTHER_TOKEN || '';
@@ -40,23 +54,30 @@ async function request({ method = 'GET', endpoint, token, headers = {}, body, ra
     h['Content-Type'] = 'application/json'; body = JSON.stringify(body);
   }
   const t0 = Date.now();
-  let status = 0, text = '', buf = Buffer.alloc(0), respHeaders = null, err = null;
-  try {
-    const r = await fetch(BASE + endpoint, { method, headers: h,
-      ...(body !== undefined ? { body } : {}), signal: AbortSignal.timeout(TIMEOUT_MS) });
-    status = r.status; respHeaders = r.headers;
-    buf = Buffer.from(await r.arrayBuffer()); text = buf.toString('utf8');
-  } catch (e) { err = e; }
+  let status = 0, text = '', buf = Buffer.alloc(0), respHeaders = null, err = null, attempts = 0;
+  // 仅重试客户端连接层失败（status=0，Funnel TLS 握手超时），不重试已收到的业务响应。
+  const maxAttempts = Math.max(1, Number(process.env.M03_CONNECT_RETRIES || 2) + 1);
+  for (let a = 0; a < maxAttempts; a++) {
+    attempts = a + 1;
+    try {
+      const r = await fetch(BASE + endpoint, { method, headers: h,
+        ...(body !== undefined ? { body } : {}), signal: AbortSignal.timeout(TIMEOUT_MS) });
+      status = r.status; respHeaders = r.headers;
+      buf = Buffer.from(await r.arrayBuffer()); text = buf.toString('utf8');
+      err = null;
+      break;
+    } catch (e) { err = e; status = 0; }
+  }
   let json = null;
   try { json = JSON.parse(text); } catch { /* 二进制内容 */ }
-  return { status, text, buf, json, headers: respHeaders, durationMs: Date.now() - t0,
+  return { status, text, buf, json, headers: respHeaders, durationMs: Date.now() - t0, attempts,
     error: err ? (err.cause?.message || err.name || 'network') : null };
 }
 
 function add(caseId, name, expect, res, ok, detail = '') {
   cases.push({ caseId, name, method: res.method || 'GET', endpoint: res.endpoint,
     expect, status: res.status, durationMs: res.durationMs, ok,
-    detail: String(detail).slice(0, 220), error: res.error });
+    detail: String(detail).slice(0, 220), error: res.error, attempts: res.attempts || 1 });
 }
 
 async function run(caseId, name, expect, cfg, verdict) {

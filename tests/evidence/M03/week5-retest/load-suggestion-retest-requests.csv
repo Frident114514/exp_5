@@ -1,0 +1,5 @@
+runId,scenario,vu,phase,caseId,method,endpoint,status,classification,durationMs,bytes,note
+m03retest1222,suggestion,1,sample,S01,POST,/api/v1/search/post-suggestions,200,SUCCESS,19927,291,文字/模型成功
+m03retest1222,suggestion,1,sample,S02,POST,/api/v1/search/post-suggestions,200,CONTENT_ERROR,10875,231,想法+图片/规则回退
+m03retest1222,suggestion,1,sample,S03,POST,/api/v1/search/post-suggestions,400,EXPECTED_REJECT,33095,77,只有媒体没有正文/明确失败
+m03retest1222,suggestion,1,sample,S04,POST,/api/v1/search/post-suggestions,200,SUCCESS,19598,308,想法+视频关键帧/模型成功

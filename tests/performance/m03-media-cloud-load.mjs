@@ -21,6 +21,20 @@ import { performance } from 'node:perf_hooks';
 dns.setDefaultResultOrder('ipv4first');
 
 const BASE = process.env.M03_BASE || 'https://iz6zu9k0toofjez.tail68f89b.ts.net';
+// Funnel 多 IPv4 出口中个别出口 TLS 握手超时；可用 M03_RESOLVE_IP 固定到实测可用出口。
+const RESOLVE_IP = process.env.M03_RESOLVE_IP || '';
+if (RESOLVE_IP) {
+  const host = new URL(BASE).hostname;
+  const origLookup = dns.lookup;
+  dns.lookup = function (hostname, options, callback) {
+    if (hostname === host) {
+      const cb = typeof options === 'function' ? options : callback;
+      if (options && typeof options === 'object' && options.all) return cb(null, [{ address: RESOLVE_IP, family: 4 }]);
+      return cb(null, RESOLVE_IP, 4);
+    }
+    return origLookup.apply(dns, arguments);
+  };
+}
 const RUN_ID = process.env.M03_RUN_ID || 'm03c1222';
 const SCENARIO = process.env.M03_SCENARIO || 'read-mixed';
 const VU = Math.max(1, Number(process.env.M03_VU || 10));
@@ -210,12 +224,16 @@ async function worker(vu, deadline, warmupDeadline) {
 
 async function suggestionSeries() {
   // AI 真实调用不进大流量循环；串行最多 10 次，按文字/图片/视频关键帧分类。
-  const plan = [
+  const basePlan = [
     ...Array.from({ length: 3 }, () => ({ kind: '文字', payload: { text: `${RUN_ID} 今天在图书馆看到晚霞`, maxTags: 3 } })),
     ...Array.from({ length: 2 }, () => ({ kind: '想法+图片', payload: { text: `${RUN_ID} 分享一张校园照片`, mediaIds: [IMAGE_ID], maxTags: 3 } })),
     { kind: '只有媒体没有正文', payload: { mediaIds: [IMAGE_ID], maxTags: 3 } },
     ...Array.from({ length: 2 }, () => ({ kind: '想法+视频关键帧', payload: { text: `${RUN_ID} 记录一段校园视频`, mediaIds: [VIDEO_ID], maxTags: 3 } })),
-  ].slice(0, SUGGESTION_LIMIT);
+  ];
+  const KIND_FILTER = (process.env.M03_SUGGESTION_KINDS || '').split(',').map(s => s.trim()).filter(Boolean);
+  const plan = (KIND_FILTER.length
+    ? KIND_FILTER.map(k => basePlan.find(p => p.kind === k)).filter(Boolean)
+    : basePlan).slice(0, SUGGESTION_LIMIT);
   const samples = [];
   for (let k = 0; k < plan.length; k++) {
     const p = plan[k];
@@ -256,7 +274,7 @@ async function suggestionSeries() {
   }
   fs.writeFileSync(path.join(OUT, 'model-samples.json'), JSON.stringify({
     runId: RUN_ID, base: BASE, model: 'glm-5.3-flash（服务端固定配置，客户端未指定）',
-    limit: SUGGESTION_LIMIT, serial: true, noHiddenRetry: true, samples,
+    limit: SUGGESTION_LIMIT, kindFilter: KIND_FILTER, serial: true, noHiddenRetry: true, samples,
     summary: samples.reduce((a, s) => { a[s.outcome] = (a[s.outcome] || 0) + 1; return a; }, {}),
     p50Ms: Math.round(percentile(samples.map(s => s.durationMs), 50)),
     p95Ms: Math.round(percentile(samples.map(s => s.durationMs), 95))

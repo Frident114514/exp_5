@@ -1,0 +1,75 @@
+{
+  "runId": "m03retest1222",
+  "base": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+  "model": "glm-5.3-flash（服务端固定配置，客户端未指定）",
+  "limit": 4,
+  "kindFilter": [
+    "文字",
+    "想法+图片",
+    "只有媒体没有正文",
+    "想法+视频关键帧"
+  ],
+  "serial": true,
+  "noHiddenRetry": true,
+  "samples": [
+    {
+      "caseId": "S01",
+      "kind": "文字",
+      "status": 200,
+      "outcome": "模型成功",
+      "engineMode": "LLM",
+      "hasSuggestedText": true,
+      "suggestedTagCount": 3,
+      "durationMs": 19927,
+      "message": "",
+      "userFacingLeak": false,
+      "error": null
+    },
+    {
+      "caseId": "S02",
+      "kind": "想法+图片",
+      "status": 200,
+      "outcome": "规则回退",
+      "engineMode": "FALLBACK_KEYWORD",
+      "hasSuggestedText": true,
+      "suggestedTagCount": 1,
+      "durationMs": 10875,
+      "message": "",
+      "userFacingLeak": false,
+      "error": null
+    },
+    {
+      "caseId": "S03",
+      "kind": "只有媒体没有正文",
+      "status": 400,
+      "outcome": "明确失败",
+      "engineMode": null,
+      "hasSuggestedText": false,
+      "suggestedTagCount": 0,
+      "durationMs": 33095,
+      "message": "暂时无法根据素材生成建议，请补充文字想法或稍后重试",
+      "userFacingLeak": false,
+      "error": null
+    },
+    {
+      "caseId": "S04",
+      "kind": "想法+视频关键帧",
+      "status": 200,
+      "outcome": "模型成功",
+      "engineMode": "LLM",
+      "hasSuggestedText": true,
+      "suggestedTagCount": 3,
+      "durationMs": 19598,
+      "message": "",
+      "userFacingLeak": false,
+      "error": null
+    }
+  ],
+  "summary": {
+    "模型成功": 2,
+    "规则回退": 1,
+    "明确失败": 1
+  },
+  "p50Ms": 19598,
+  "p95Ms": 33095
+}

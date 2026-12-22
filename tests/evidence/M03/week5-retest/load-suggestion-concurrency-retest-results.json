@@ -1,0 +1,103 @@
+{
+  "runId": "m03retest1222",
+  "scenario": "suggestion-concurrency",
+  "vu": 10,
+  "warmupSec": 30,
+  "durationSec": 60,
+  "elapsedMs": 35167,
+  "base": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+  "environment": {
+    "loadHost": "LAPTOP-EB262N51",
+    "platform": "win32",
+    "node": "v22.23.4",
+    "entry": "公网 Tailscale Funnel HTTPS 入口；Node fetch 直连，不经本机 HTTP_PROXY",
+    "serviceVersion": "云端运行版本需主机维护者提供（未从外部接口读取）",
+    "cpuMemoryDbWait": "未采集：负载机在成员电脑，无云服务器权限，需主机维护者提供"
+  },
+  "configuredVu": 10,
+  "measuredPeakInFlight": 0,
+  "rps": 0.17,
+  "requests": {
+    "total": 6,
+    "sample": 6,
+    "warmup": 0
+  },
+  "counts": {
+    "SUCCESS": 6
+  },
+  "failureRate": 0,
+  "latencyMs": {
+    "p50": 12235,
+    "p95": 35089,
+    "p99": 35089,
+    "successP95": 35089
+  },
+  "slaP95Ms": 1000,
+  "stopReason": "观测窗口触发共同规则停止条件：错误率=0.00% P95=29720ms SLA=1000ms",
+  "firstBreachAt": "2026-12-22T15:13:43.798Z",
+  "byCase": {
+    "C01": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 29720,
+      "p95Ms": 29720
+    },
+    "C02": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 6285,
+      "p95Ms": 6285
+    },
+    "C03": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 12235,
+      "p95Ms": 12235
+    },
+    "C04": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 32057,
+      "p95Ms": 32057
+    },
+    "C05": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 35089,
+      "p95Ms": 35089
+    },
+    "C06": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 5523,
+      "p95Ms": 5523
+    }
+  },
+  "disk": {
+    "before": null,
+    "after": null,
+    "usableDiskDeltaBytes": null,
+    "imageBytesDelta": null,
+    "videoBytesDelta": null
+  },
+  "csv": "load-suggestion-concurrency-retest-requests.csv",
+  "note": "HTTP 200 不等于成功；响应体字段/长度/头部已逐请求校验，失败按类型单列。"
+}
