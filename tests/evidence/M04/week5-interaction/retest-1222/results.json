@@ -1,0 +1,1662 @@
+{
+  "base": "a8f7965",
+  "version": "cloud unknown",
+  "metrics": {
+    "total": {
+      "requests": 164,
+      "success": 155,
+      "rejected": 7,
+      "failed": 2,
+      "p50": 579.4,
+      "p95": 2857.7,
+      "p99": 5829.9
+    },
+    "legacy": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 790.5,
+      "p95": 2857.7,
+      "p99": 2857.7
+    },
+    "yesterday": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 621.5,
+      "p95": 826.6,
+      "p99": 826.6
+    },
+    "reuse": {
+      "requests": 4,
+      "success": 4,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 541.5,
+      "p95": 1653.3,
+      "p99": 1653.3
+    },
+    "verifyId": {
+      "requests": 4,
+      "success": 4,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 403.3,
+      "p95": 1041.6,
+      "p99": 1041.6
+    },
+    "empty": {
+      "requests": 4,
+      "success": 4,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 391.3,
+      "p95": 392.6,
+      "p99": 392.6
+    },
+    "upload": {
+      "requests": 2,
+      "success": 2,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 1440.9,
+      "p95": 3218.9,
+      "p99": 3218.9
+    },
+    "publish": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 541.2,
+      "p95": 628.0,
+      "p99": 628.0
+    },
+    "bytes": {
+      "requests": 2,
+      "success": 2,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 415.7,
+      "p95": 4657.8,
+      "p99": 4657.8
+    },
+    "detail": {
+      "requests": 27,
+      "success": 27,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 402.9,
+      "p95": 1292.9,
+      "p99": 1302.3
+    },
+    "self": {
+      "requests": 1,
+      "success": 0,
+      "rejected": 1,
+      "failed": 0,
+      "p50": 376.3,
+      "p95": 376.3,
+      "p99": 376.3
+    },
+    "legacyAuth": {
+      "requests": 1,
+      "success": 1,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 2100.7,
+      "p95": 2100.7,
+      "p99": 2100.7
+    },
+    "legacyList": {
+      "requests": 1,
+      "success": 1,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 426.7,
+      "p95": 426.7,
+      "p99": 426.7
+    },
+    "legacyMedia": {
+      "requests": 1,
+      "success": 1,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 786.2,
+      "p95": 786.2,
+      "p99": 786.2
+    },
+    "badScore": {
+      "requests": 1,
+      "success": 0,
+      "rejected": 1,
+      "failed": 0,
+      "p50": 2040.2,
+      "p95": 2040.2,
+      "p99": 2040.2
+    },
+    "hotlike": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 2471.6,
+      "p95": 3355.5,
+      "p99": 3355.5
+    },
+    "hot": {
+      "requests": 24,
+      "success": 24,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 996.8,
+      "p95": 3355.5,
+      "p99": 5829.9
+    },
+    "hotrepeat": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 422.6,
+      "p95": 649.3,
+      "p99": 649.3
+    },
+    "hotunlike": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 458.5,
+      "p95": 1008.9,
+      "p99": 1008.9
+    },
+    "hotrestore": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 397.4,
+      "p95": 413.1,
+      "p99": 413.1
+    },
+    "hotcomment": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 590.0,
+      "p95": 1234.3,
+      "p99": 1234.3
+    },
+    "hotretry": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 1575.8,
+      "p95": 1593.8,
+      "p99": 1593.8
+    },
+    "hotscore": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 1016.8,
+      "p95": 1476.3,
+      "p99": 1476.3
+    },
+    "hotedit": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 2162.1,
+      "p95": 5829.9,
+      "p99": 5829.9
+    },
+    "multilike": {
+      "requests": 5,
+      "success": 3,
+      "rejected": 0,
+      "failed": 2,
+      "p50": 431.0,
+      "p95": 4344.7,
+      "p99": 4344.7
+    },
+    "multi": {
+      "requests": 26,
+      "success": 24,
+      "rejected": 0,
+      "failed": 2,
+      "p50": 714.9,
+      "p95": 1914.4,
+      "p99": 4344.7
+    },
+    "adminLogin": {
+      "requests": 1,
+      "success": 1,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 1531.9,
+      "p95": 1531.9,
+      "p99": 1531.9
+    },
+    "adminUsers": {
+      "requests": 1,
+      "success": 1,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 417.7,
+      "p95": 417.7,
+      "p99": 417.7
+    },
+    "multirepeat": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 994.4,
+      "p95": 1018.3,
+      "p99": 1018.3
+    },
+    "adminPosts": {
+      "requests": 1,
+      "success": 1,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 2193.7,
+      "p95": 2193.7,
+      "p99": 2193.7
+    },
+    "multiunlike": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 1739.1,
+      "p95": 1914.4,
+      "p99": 1914.4
+    },
+    "multirestore": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 446.1,
+      "p95": 727.1,
+      "p99": 727.1
+    },
+    "multicomment": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 718.5,
+      "p95": 719.0,
+      "p99": 719.0
+    },
+    "multiretry": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 981.7,
+      "p95": 1153.4,
+      "p99": 1153.4
+    },
+    "multiscore": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 411.4,
+      "p95": 413.0,
+      "p99": 413.0
+    },
+    "multiedit": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 421.4,
+      "p95": 1342.8,
+      "p99": 1342.8
+    },
+    "footMONTH": {
+      "requests": 4,
+      "success": 4,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 645.5,
+      "p95": 2561.3,
+      "p99": 2561.3
+    },
+    "foot": {
+      "requests": 12,
+      "success": 12,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 403.4,
+      "p95": 2832.9,
+      "p99": 2832.9
+    },
+    "footWEEK": {
+      "requests": 4,
+      "success": 4,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 390.6,
+      "p95": 2832.9,
+      "p99": 2832.9
+    },
+    "footALL": {
+      "requests": 4,
+      "success": 4,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 387.2,
+      "p95": 1088.8,
+      "p99": 1088.8
+    },
+    "rank": {
+      "requests": 4,
+      "success": 4,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 390.0,
+      "p95": 434.7,
+      "p99": 434.7
+    },
+    "rankCheck": {
+      "requests": 4,
+      "success": 4,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 427.8,
+      "p95": 5889.1,
+      "p99": 5889.1
+    },
+    "adminCompare": {
+      "requests": 1,
+      "success": 1,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 2710.1,
+      "p95": 2710.1,
+      "p99": 2710.1
+    },
+    "userCompare": {
+      "requests": 1,
+      "success": 1,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 435.0,
+      "p95": 435.0,
+      "p99": 435.0
+    },
+    "finalDetail": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 579.4,
+      "p95": 956.0,
+      "p99": 956.0
+    },
+    "sumCheck": {
+      "requests": 6,
+      "success": 6,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 980.1,
+      "p95": 1538.6,
+      "p99": 1538.6
+    },
+    "ownership": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 662.6,
+      "p95": 4295.5,
+      "p99": 4295.5
+    },
+    "cleanup": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 801.6,
+      "p95": 881.8,
+      "p99": 881.8
+    },
+    "removed": {
+      "requests": 3,
+      "success": 0,
+      "rejected": 3,
+      "failed": 0,
+      "p50": 417.4,
+      "p95": 589.4,
+      "p99": 589.4
+    },
+    "adminRemoval": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 1404.0,
+      "p95": 3690.1,
+      "p99": 3690.1
+    },
+    "rollbackWEEK": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 465.6,
+      "p95": 827.7,
+      "p99": 827.7
+    },
+    "rollbackMONTH": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 415.3,
+      "p95": 2811.3,
+      "p99": 2811.3
+    },
+    "rollbackALL": {
+      "requests": 3,
+      "success": 3,
+      "rejected": 0,
+      "failed": 0,
+      "p50": 680.7,
+      "p95": 740.7,
+      "p99": 740.7
+    },
+    "mediaGone": {
+      "requests": 2,
+      "success": 0,
+      "rejected": 2,
+      "failed": 0,
+      "p50": 401.2,
+      "p95": 1055.9,
+      "p99": 1055.9
+    }
+  },
+  "observations": [
+    [
+      "before",
+      [
+        {
+          "id": 76,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        },
+        {
+          "id": 77,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        },
+        {
+          "id": 78,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        }
+      ]
+    ],
+    [
+      "batch-hotlike",
+      {
+        "n": 3,
+        "elapsed": 3.358
+      }
+    ],
+    [
+      "batch-hotrepeat",
+      {
+        "n": 3,
+        "elapsed": 0.651
+      }
+    ],
+    [
+      "hotrepeat",
+      [
+        {
+          "id": 76,
+          "likeCount": 3,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        },
+        {
+          "id": 77,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        },
+        {
+          "id": 78,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        }
+      ]
+    ],
+    [
+      "batch-hotunlike",
+      {
+        "n": 3,
+        "elapsed": 1.01
+      }
+    ],
+    [
+      "hotunlike",
+      [
+        {
+          "id": 76,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        },
+        {
+          "id": 77,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        },
+        {
+          "id": 78,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        }
+      ]
+    ],
+    [
+      "batch-hotrestore",
+      {
+        "n": 3,
+        "elapsed": 0.422
+      }
+    ],
+    [
+      "batch-hotcomment",
+      {
+        "n": 3,
+        "elapsed": 1.236
+      }
+    ],
+    [
+      "batch-hotretry",
+      {
+        "n": 3,
+        "elapsed": 1.595
+      }
+    ],
+    [
+      "batch-hotscore",
+      {
+        "n": 3,
+        "elapsed": 1.477
+      }
+    ],
+    [
+      "hotscore",
+      [
+        {
+          "id": 76,
+          "likeCount": 3,
+          "commentCount": 3,
+          "rating": {
+            "average": 2.0,
+            "count": 3
+          }
+        },
+        {
+          "id": 77,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        },
+        {
+          "id": 78,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        }
+      ]
+    ],
+    [
+      "batch-hotedit",
+      {
+        "n": 3,
+        "elapsed": 5.833
+      }
+    ],
+    [
+      "hotedit",
+      [
+        {
+          "id": 76,
+          "likeCount": 3,
+          "commentCount": 3,
+          "rating": {
+            "average": 4.0,
+            "count": 3
+          }
+        },
+        {
+          "id": 77,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        },
+        {
+          "id": 78,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        }
+      ]
+    ],
+    [
+      "batch-multilike",
+      {
+        "n": 3,
+        "elapsed": 6.178
+      }
+    ],
+    [
+      "batch-multirepeat",
+      {
+        "n": 3,
+        "elapsed": 1.019
+      }
+    ],
+    [
+      "multirepeat",
+      [
+        {
+          "id": 76,
+          "likeCount": 3,
+          "commentCount": 3,
+          "rating": {
+            "average": 4.0,
+            "count": 3
+          }
+        },
+        {
+          "id": 77,
+          "likeCount": 1,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        },
+        {
+          "id": 78,
+          "likeCount": 2,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        }
+      ]
+    ],
+    [
+      "batch-multiunlike",
+      {
+        "n": 3,
+        "elapsed": 1.916
+      }
+    ],
+    [
+      "multiunlike",
+      [
+        {
+          "id": 76,
+          "likeCount": 3,
+          "commentCount": 3,
+          "rating": {
+            "average": 4.0,
+            "count": 3
+          }
+        },
+        {
+          "id": 77,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        },
+        {
+          "id": 78,
+          "likeCount": 0,
+          "commentCount": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        }
+      ]
+    ],
+    [
+      "batch-multirestore",
+      {
+        "n": 3,
+        "elapsed": 0.728
+      }
+    ],
+    [
+      "batch-multicomment",
+      {
+        "n": 3,
+        "elapsed": 0.72
+      }
+    ],
+    [
+      "batch-multiretry",
+      {
+        "n": 3,
+        "elapsed": 1.154
+      }
+    ],
+    [
+      "batch-multiscore",
+      {
+        "n": 3,
+        "elapsed": 0.414
+      }
+    ],
+    [
+      "multiscore",
+      [
+        {
+          "id": 76,
+          "likeCount": 3,
+          "commentCount": 3,
+          "rating": {
+            "average": 4.0,
+            "count": 3
+          }
+        },
+        {
+          "id": 77,
+          "likeCount": 1,
+          "commentCount": 1,
+          "rating": {
+            "average": 2.0,
+            "count": 1
+          }
+        },
+        {
+          "id": 78,
+          "likeCount": 2,
+          "commentCount": 2,
+          "rating": {
+            "average": 2.0,
+            "count": 2
+          }
+        }
+      ]
+    ],
+    [
+      "batch-multiedit",
+      {
+        "n": 3,
+        "elapsed": 1.344
+      }
+    ],
+    [
+      "multiedit",
+      [
+        {
+          "id": 76,
+          "likeCount": 3,
+          "commentCount": 3,
+          "rating": {
+            "average": 4.0,
+            "count": 3
+          }
+        },
+        {
+          "id": 77,
+          "likeCount": 1,
+          "commentCount": 1,
+          "rating": {
+            "average": 4.0,
+            "count": 1
+          }
+        },
+        {
+          "id": 78,
+          "likeCount": 2,
+          "commentCount": 2,
+          "rating": {
+            "average": 4.0,
+            "count": 2
+          }
+        }
+      ]
+    ],
+    [
+      "batch-reads",
+      {
+        "n": 16,
+        "elapsed": 5.098
+      }
+    ],
+    [
+      "reads",
+      [
+        [
+          0,
+          "WEEK",
+          {
+            "overview": {
+              "postCount": 3,
+              "activeDays": 1,
+              "textCount": 1,
+              "textRatio": 0.3333,
+              "imageCount": 1,
+              "imageRatio": 0.3333,
+              "videoCount": 1,
+              "videoRatio": 0.3333
+            },
+            "trend": [
+              {
+                "date": "2026-12-21",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 3
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              }
+            ],
+            "topTags": [
+              {
+                "name": "m04d22c92",
+                "postCount": 3
+              }
+            ],
+            "interactions": {
+              "totalLikes": 6,
+              "totalComments": 6,
+              "rating": {
+                "average": 4.0,
+                "count": 6
+              }
+            }
+          }
+        ],
+        [
+          1,
+          "WEEK",
+          {
+            "overview": {
+              "postCount": 0,
+              "activeDays": 0,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 0,
+              "videoRatio": 0.0
+            },
+            "trend": [
+              {
+                "date": "2026-12-21",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              }
+            ],
+            "topTags": [],
+            "interactions": {
+              "totalLikes": 0,
+              "totalComments": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          }
+        ],
+        [
+          0,
+          "MONTH",
+          {
+            "overview": {
+              "postCount": 3,
+              "activeDays": 1,
+              "textCount": 1,
+              "textRatio": 0.3333,
+              "imageCount": 1,
+              "imageRatio": 0.3333,
+              "videoCount": 1,
+              "videoRatio": 0.3333
+            },
+            "trend": [
+              {
+                "date": "2026-12-01",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-02",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-03",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-04",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-05",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-06",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-07",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-08",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-09",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-10",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-11",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-12",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-13",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-14",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-15",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-16",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-17",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-18",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-19",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-20",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-21",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 3
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-28",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-29",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-30",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-31",
+                "postCount": 0
+              }
+            ],
+            "topTags": [
+              {
+                "name": "m04d22c92",
+                "postCount": 3
+              }
+            ],
+            "interactions": {
+              "totalLikes": 6,
+              "totalComments": 6,
+              "rating": {
+                "average": 4.0,
+                "count": 6
+              }
+            }
+          }
+        ],
+        [
+          1,
+          "MONTH",
+          {
+            "overview": {
+              "postCount": 0,
+              "activeDays": 0,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 0,
+              "videoRatio": 0.0
+            },
+            "trend": [
+              {
+                "date": "2026-12-01",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-02",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-03",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-04",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-05",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-06",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-07",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-08",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-09",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-10",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-11",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-12",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-13",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-14",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-15",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-16",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-17",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-18",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-19",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-20",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-21",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-22",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-23",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-24",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-25",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-26",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-27",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-28",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-29",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-30",
+                "postCount": 0
+              },
+              {
+                "date": "2026-12-31",
+                "postCount": 0
+              }
+            ],
+            "topTags": [],
+            "interactions": {
+              "totalLikes": 0,
+              "totalComments": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          }
+        ],
+        [
+          0,
+          "ALL",
+          {
+            "overview": {
+              "postCount": 3,
+              "activeDays": 1,
+              "textCount": 1,
+              "textRatio": 0.3333,
+              "imageCount": 1,
+              "imageRatio": 0.3333,
+              "videoCount": 1,
+              "videoRatio": 0.3333
+            },
+            "trend": [
+              {
+                "date": "2026-12",
+                "postCount": 3
+              }
+            ],
+            "topTags": [
+              {
+                "name": "m04d22c92",
+                "postCount": 3
+              }
+            ],
+            "interactions": {
+              "totalLikes": 6,
+              "totalComments": 6,
+              "rating": {
+                "average": 4.0,
+                "count": 6
+              }
+            }
+          }
+        ],
+        [
+          1,
+          "ALL",
+          {
+            "overview": {
+              "postCount": 0,
+              "activeDays": 0,
+              "textCount": 0,
+              "textRatio": 0.0,
+              "imageCount": 0,
+              "imageRatio": 0.0,
+              "videoCount": 0,
+              "videoRatio": 0.0
+            },
+            "trend": [],
+            "topTags": [],
+            "interactions": {
+              "totalLikes": 0,
+              "totalComments": 0,
+              "rating": {
+                "average": null,
+                "count": 0
+              }
+            }
+          }
+        ],
+        [],
+        []
+      ]
+    ],
+    [
+      "adminMatch",
+      [
+        76,
+        9,
+        [
+          24
+        ],
+        3,
+        3,
+        {
+          "average": 4.0,
+          "count": 3
+        }
+      ]
+    ],
+    [
+      "adminMatch",
+      [
+        77,
+        9,
+        [
+          25
+        ],
+        1,
+        1,
+        {
+          "average": 4.0,
+          "count": 1
+        }
+      ]
+    ],
+    [
+      "adminMatch",
+      [
+        78,
+        9,
+        [],
+        2,
+        2,
+        {
+          "average": 4.0,
+          "count": 2
+        }
+      ]
+    ],
+    [
+      "adminAfter76",
+      [
+        78,
+        77
+      ]
+    ],
+    [
+      "after76WEEK",
+      [
+        {
+          "postCount": 2,
+          "activeDays": 1,
+          "textCount": 1,
+          "textRatio": 0.5,
+          "imageCount": 0,
+          "imageRatio": 0.0,
+          "videoCount": 1,
+          "videoRatio": 0.5
+        },
+        {
+          "totalLikes": 3,
+          "totalComments": 3,
+          "rating": {
+            "average": 4.0,
+            "count": 3
+          }
+        }
+      ]
+    ],
+    [
+      "after76MONTH",
+      [
+        {
+          "postCount": 2,
+          "activeDays": 1,
+          "textCount": 1,
+          "textRatio": 0.5,
+          "imageCount": 0,
+          "imageRatio": 0.0,
+          "videoCount": 1,
+          "videoRatio": 0.5
+        },
+        {
+          "totalLikes": 3,
+          "totalComments": 3,
+          "rating": {
+            "average": 4.0,
+            "count": 3
+          }
+        }
+      ]
+    ],
+    [
+      "after76ALL",
+      [
+        {
+          "postCount": 2,
+          "activeDays": 1,
+          "textCount": 1,
+          "textRatio": 0.5,
+          "imageCount": 0,
+          "imageRatio": 0.0,
+          "videoCount": 1,
+          "videoRatio": 0.5
+        },
+        {
+          "totalLikes": 3,
+          "totalComments": 3,
+          "rating": {
+            "average": 4.0,
+            "count": 3
+          }
+        }
+      ]
+    ],
+    [
+      "adminAfter77",
+      [
+        78
+      ]
+    ],
+    [
+      "after77WEEK",
+      [
+        {
+          "postCount": 1,
+          "activeDays": 1,
+          "textCount": 1,
+          "textRatio": 1.0,
+          "imageCount": 0,
+          "imageRatio": 0.0,
+          "videoCount": 0,
+          "videoRatio": 0.0
+        },
+        {
+          "totalLikes": 2,
+          "totalComments": 2,
+          "rating": {
+            "average": 4.0,
+            "count": 2
+          }
+        }
+      ]
+    ],
+    [
+      "after77MONTH",
+      [
+        {
+          "postCount": 1,
+          "activeDays": 1,
+          "textCount": 1,
+          "textRatio": 1.0,
+          "imageCount": 0,
+          "imageRatio": 0.0,
+          "videoCount": 0,
+          "videoRatio": 0.0
+        },
+        {
+          "totalLikes": 2,
+          "totalComments": 2,
+          "rating": {
+            "average": 4.0,
+            "count": 2
+          }
+        }
+      ]
+    ],
+    [
+      "after77ALL",
+      [
+        {
+          "postCount": 1,
+          "activeDays": 1,
+          "textCount": 1,
+          "textRatio": 1.0,
+          "imageCount": 0,
+          "imageRatio": 0.0,
+          "videoCount": 0,
+          "videoRatio": 0.0
+        },
+        {
+          "totalLikes": 2,
+          "totalComments": 2,
+          "rating": {
+            "average": 4.0,
+            "count": 2
+          }
+        }
+      ]
+    ],
+    [
+      "adminAfter78",
+      []
+    ],
+    [
+      "after78WEEK",
+      [
+        {
+          "postCount": 0,
+          "activeDays": 0,
+          "textCount": 0,
+          "textRatio": 0.0,
+          "imageCount": 0,
+          "imageRatio": 0.0,
+          "videoCount": 0,
+          "videoRatio": 0.0
+        },
+        {
+          "totalLikes": 0,
+          "totalComments": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        }
+      ]
+    ],
+    [
+      "after78MONTH",
+      [
+        {
+          "postCount": 0,
+          "activeDays": 0,
+          "textCount": 0,
+          "textRatio": 0.0,
+          "imageCount": 0,
+          "imageRatio": 0.0,
+          "videoCount": 0,
+          "videoRatio": 0.0
+        },
+        {
+          "totalLikes": 0,
+          "totalComments": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        }
+      ]
+    ],
+    [
+      "after78ALL",
+      [
+        {
+          "postCount": 0,
+          "activeDays": 0,
+          "textCount": 0,
+          "textRatio": 0.0,
+          "imageCount": 0,
+          "imageRatio": 0.0,
+          "videoCount": 0,
+          "videoRatio": 0.0
+        },
+        {
+          "totalLikes": 0,
+          "totalComments": 0,
+          "rating": {
+            "average": null,
+            "count": 0
+          }
+        }
+      ]
+    ]
+  ]
+}
