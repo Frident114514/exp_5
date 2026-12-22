@@ -63,7 +63,7 @@ const emit = defineEmits<{
 const authorName = computed(() => props.post.author?.nickname || '匿名用户')
 const timeText = computed(() => formatRelativeTime(props.post.createdAt) || '')
 const excerpt = computed(() => postExcerpt(props.post.text, 80))
-const tags = computed(() => normalizeTags(props.post.tags ?? [], 2))
+const tags = computed(() => normalizeTags(props.post.tags))
 const hasMedia = computed(() => Array.isArray(props.post.media) && props.post.media.length > 0)
 
 const likeCount = computed(() => props.post.likeCount ?? 0)
@@ -148,7 +148,7 @@ function onComment(): void {
 .card__text { display: -webkit-box; margin: 9px 0 8px; font-size: 15px; line-height: 1.5; color: #203b3d; word-break: break-all; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .card__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin-bottom: 9px; }
 .card__business, .card__tag { font-size: $small; line-height: 20px; color: $teal; }
-.card__tag { max-width: 100%; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.card__tag { max-width: 100%; word-break: break-all; }
 .card__business { padding: 0 6px; border-radius: 6px; background: #e5f6ef; }
 .card__business--done { color: $muted; background: $mist; }
 .card__business--warn { color: #995811; background: #fff2d8; }

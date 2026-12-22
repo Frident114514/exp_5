@@ -395,7 +395,8 @@ const suggestError = ref('')
 
 let sequence = 0
 const pendingQueue: string[] = []
-let queueRunning = false
+const MAX_PARALLEL_UPLOADS = 2
+let activeUploads = 0
 
 const textLength = computed(() => countCodePoints(text.value))
 const canAddMedia = computed(
@@ -570,7 +571,7 @@ function addChosen(list: ChosenMedia[]): void {
     }
     for (const image of images) pushMedia(image)
   }
-  void processQueue()
+  processQueue()
 }
 
 function chooseMedia(kind: MediaKind): void {
@@ -593,18 +594,16 @@ async function uploadOne(item: MediaDraft): Promise<void> {
   }
 }
 
-async function processQueue(): Promise<void> {
-  if (queueRunning) return
-  queueRunning = true
-  try {
-    while (pendingQueue.length > 0) {
-      const id = pendingQueue.shift() as string
-      const item = mediaItems.value.find((entry) => entry.localId === id)
-      if (!item || item.status !== 'uploading') continue
-      await uploadOne(item)
-    }
-  } finally {
-    queueRunning = false
+function processQueue(): void {
+  while (activeUploads < MAX_PARALLEL_UPLOADS && pendingQueue.length > 0) {
+    const id = pendingQueue.shift()
+    const item = mediaItems.value.find((entry) => entry.localId === id)
+    if (!item || item.status !== 'uploading') continue
+    activeUploads += 1
+    void uploadOne(item).finally(() => {
+      activeUploads -= 1
+      processQueue()
+    })
   }
 }
 
@@ -614,7 +613,7 @@ function retryMedia(item: MediaDraft): void {
   item.progress = 0
   item.error = ''
   pendingQueue.push(item.localId)
-  void processQueue()
+  processQueue()
 }
 
 function removeMedia(item: MediaDraft): void {
