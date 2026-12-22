@@ -1,0 +1,484 @@
+[
+  {
+    "action": "register",
+    "time": "2026-12-22T09:35:06.090Z",
+    "path": "/api/v1/auth/register",
+    "method": "POST",
+    "status": 201,
+    "code": "OK",
+    "ms": 1164,
+    "id": 61
+  },
+  {
+    "action": "login",
+    "time": "2026-12-22T09:35:12.688Z",
+    "path": "/api/v1/auth/login",
+    "method": "POST",
+    "status": 200,
+    "code": "OK",
+    "ms": 534,
+    "uid": 61
+  },
+  {
+    "action": "login",
+    "time": "2026-12-22T09:35:13.226Z",
+    "path": "/api/v1/postcards/latest",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 4185,
+    "hasNew": false,
+    "generating": false
+  },
+  {
+    "action": "login",
+    "time": "2026-12-22T09:35:17.426Z",
+    "path": "/api/v1/posts",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 801,
+    "total": 19,
+    "matches": []
+  },
+  {
+    "action": "text",
+    "time": "2026-12-22T09:35:41.473Z",
+    "path": "/api/v1/postcards/latest",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 2208,
+    "hasNew": false,
+    "generating": false
+  },
+  {
+    "action": "submitText",
+    "time": "2026-12-22T09:35:44.061Z",
+    "path": "/api/v1/posts",
+    "method": "POST",
+    "status": 200,
+    "code": "OK",
+    "ms": 1134,
+    "id": 90
+  },
+  {
+    "action": "image",
+    "time": "2026-12-22T09:35:47.657Z",
+    "path": "/api/v1/media",
+    "method": "POST",
+    "failure": "net::ERR_FAILED",
+    "ms": 3814
+  },
+  {
+    "action": "image",
+    "time": "2026-12-22T09:36:17.669Z",
+    "path": "/api/v1/postcards/latest",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 2963,
+    "hasNew": false,
+    "generating": false
+  },
+  {
+    "action": "image",
+    "time": "2026-12-22T09:36:19.446Z",
+    "path": "/api/v1/media",
+    "method": "POST",
+    "failure": "net::ERR_FAILED",
+    "ms": 3804
+  },
+  {
+    "action": "retry",
+    "time": "2026-12-22T09:36:23.800Z",
+    "path": "/api/v1/media",
+    "method": "POST",
+    "status": 200,
+    "code": "OK",
+    "ms": 4714,
+    "id": 205,
+    "mediaId": 205
+  },
+  {
+    "action": "submitImage",
+    "time": "2026-12-22T09:36:30.112Z",
+    "path": "/api/v1/posts",
+    "method": "POST",
+    "status": 200,
+    "code": "OK",
+    "ms": 455,
+    "id": 91
+  },
+  {
+    "action": "filter",
+    "time": "2026-12-22T09:36:53.128Z",
+    "path": "/api/v1/postcards/latest",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 2243,
+    "hasNew": false,
+    "generating": false
+  },
+  {
+    "action": "filter",
+    "time": "2026-12-22T09:36:53.154Z",
+    "path": "/api/v1/posts",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 2480,
+    "total": 21,
+    "matches": [
+      91,
+      90
+    ]
+  },
+  {
+    "action": "filter",
+    "time": "2026-12-22T09:36:55.295Z",
+    "path": "/api/v1/posts",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 436,
+    "total": 2,
+    "matches": [
+      91,
+      90
+    ]
+  },
+  {
+    "action": "filter",
+    "time": "2026-12-22T09:36:55.738Z",
+    "path": "/api/v1/media/205/thumbnail",
+    "method": "GET",
+    "status": 200,
+    "ms": 985
+  },
+  {
+    "action": "search",
+    "time": "2026-12-22T09:37:00.483Z",
+    "path": "/api/v1/search/hot",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 1561,
+    "matches": []
+  },
+  {
+    "action": "search",
+    "time": "2026-12-22T09:37:00.829Z",
+    "path": "/api/v1/search/natural",
+    "method": "POST",
+    "status": 200,
+    "code": "OK",
+    "ms": 6322,
+    "total": 2,
+    "matches": [
+      91,
+      90
+    ]
+  },
+  {
+    "action": "search",
+    "time": "2026-12-22T09:37:07.150Z",
+    "path": "/api/v1/posts/91",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 1064,
+    "id": 91
+  },
+  {
+    "action": "search",
+    "time": "2026-12-22T09:37:07.150Z",
+    "path": "/api/v1/posts/90",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 1328,
+    "id": 90
+  },
+  {
+    "action": "detail",
+    "time": "2026-12-22T09:37:14.381Z",
+    "path": "/api/v1/posts/91",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 705,
+    "id": 91
+  },
+  {
+    "action": "detail",
+    "time": "2026-12-22T09:37:15.097Z",
+    "path": "/api/v1/posts/91/comments",
+    "method": "GET",
+    "failure": "net::ERR_ABORTED",
+    "ms": 7004
+  },
+  {
+    "action": "detail",
+    "time": "2026-12-22T09:37:15.097Z",
+    "path": "/api/v1/media/205/content",
+    "method": "GET",
+    "failure": "net::ERR_ABORTED",
+    "ms": 7004
+  },
+  {
+    "action": "comment",
+    "time": "2026-12-22T09:37:22.122Z",
+    "path": "/api/v1/postcards/latest",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 901,
+    "hasNew": false,
+    "generating": false
+  },
+  {
+    "action": "comment",
+    "time": "2026-12-22T09:37:22.124Z",
+    "path": "/api/v1/posts/91",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 904,
+    "id": 91
+  },
+  {
+    "action": "comment",
+    "time": "2026-12-22T09:37:23.028Z",
+    "path": "/api/v1/posts/91/comments",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 991,
+    "total": 0,
+    "matches": []
+  },
+  {
+    "action": "comment",
+    "time": "2026-12-22T09:37:23.028Z",
+    "path": "/api/v1/media/205/content",
+    "method": "GET",
+    "status": 200,
+    "ms": 1277
+  },
+  {
+    "action": "comment",
+    "time": "2026-12-22T09:37:23.500Z",
+    "path": "/api/v1/posts/91/comments",
+    "method": "POST",
+    "status": 403,
+    "code": "FORBIDDEN",
+    "ms": 806
+  },
+  {
+    "action": "profile",
+    "time": "2026-12-22T09:37:36.874Z",
+    "path": "/api/v1/users/me",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 870,
+    "id": 61
+  },
+  {
+    "action": "postcards",
+    "time": "2026-12-22T09:37:40.106Z",
+    "path": "/api/v1/postcards/latest",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 444,
+    "hasNew": false,
+    "generating": false
+  },
+  {
+    "action": "postcards",
+    "time": "2026-12-22T09:37:40.551Z",
+    "path": "/api/v1/postcards",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 644,
+    "matches": []
+  },
+  {
+    "action": "registerB",
+    "time": "2026-12-22T09:38:27.919Z",
+    "path": "/api/v1/auth/register",
+    "method": "POST",
+    "status": 201,
+    "code": "OK",
+    "ms": 1506,
+    "id": 62
+  },
+  {
+    "action": "loginB",
+    "time": "2026-12-22T09:38:30.973Z",
+    "path": "/api/v1/auth/login",
+    "method": "POST",
+    "status": 200,
+    "code": "OK",
+    "ms": 526,
+    "uid": 62
+  },
+  {
+    "action": "loginB",
+    "time": "2026-12-22T09:38:31.503Z",
+    "path": "/api/v1/postcards/latest",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 1301,
+    "hasNew": false,
+    "generating": false
+  },
+  {
+    "action": "loginB",
+    "time": "2026-12-22T09:38:32.820Z",
+    "path": "/api/v1/posts",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 728,
+    "total": 21,
+    "matches": [
+      91,
+      90
+    ]
+  },
+  {
+    "action": "reader",
+    "time": "2026-12-22T09:38:33.557Z",
+    "path": "/api/v1/media/205/thumbnail",
+    "method": "GET",
+    "status": 200,
+    "ms": 1630
+  },
+  {
+    "action": "reader",
+    "time": "2026-12-22T09:38:34.577Z",
+    "path": "/api/v1/posts/91",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 1338,
+    "id": 91
+  },
+  {
+    "action": "reader",
+    "time": "2026-12-22T09:38:35.925Z",
+    "path": "/api/v1/media/205/content",
+    "method": "GET",
+    "status": 200,
+    "ms": 1425
+  },
+  {
+    "action": "reader",
+    "time": "2026-12-22T09:38:35.925Z",
+    "path": "/api/v1/posts/91/comments",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 1426,
+    "total": 0,
+    "matches": []
+  },
+  {
+    "action": "reply",
+    "time": "2026-12-22T09:38:41.865Z",
+    "path": "/api/v1/postcards/latest",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 581,
+    "hasNew": false,
+    "generating": false
+  },
+  {
+    "action": "reply",
+    "time": "2026-12-22T09:38:41.873Z",
+    "path": "/api/v1/posts/91",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 574,
+    "id": 91
+  },
+  {
+    "action": "reply",
+    "time": "2026-12-22T09:38:42.448Z",
+    "path": "/api/v1/posts/91/comments",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 1533,
+    "total": 0,
+    "matches": []
+  },
+  {
+    "action": "reply",
+    "time": "2026-12-22T09:38:42.448Z",
+    "path": "/api/v1/media/205/content",
+    "method": "GET",
+    "status": 200,
+    "ms": 1534
+  },
+  {
+    "action": "reply",
+    "time": "2026-12-22T09:38:42.767Z",
+    "path": "/api/v1/posts/91/comments",
+    "method": "POST",
+    "status": 200,
+    "code": "OK",
+    "ms": 1215,
+    "id": 29
+  },
+  {
+    "action": "reload",
+    "time": "2026-12-22T09:38:44.762Z",
+    "path": "/api/v1/postcards/latest",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 537,
+    "hasNew": false,
+    "generating": false
+  },
+  {
+    "action": "reload",
+    "time": "2026-12-22T09:38:44.763Z",
+    "path": "/api/v1/posts/91",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 535,
+    "id": 91
+  },
+  {
+    "action": "reload",
+    "time": "2026-12-22T09:38:45.300Z",
+    "path": "/api/v1/media/205/content",
+    "method": "GET",
+    "status": 200,
+    "ms": 3851
+  },
+  {
+    "action": "reload",
+    "time": "2026-12-22T09:38:45.300Z",
+    "path": "/api/v1/posts/91/comments",
+    "method": "GET",
+    "status": 200,
+    "code": "OK",
+    "ms": 3851,
+    "total": 1,
+    "matches": [
+      29
+    ]
+  }
+]
