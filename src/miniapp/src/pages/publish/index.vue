@@ -111,7 +111,7 @@
         <view class="media-section">
           <view class="media-head">
             <text class="section-label">图片 / 视频</text>
-            <text class="media-hint">图片最多 9 张（单张 ≤10MB），视频 1 个（≤50MB）</text>
+            <text class="media-hint">图片最多 9 张（单张 ≤{{ POST_IMAGE_MAX_MB }} MB），视频 1 个（≤50MB）</text>
           </view>
           <view v-if="mediaItems.length" class="media-grid">
             <view v-for="item in mediaItems" :key="item.localId" class="media-item">
@@ -130,13 +130,19 @@
                 <text class="media-item__mask-text">{{ item.progress }}%</text>
               </view>
               <view v-else-if="item.status === 'failed'" class="media-item__mask media-item__mask--failed" @tap.stop="retryMedia(item)">
-                <text class="media-item__mask-text">上传失败，点击重试</text>
+                <text class="media-item__mask-text">{{ item.error || '上传失败' }} · 点击重试</text>
               </view>
             </view>
           </view>
-          <view v-if="canAddMedia" class="media-add" @tap="chooseMedia">
-            <text class="media-add__icon">＋</text>
-            <text class="media-add__text">{{ mediaItems.length ? '继续添加' : '添加图片或视频' }}</text>
+          <view v-if="canAddMedia" class="media-add-options">
+            <view class="media-add" @tap="chooseMedia('image')">
+              <text class="media-add__icon">＋</text>
+              <text class="media-add__text">添加图片</text>
+            </view>
+            <view v-if="mediaItems.length === 0" class="media-add" @tap="chooseMedia('video')">
+              <text class="media-add__icon">＋</text>
+              <text class="media-add__text">添加视频</text>
+            </view>
           </view>
         </view>
 
@@ -292,7 +298,8 @@ import { describeError } from '@/api/errors'
 import { authStore } from '@/stores/auth'
 import { redirectToLogin } from '@/utils/navigate'
 import { countCodePoints, POST_TEXT_MAX_LENGTH, validateEditedText } from '@/utils/postRules'
-import { chosenMediaFormatError } from '@/utils/mediaRules'
+import { chosenMediaFormatError, POST_IMAGE_MAX_MB, type ChosenMediaInfo as ChosenMedia } from '@/utils/mediaRules'
+import { choosePostMedia } from '@/utils/choosePostMedia'
 import { toastError } from '@/utils/feedback'
 import type { AppointmentKind, PostKind, PostSuggestionResult } from '@/api/types'
 
@@ -320,16 +327,8 @@ interface MediaDraft {
   error?: string
 }
 
-interface ChosenMedia {
-  path: string
-  kind: MediaKind
-  size: number
-  name?: string
-  mime?: string
-}
-
 const MAX_IMAGES = 9
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+const MAX_IMAGE_BYTES = POST_IMAGE_MAX_MB * 1024 * 1024
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024
 const MAX_VIDEO_COUNT = 1
 const MAX_TAGS = 5
@@ -524,7 +523,7 @@ function validateChosen(item: ChosenMedia): boolean {
   const formatError = chosenMediaFormatError(item)
   if (formatError) return toastAndStop(formatError)
   if (item.kind === 'image') {
-    if (item.size > MAX_IMAGE_BYTES) return toastAndStop('单张图片不能超过 10MB')
+    if (item.size > MAX_IMAGE_BYTES) return toastAndStop('单张图片不能超过 30 MB')
     return true
   }
   if (item.size > MAX_VIDEO_BYTES) return toastAndStop('单个视频不能超过 50MB')
@@ -574,58 +573,9 @@ function addChosen(list: ChosenMedia[]): void {
   void processQueue()
 }
 
-function chooseMedia(): void {
-  if (!canAddMedia.value) return
-  const remaining = MAX_IMAGES - mediaItems.value.length
-  if (remaining <= 0) return
-  // 微信端可同时选择图片和视频；其他端（如 H5）退回图片选择
-  if (typeof uni.chooseMedia === 'function') {
-    uni.chooseMedia({
-      count: remaining,
-      mediaType: ['image', 'video'],
-      sourceType: ['album', 'camera'],
-      sizeType: ['original', 'compressed'],
-      success: (res) => {
-        const files = (res.tempFiles ?? []).map((file) => {
-          const record = file as {
-            tempFilePath?: string
-            fileType?: string
-            size?: number
-            name?: string
-            type?: string
-          }
-          return {
-            path: record.tempFilePath ?? '',
-            kind: (record.fileType === 'video' ? 'video' : 'image') as MediaKind,
-            size: Number(record.size ?? 0),
-            name: typeof record.name === 'string' ? record.name : undefined,
-            mime: typeof record.type === 'string' ? record.type : undefined,
-          }
-        })
-        addChosen(files)
-      },
-    })
-    return
-  }
-  uni.chooseImage({
-    count: remaining,
-    sizeType: ['original', 'compressed'],
-    sourceType: ['album', 'camera'],
-    success: (res) => {
-      const rawFiles = res.tempFiles
-      const files = (Array.isArray(rawFiles) ? rawFiles : [rawFiles]).map((file) => {
-        const record = file as { path?: string; size?: number; name?: string; type?: string }
-        return {
-          path: record.path ?? '',
-          kind: 'image' as MediaKind,
-          size: Number(record.size ?? 0),
-          name: typeof record.name === 'string' ? record.name : undefined,
-          mime: typeof record.type === 'string' ? record.type : undefined,
-        }
-      })
-      addChosen(files)
-    },
-  })
+function chooseMedia(kind: MediaKind): void {
+  if (!canAddMedia.value || (kind === 'video' && mediaItems.value.length > 0)) return
+  choosePostMedia(kind, MAX_IMAGES - mediaItems.value.length, addChosen)
 }
 
 async function uploadOne(item: MediaDraft): Promise<void> {
@@ -1190,7 +1140,13 @@ function openMyPosts(): void {
   line-height: 1.4;
 }
 
+.media-add-options {
+  display: flex;
+  gap: 12rpx;
+}
+
 .media-add {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -17,6 +17,7 @@ export interface ChosenMediaInfo {
   mime?: string
 }
 
+export const POST_IMAGE_MAX_MB = 30
 export const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'webp'] as const
 export const VIDEO_EXTS = ['mp4'] as const
 

@@ -2,7 +2,7 @@
  * 媒体上传 · 维护人：M05（第 4 周接入 M03 契约 specs/contracts/media-module.md）
  *
  * POST /media，multipart/form-data，字段名 file。
- * 图片 JPEG/PNG/WebP ≤ 10MB；视频 MP4 ≤ 50MB。上传后状态 PENDING，发布动态时用 mediaId 绑定。
+ * 动态图片 JPEG/PNG/WebP ≤ 30MB；视频 MP4 ≤ 50MB。上传后状态 PENDING，发布动态时用 mediaId 绑定。
  */
 import { apiErrorFromResponse, createApiError, fallbackMessage, notifyUnauthorized } from './http.ts'
 import { buildApiUrl } from '../config/env.ts'

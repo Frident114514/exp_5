@@ -65,7 +65,7 @@ public class MediaInspector {
         }
 
         if (detected.type() == MediaType.IMAGE && totalSize > properties.getMaxImageBytes()) {
-            throw MediaFailure.fileTooLarge("图片大小不能超过 10 MB");
+            throw MediaFailure.fileTooLarge("图片大小不能超过 " + properties.getMaxImageBytes() + " 字节");
         }
         if (detected.type() == MediaType.VIDEO && totalSize > properties.getMaxVideoBytes()) {
             throw MediaFailure.fileTooLarge("视频大小不能超过 50 MB");
@@ -101,7 +101,7 @@ public class MediaInspector {
         boolean looksLikeImage = (!declaredMime.isEmpty() && declaredMime.startsWith("image/"))
             || (!ext.isEmpty() && !"mp4".equals(ext));
         if (looksLikeImage && totalSize > properties.getMaxImageBytes()) {
-            throw MediaFailure.fileTooLarge("图片大小不能超过 10 MB");
+            throw MediaFailure.fileTooLarge("图片大小不能超过 " + properties.getMaxImageBytes() + " 字节");
         }
         if (!looksLikeImage && totalSize > properties.getMaxVideoBytes()) {
             throw MediaFailure.fileTooLarge("视频大小不能超过 50 MB");

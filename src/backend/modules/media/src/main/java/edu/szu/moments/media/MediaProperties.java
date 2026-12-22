@@ -7,8 +7,8 @@ public class MediaProperties {
     /** 本地媒体文件存储目录，可通过环境变量 MOMENTS_MEDIA_DIR 或 moments.media.storage-dir 注入 */
     private String storageDir = "./data/media-storage";
 
-    /** 单张图片大小上限：10 MB */
-    private long maxImageBytes = 10L * 1024 * 1024;
+    /** 单张图片大小上限：30 MB */
+    private long maxImageBytes = 30L * 1024 * 1024;
 
     /** 单个 MP4 视频大小上限：50 MB（遵循 specs/proposal.md 与 specs/contracts/api.md） */
     private long maxVideoBytes = 50L * 1024 * 1024;
