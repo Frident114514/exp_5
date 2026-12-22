@@ -1,0 +1,38 @@
+{
+  "runId": "m06auth_1222",
+  "createdAt": "2026-12-22T06:50:58Z",
+  "baseUrl": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+  "purpose": "供用户登录作者账号检查小程序作者审核报名页面",
+  "authorAccount": "m06author_1222",
+  "authorNickname": "M06审核演示",
+  "authorUserId": 55,
+  "passwordStorage": "未写入仓库；临时密码仅在聊天中告知",
+  "postId": 87,
+  "appointmentId": 34,
+  "capacity": 2,
+  "pendingCount": 3,
+  "approvedCount": 0,
+  "remainingCount": 2,
+  "conditionNote": "M06作者审核演示：名额2，待审核3人，审核通过后才占名额",
+  "applicants": [
+    {
+      "account": "m06app1_1222",
+      "userId": 56,
+      "registrationId": 55,
+      "applicantNote": "软件工程大二，熟悉摄影，可周六到场"
+    },
+    {
+      "account": "m06app2_1222",
+      "userId": 57,
+      "registrationId": 56,
+      "applicantNote": "新闻传播大一，有活动组织经验"
+    },
+    {
+      "account": "m06app3_1222",
+      "userId": 58,
+      "registrationId": 57,
+      "applicantNote": "计算机大三，会视频剪辑"
+    }
+  ],
+  "registrationsReturned": 3
+}
