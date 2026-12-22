@@ -78,6 +78,10 @@ $jarMatch = [regex]::Match($javaProcess.CommandLine, '(?i)(?:-jar\s+"?)([^" ]+mo
 if (-not $jarMatch.Success) { throw 'Backend JAR path was not found in the running command line.' }
 $jar = $jarMatch.Groups[1].Value
 $java = (Get-Process -Id $javaProcess.ProcessId).Path
+if (-not $java) {
+    $java = (Get-ChildItem (Join-Path $Cloud 'tools') -Filter 'java.exe' -File -Recurse | Select-Object -First 1).FullName
+}
+if (-not $java) { throw 'java.exe path was not available.' }
 Stop-Process -Id $javaProcess.ProcessId -Force
 Wait-Process -Id $javaProcess.ProcessId -Timeout 20 -ErrorAction SilentlyContinue
 
