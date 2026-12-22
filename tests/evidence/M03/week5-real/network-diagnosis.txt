@@ -1,0 +1,26 @@
+M03 云端压测入口网络诊断（负载机侧，2026-12-22）
+=================================================
+
+现象
+- 2026-12-22 08:22–08:27 首轮 read-mixed 25/50 VU 出现成批 NETWORK_ERROR（"fetch failed"），
+  均匀分布在所有用例（R01–R13），不集中于某个端点；10 VU 档 529 个样本全部成功。
+- 08:31–08:36 边界用例子全部 status=0，25 个用例报
+  "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"。
+
+定位
+- 负载机 Node v22 的 fetch/undici 默认按 DNS 顺序尝试地址，Funnel 域名返回 IPv6 地址
+  2403:2500:400:20::25a:443，本机 IPv6 出口到该地址 10s 建连超时。
+- 同一时刻 curl 走本机 HTTP 代理（IPv4）请求同一 URL 返回 200；
+  Node 设置 dns.setDefaultResultOrder('ipv4first') 后直连返回 200。
+- 结论：成批网络错误来自负载机/Funnel 的 IPv6 路径，不是云端后端 5xx、限流或媒体端点故障。
+  服务端未返回 5xx；首轮 25/50 档不得据此宣布"服务在该并发下不稳定"，也不得丢弃，
+  原始 CSV/JSON 已保留，另以 IPv4 优先的修正入口复跑 25/50 档单独登记。
+
+修正与影响范围
+- 两个可复现脚本开头固定 dns.setDefaultResultOrder('ipv4first')，避免把本机网络问题记成服务端故障。
+- 首轮 10 VU 全部成功，说明 IPv6 失败是间歇性的地址选择问题；首轮 25/50 档的
+  NETWORK_ERROR 数与 P95 包含 10s 建连超时，属于入口污染数据，已在 README 中单列。
+- 所有档位的客户端观测延迟均包含公网 Funnel 往返（IPv4 直连 P50 约 0.46–0.48s），
+  无法从成员电脑分离服务端处理耗时；读 P95 < 1s 的 SLA 在该入口下不可据客户端数据判定通过。
+- 未经本机 HTTP_PROXY：负载脚本的 Node fetch 为直连；功能探测使用的 curl 走
+  HTTPS_PROXY=http://127.0.0.1:56389。测试入口需注明"公网 Tailscale Funnel，是否经 Funnel"。

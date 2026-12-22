@@ -1,0 +1,61 @@
+{
+  "runId": "m03c1222",
+  "base": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+  "concurrentRequests": 6,
+  "expectedBound": "max-concurrent-media-processing=2（服务端默认）",
+  "rateLimited429": 0,
+  "admitted": 6,
+  "other": 0,
+  "maxRejectLatencyMs": 0,
+  "note": "429 为有界拒绝；放行的请求会真实调用模型，计入本轮 AI 调用总配额",
+  "results": [
+    {
+      "caseId": "C01",
+      "status": 200,
+      "code": "OK",
+      "durationMs": 2956,
+      "engineMode": "FALLBACK_KEYWORD",
+      "error": null
+    },
+    {
+      "caseId": "C02",
+      "status": 200,
+      "code": "OK",
+      "durationMs": 1895,
+      "engineMode": "FALLBACK_KEYWORD",
+      "error": null
+    },
+    {
+      "caseId": "C03",
+      "status": 200,
+      "code": "OK",
+      "durationMs": 1848,
+      "engineMode": "FALLBACK_KEYWORD",
+      "error": null
+    },
+    {
+      "caseId": "C04",
+      "status": 200,
+      "code": "OK",
+      "durationMs": 1850,
+      "engineMode": "FALLBACK_KEYWORD",
+      "error": null
+    },
+    {
+      "caseId": "C05",
+      "status": 200,
+      "code": "OK",
+      "durationMs": 2949,
+      "engineMode": "FALLBACK_KEYWORD",
+      "error": null
+    },
+    {
+      "caseId": "C06",
+      "status": 200,
+      "code": "OK",
+      "durationMs": 1844,
+      "engineMode": "FALLBACK_KEYWORD",
+      "error": null
+    }
+  ]
+}

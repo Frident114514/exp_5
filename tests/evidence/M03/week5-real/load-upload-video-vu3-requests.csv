@@ -1,0 +1,7 @@
+runId,scenario,vu,phase,caseId,method,endpoint,status,classification,durationMs,bytes,note
+m03c1222,upload-video,1,warmup,U01,POST,/api/v1/media,200,SUCCESS,2267,207,mediaId=110
+m03c1222,upload-video,3,warmup,U01,POST,/api/v1/media,200,SUCCESS,2275,207,mediaId=111
+m03c1222,upload-video,2,warmup,U01,POST,/api/v1/media,200,SUCCESS,2297,207,mediaId=112
+m03c1222,upload-video,2,warmup,U01,POST,/api/v1/media,200,SUCCESS,740,204,mediaId=113
+m03c1222,upload-video,3,warmup,U01,POST,/api/v1/media,200,SUCCESS,2234,207,mediaId=114
+m03c1222,upload-video,1,warmup,U01,POST,/api/v1/media,0,TIMEOUT,30016,0,request timeout

@@ -1,0 +1,474 @@
+{
+  "runId": "m03c1222",
+  "base": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+  "time": "2026-12-22T08:36:01.577Z",
+  "environment": {
+    "loadHost": "LAPTOP-EB262N51",
+    "node": "v22.23.4",
+    "entry": "公网 Tailscale Funnel HTTPS 入口；Node fetch 直连"
+  },
+  "imageId": 28,
+  "videoId": 29,
+  "total": 26,
+  "passed": 2,
+  "failed": 24,
+  "failedCases": [
+    {
+      "caseId": "B01",
+      "name": "图片原图读取",
+      "status": 0,
+      "detail": "bytes=0 etag=missing"
+    },
+    {
+      "caseId": "B02",
+      "name": "图片缩略图",
+      "status": 0,
+      "detail": "status=0 ct=undefined bytes=0"
+    },
+    {
+      "caseId": "B03",
+      "name": "图片封面",
+      "status": 0,
+      "detail": "status=0 ct=undefined bytes=0"
+    },
+    {
+      "caseId": "B04",
+      "name": "图片 meta 字段",
+      "status": 0,
+      "detail": "sha256=… hlsUrl=undefined"
+    },
+    {
+      "caseId": "B05",
+      "name": "视频 Range 闭区间",
+      "status": 0,
+      "detail": "content-range=undefined bytes=0"
+    },
+    {
+      "caseId": "B06",
+      "name": "视频 Range 后缀",
+      "status": 0,
+      "detail": "bytes=0 range=undefined"
+    },
+    {
+      "caseId": "B07",
+      "name": "非法 Range 越界",
+      "status": 0,
+      "detail": "code=undefined range=undefined"
+    },
+    {
+      "caseId": "B08",
+      "name": "多区间 Range",
+      "status": 0,
+      "detail": "code=undefined"
+    },
+    {
+      "caseId": "B09",
+      "name": "HEAD 视频探测",
+      "status": 0,
+      "detail": "content-length=undefined"
+    },
+    {
+      "caseId": "B10",
+      "name": "视频封面（无 FFmpeg 降级观察）",
+      "status": 0,
+      "detail": "bytes=0 ct=undefined（bytes 用于判断真实抽帧/标准卡片）"
+    },
+    {
+      "caseId": "B11",
+      "name": "视频 HLS 播放列表",
+      "status": 0,
+      "detail": "bytes=0 byterange=false"
+    },
+    {
+      "caseId": "B12",
+      "name": "视频 meta 探测信息",
+      "status": 0,
+      "detail": "duration=undefined width=undefined fastStart=undefined"
+    },
+    {
+      "caseId": "B13",
+      "name": "批量轻量摘要过滤无效 ID",
+      "status": 0,
+      "detail": "count=undefined"
+    },
+    {
+      "caseId": "B14",
+      "name": "不存在媒体",
+      "status": 0,
+      "detail": "status=0 ct=undefined bytes=0"
+    },
+    {
+      "caseId": "B15",
+      "name": "关键词模式搜索（零模型调用）",
+      "status": 0,
+      "detail": "status=undefined displayText="
+    },
+    {
+      "caseId": "B16",
+      "name": "热搜",
+      "status": 0,
+      "detail": "items=undefined"
+    },
+    {
+      "caseId": "B17",
+      "name": "新建 PENDING 媒体",
+      "status": 0,
+      "detail": "mediaId=0"
+    },
+    {
+      "caseId": "B22",
+      "name": "非允许类型上传",
+      "status": 0,
+      "detail": "code=undefined message=undefined"
+    },
+    {
+      "caseId": "B26",
+      "name": "空输入发布建议",
+      "status": 0,
+      "detail": "code=undefined message=undefined"
+    },
+    {
+      "caseId": "B27",
+      "name": "无效写作风格",
+      "status": 0,
+      "detail": "code=undefined message=undefined"
+    },
+    {
+      "caseId": "B28",
+      "name": "明信片 latest（本人上一自然周）",
+      "status": 0,
+      "detail": "hasNew=undefined generating=undefined"
+    },
+    {
+      "caseId": "B29",
+      "name": "明信片 latest 重复请求幂等",
+      "status": 0,
+      "detail": "hasNew=undefined generating=undefined"
+    },
+    {
+      "caseId": "B30",
+      "name": "明信片列表",
+      "status": 0,
+      "detail": "dataType=undefined"
+    },
+    {
+      "caseId": "B31",
+      "name": "管理员媒体统计（FFmpeg/磁盘）",
+      "status": 0,
+      "detail": "ffmpegAvailable=undefined usableDiskBytes=undefined pendingCount=undefined"
+    }
+  ],
+  "cases": [
+    {
+      "caseId": "B01",
+      "name": "图片原图读取",
+      "method": "GET",
+      "endpoint": "/api/v1/media/28/content",
+      "expect": "200 + image/*",
+      "status": 0,
+      "durationMs": 10639,
+      "ok": false,
+      "detail": "bytes=0 etag=missing",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B02",
+      "name": "图片缩略图",
+      "method": "GET",
+      "endpoint": "/api/v1/media/28/thumbnail",
+      "expect": "200 + image/*",
+      "status": 0,
+      "durationMs": 10618,
+      "ok": false,
+      "detail": "status=0 ct=undefined bytes=0",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B03",
+      "name": "图片封面",
+      "method": "GET",
+      "endpoint": "/api/v1/media/28/cover",
+      "expect": "200 + image/*",
+      "status": 0,
+      "durationMs": 10591,
+      "ok": false,
+      "detail": "status=0 ct=undefined bytes=0",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B04",
+      "name": "图片 meta 字段",
+      "method": "GET",
+      "endpoint": "/api/v1/media/28/meta",
+      "expect": "200 + id/thumbnailUrl",
+      "status": 0,
+      "durationMs": 10574,
+      "ok": false,
+      "detail": "sha256=… hlsUrl=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B05",
+      "name": "视频 Range 闭区间",
+      "method": "GET",
+      "endpoint": "/api/v1/media/29/content",
+      "expect": "206 + Content-Range",
+      "status": 0,
+      "durationMs": 10560,
+      "ok": false,
+      "detail": "content-range=undefined bytes=0",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B06",
+      "name": "视频 Range 后缀",
+      "method": "GET",
+      "endpoint": "/api/v1/media/29/content",
+      "expect": "206",
+      "status": 0,
+      "durationMs": 10565,
+      "ok": false,
+      "detail": "bytes=0 range=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B07",
+      "name": "非法 Range 越界",
+      "method": "GET",
+      "endpoint": "/api/v1/media/29/content",
+      "expect": "416 + Content-Range */",
+      "status": 0,
+      "durationMs": 10612,
+      "ok": false,
+      "detail": "code=undefined range=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B08",
+      "name": "多区间 Range",
+      "method": "GET",
+      "endpoint": "/api/v1/media/29/content",
+      "expect": "416",
+      "status": 0,
+      "durationMs": 10593,
+      "ok": false,
+      "detail": "code=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B09",
+      "name": "HEAD 视频探测",
+      "method": "HEAD",
+      "endpoint": "/api/v1/media/29/content",
+      "expect": "200 + Accept-Ranges",
+      "status": 0,
+      "durationMs": 10609,
+      "ok": false,
+      "detail": "content-length=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B10",
+      "name": "视频封面（无 FFmpeg 降级观察）",
+      "method": "GET",
+      "endpoint": "/api/v1/media/29/cover",
+      "expect": "200 image/*",
+      "status": 0,
+      "durationMs": 10579,
+      "ok": false,
+      "detail": "bytes=0 ct=undefined（bytes 用于判断真实抽帧/标准卡片）",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B11",
+      "name": "视频 HLS 播放列表",
+      "method": "GET",
+      "endpoint": "/api/v1/media/29/hls/index.m3u8",
+      "expect": "200 m3u8",
+      "status": 0,
+      "durationMs": 10578,
+      "ok": false,
+      "detail": "bytes=0 byterange=false",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B12",
+      "name": "视频 meta 探测信息",
+      "method": "GET",
+      "endpoint": "/api/v1/media/29/meta",
+      "expect": "200 + durationSeconds",
+      "status": 0,
+      "durationMs": 10564,
+      "ok": false,
+      "detail": "duration=undefined width=undefined fastStart=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B13",
+      "name": "批量轻量摘要过滤无效 ID",
+      "method": "GET",
+      "endpoint": "/api/v1/media/summaries?ids=28,29,999999",
+      "expect": "200 仅有效项",
+      "status": 0,
+      "durationMs": 10575,
+      "ok": false,
+      "detail": "count=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B14",
+      "name": "不存在媒体",
+      "method": "GET",
+      "endpoint": "/api/v1/media/999999/content",
+      "expect": "404",
+      "status": 0,
+      "durationMs": 10607,
+      "ok": false,
+      "detail": "status=0 ct=undefined bytes=0",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B15",
+      "name": "关键词模式搜索（零模型调用）",
+      "method": "GET",
+      "endpoint": "/api/v1/search/natural?q=%E6%A0%A1%E5%9B%AD&mode=KEYWORD",
+      "expect": "200 engineMode=KEYWORD",
+      "status": 0,
+      "durationMs": 10590,
+      "ok": false,
+      "detail": "status=undefined displayText=",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B16",
+      "name": "热搜",
+      "method": "GET",
+      "endpoint": "/api/v1/search/hot",
+      "expect": "200",
+      "status": 0,
+      "durationMs": 10580,
+      "ok": false,
+      "detail": "items=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B17",
+      "name": "新建 PENDING 媒体",
+      "method": "POST",
+      "endpoint": "/api/v1/media",
+      "expect": "200 + mediaId",
+      "status": 0,
+      "durationMs": 10617,
+      "ok": false,
+      "detail": "mediaId=0",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B22",
+      "name": "非允许类型上传",
+      "method": "POST",
+      "endpoint": "/api/v1/media",
+      "expect": "400 VALIDATION_ERROR",
+      "status": 0,
+      "durationMs": 10592,
+      "ok": false,
+      "detail": "code=undefined message=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B23",
+      "name": "损坏视频上传",
+      "method": "POST",
+      "endpoint": "/api/v1/media",
+      "expect": "400 或安全降级，不得 5xx",
+      "status": 0,
+      "durationMs": 10567,
+      "ok": true,
+      "detail": "status=0 code=undefined mediaId=0",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B26",
+      "name": "空输入发布建议",
+      "method": "POST",
+      "endpoint": "/api/v1/search/post-suggestions",
+      "expect": "400 固定文案，不调用模型",
+      "status": 0,
+      "durationMs": 10580,
+      "ok": false,
+      "detail": "code=undefined message=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B27",
+      "name": "无效写作风格",
+      "method": "POST",
+      "endpoint": "/api/v1/search/post-suggestions",
+      "expect": "400",
+      "status": 0,
+      "durationMs": 10602,
+      "ok": false,
+      "detail": "code=undefined message=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B28",
+      "name": "明信片 latest（本人上一自然周）",
+      "method": "GET",
+      "endpoint": "/api/v1/postcards/latest",
+      "expect": "200 或明确空状态",
+      "status": 0,
+      "durationMs": 10604,
+      "ok": false,
+      "detail": "hasNew=undefined generating=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B29",
+      "name": "明信片 latest 重复请求幂等",
+      "method": "GET",
+      "endpoint": "/api/v1/postcards/latest",
+      "expect": "与首次一致",
+      "status": 0,
+      "durationMs": 10614,
+      "ok": false,
+      "detail": "hasNew=undefined generating=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B30",
+      "name": "明信片列表",
+      "method": "GET",
+      "endpoint": "/api/v1/postcards",
+      "expect": "200",
+      "status": 0,
+      "durationMs": 10596,
+      "ok": false,
+      "detail": "dataType=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B31",
+      "name": "管理员媒体统计（FFmpeg/磁盘）",
+      "method": "GET",
+      "endpoint": "/api/v1/admin/media/stats",
+      "expect": "200",
+      "status": 0,
+      "durationMs": 10596,
+      "ok": false,
+      "detail": "ffmpegAvailable=undefined usableDiskBytes=undefined pendingCount=undefined",
+      "error": "Connect Timeout Error (attempted addresses: 2403:2500:400:20::25a:443, timeout: 10000ms)"
+    },
+    {
+      "caseId": "B32",
+      "name": "用户可见文案不含内部字样",
+      "method": "CHECK",
+      "endpoint": "(aggregate)",
+      "expect": "0 处泄露",
+      "status": 200,
+      "durationMs": 0,
+      "ok": true,
+      "detail": "leaked=0"
+    }
+  ]
+}

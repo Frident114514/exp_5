@@ -1,0 +1,7 @@
+runId,scenario,vu,phase,caseId,method,endpoint,status,classification,durationMs,bytes,note
+m03c1222,suggestion-concurrency,1,sample,C01,POST,/api/v1/search/post-suggestions,200,SUCCESS,2956,0,并发上限/OK
+m03c1222,suggestion-concurrency,1,sample,C02,POST,/api/v1/search/post-suggestions,200,SUCCESS,1895,0,并发上限/OK
+m03c1222,suggestion-concurrency,1,sample,C03,POST,/api/v1/search/post-suggestions,200,SUCCESS,1848,0,并发上限/OK
+m03c1222,suggestion-concurrency,1,sample,C04,POST,/api/v1/search/post-suggestions,200,SUCCESS,1850,0,并发上限/OK
+m03c1222,suggestion-concurrency,1,sample,C05,POST,/api/v1/search/post-suggestions,200,SUCCESS,2949,0,并发上限/OK
+m03c1222,suggestion-concurrency,1,sample,C06,POST,/api/v1/search/post-suggestions,200,SUCCESS,1844,0,并发上限/OK

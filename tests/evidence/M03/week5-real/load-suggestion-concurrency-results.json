@@ -1,0 +1,114 @@
+{
+  "runId": "m03c1222",
+  "scenario": "suggestion-concurrency",
+  "vu": 1,
+  "warmupSec": 0,
+  "durationSec": 1,
+  "elapsedMs": 2977,
+  "base": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+  "environment": {
+    "loadHost": "LAPTOP-EB262N51",
+    "platform": "win32",
+    "node": "v22.23.4",
+    "entry": "公网 Tailscale Funnel HTTPS 入口；Node fetch 直连，不经本机 HTTP_PROXY",
+    "serviceVersion": "云端运行版本需主机维护者提供（未从外部接口读取）",
+    "cpuMemoryDbWait": "未采集：负载机在成员电脑，无云服务器权限，需主机维护者提供"
+  },
+  "configuredVu": 1,
+  "measuredPeakInFlight": 0,
+  "rps": 2.02,
+  "requests": {
+    "total": 6,
+    "sample": 6,
+    "warmup": 0
+  },
+  "counts": {
+    "SUCCESS": 6
+  },
+  "failureRate": 0,
+  "latencyMs": {
+    "p50": 1850,
+    "p95": 2956,
+    "p99": 2956,
+    "successP95": 2956
+  },
+  "slaP95Ms": 1000,
+  "stopReason": "观测窗口触发共同规则停止条件：错误率=0.00% P95=2956ms SLA=1000ms",
+  "firstBreachAt": "2026-12-22T08:30:41.854Z",
+  "byCase": {
+    "C01": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 2956,
+      "p95Ms": 2956
+    },
+    "C02": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 1895,
+      "p95Ms": 1895
+    },
+    "C03": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 1848,
+      "p95Ms": 1848
+    },
+    "C04": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 1850,
+      "p95Ms": 1850
+    },
+    "C05": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 2949,
+      "p95Ms": 2949
+    },
+    "C06": {
+      "requests": 1,
+      "success": 1,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 1844,
+      "p95Ms": 1844
+    }
+  },
+  "disk": {
+    "before": null,
+    "after": {
+      "totalCount": 202,
+      "pendingCount": 173,
+      "activeCount": 23,
+      "deletedCount": 6,
+      "imageBytes": 1334462,
+      "videoBytes": 1187038,
+      "expiredPendingCount": 0,
+      "usableDiskBytes": 17143341056,
+      "storageWritable": true,
+      "ffmpegAvailable": false
+    },
+    "usableDiskDeltaBytes": null,
+    "imageBytesDelta": null,
+    "videoBytesDelta": null
+  },
+  "csv": "load-suggestion-concurrency-requests.csv",
+  "note": "HTTP 200 不等于成功；响应体字段/长度/头部已逐请求校验，失败按类型单列。"
+}

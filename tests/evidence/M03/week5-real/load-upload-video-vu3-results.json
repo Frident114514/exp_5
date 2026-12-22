@@ -1,0 +1,68 @@
+{
+  "runId": "m03c1222",
+  "scenario": "upload-video",
+  "vu": 3,
+  "warmupSec": 5,
+  "durationSec": 15,
+  "elapsedMs": 32292,
+  "base": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+  "environment": {
+    "loadHost": "LAPTOP-EB262N51",
+    "platform": "win32",
+    "node": "v22.23.4",
+    "entry": "公网 Tailscale Funnel HTTPS 入口；Node fetch 直连，不经本机 HTTP_PROXY",
+    "serviceVersion": "云端运行版本需主机维护者提供（未从外部接口读取）",
+    "cpuMemoryDbWait": "未采集：负载机在成员电脑，无云服务器权限，需主机维护者提供"
+  },
+  "configuredVu": 3,
+  "measuredPeakInFlight": 3,
+  "rps": 0,
+  "requests": {
+    "total": 6,
+    "sample": 0,
+    "warmup": 6
+  },
+  "counts": {},
+  "failureRate": 0,
+  "latencyMs": {
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "successP95": 0
+  },
+  "slaP95Ms": 1000,
+  "stopReason": null,
+  "firstBreachAt": null,
+  "byCase": {},
+  "disk": {
+    "before": {
+      "totalCount": 109,
+      "pendingCount": 80,
+      "activeCount": 23,
+      "deletedCount": 6,
+      "imageBytes": 1307123,
+      "videoBytes": 354388,
+      "expiredPendingCount": 0,
+      "usableDiskBytes": 17144954880,
+      "storageWritable": true,
+      "ffmpegAvailable": false
+    },
+    "after": {
+      "totalCount": 114,
+      "pendingCount": 85,
+      "activeCount": 23,
+      "deletedCount": 6,
+      "imageBytes": 1307123,
+      "videoBytes": 674638,
+      "expiredPendingCount": 0,
+      "usableDiskBytes": 17144627200,
+      "storageWritable": true,
+      "ffmpegAvailable": false
+    },
+    "usableDiskDeltaBytes": -327680,
+    "imageBytesDelta": 0,
+    "videoBytesDelta": 320250
+  },
+  "csv": "load-upload-video-vu3-requests.csv",
+  "note": "HTTP 200 不等于成功；响应体字段/长度/头部已逐请求校验，失败按类型单列。"
+}

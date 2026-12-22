@@ -1,0 +1,80 @@
+{
+  "runId": "m03c1222",
+  "scenario": "upload-photo",
+  "vu": 5,
+  "warmupSec": 5,
+  "durationSec": 20,
+  "elapsedMs": 13920,
+  "base": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+  "environment": {
+    "loadHost": "LAPTOP-EB262N51",
+    "platform": "win32",
+    "node": "v22.23.4",
+    "entry": "公网 Tailscale Funnel HTTPS 入口；Node fetch 直连，不经本机 HTTP_PROXY",
+    "serviceVersion": "云端运行版本需主机维护者提供（未从外部接口读取）",
+    "cpuMemoryDbWait": "未采集：负载机在成员电脑，无云服务器权限，需主机维护者提供"
+  },
+  "configuredVu": 5,
+  "measuredPeakInFlight": 5,
+  "rps": 0.5,
+  "requests": {
+    "total": 20,
+    "sample": 10,
+    "warmup": 10
+  },
+  "counts": {
+    "SUCCESS": 10
+  },
+  "failureRate": 0,
+  "latencyMs": {
+    "p50": 1285,
+    "p95": 6782,
+    "p99": 6782,
+    "successP95": 6782
+  },
+  "slaP95Ms": 1000,
+  "stopReason": "观测窗口触发共同规则停止条件：错误率=0.00% P95=6782ms SLA=1000ms",
+  "firstBreachAt": "2026-12-22T08:28:30.752Z",
+  "byCase": {
+    "U01": {
+      "requests": 10,
+      "success": 10,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 1285,
+      "p95Ms": 6782
+    }
+  },
+  "disk": {
+    "before": {
+      "totalCount": 89,
+      "pendingCount": 60,
+      "activeCount": 23,
+      "deletedCount": 6,
+      "imageBytes": 613291,
+      "videoBytes": 354388,
+      "expiredPendingCount": 0,
+      "usableDiskBytes": 17145765888,
+      "storageWritable": true,
+      "ffmpegAvailable": false
+    },
+    "after": {
+      "totalCount": 109,
+      "pendingCount": 80,
+      "activeCount": 23,
+      "deletedCount": 6,
+      "imageBytes": 1307123,
+      "videoBytes": 354388,
+      "expiredPendingCount": 0,
+      "usableDiskBytes": 17144954880,
+      "storageWritable": true,
+      "ffmpegAvailable": false
+    },
+    "usableDiskDeltaBytes": -811008,
+    "imageBytesDelta": 693832,
+    "videoBytesDelta": 0
+  },
+  "csv": "load-upload-photo-vu5-requests.csv",
+  "note": "HTTP 200 不等于成功；响应体字段/长度/头部已逐请求校验，失败按类型单列。"
+}

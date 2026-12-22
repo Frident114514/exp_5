@@ -1,0 +1,9 @@
+runId,scenario,vu,phase,caseId,method,endpoint,status,classification,durationMs,bytes,note
+m03c1222,suggestion,1,sample,S01,POST,/api/v1/search/post-suggestions,200,CONTENT_ERROR,1971,228,文字/规则回退
+m03c1222,suggestion,1,sample,S02,POST,/api/v1/search/post-suggestions,200,CONTENT_ERROR,439,228,文字/规则回退
+m03c1222,suggestion,1,sample,S03,POST,/api/v1/search/post-suggestions,200,CONTENT_ERROR,458,228,文字/规则回退
+m03c1222,suggestion,1,sample,S04,POST,/api/v1/search/post-suggestions,200,CONTENT_ERROR,449,220,想法+图片/规则回退
+m03c1222,suggestion,1,sample,S05,POST,/api/v1/search/post-suggestions,200,CONTENT_ERROR,476,220,想法+图片/规则回退
+m03c1222,suggestion,1,sample,S06,POST,/api/v1/search/post-suggestions,400,EXPECTED_REJECT,447,77,只有媒体没有正文/明确失败
+m03c1222,suggestion,1,sample,S07,POST,/api/v1/search/post-suggestions,200,CONTENT_ERROR,910,257,想法+视频关键帧/规则回退
+m03c1222,suggestion,1,sample,S08,POST,/api/v1/search/post-suggestions,200,CONTENT_ERROR,471,257,想法+视频关键帧/规则回退

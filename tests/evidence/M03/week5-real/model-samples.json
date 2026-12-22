@@ -1,0 +1,120 @@
+{
+  "runId": "m03c1222",
+  "base": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+  "model": "glm-5.3-flash（服务端固定配置，客户端未指定）",
+  "limit": 8,
+  "serial": true,
+  "noHiddenRetry": true,
+  "samples": [
+    {
+      "caseId": "S01",
+      "kind": "文字",
+      "status": 200,
+      "outcome": "规则回退",
+      "engineMode": "FALLBACK_KEYWORD",
+      "hasSuggestedText": true,
+      "suggestedTagCount": 2,
+      "durationMs": 1971,
+      "message": "",
+      "userFacingLeak": false,
+      "error": null
+    },
+    {
+      "caseId": "S02",
+      "kind": "文字",
+      "status": 200,
+      "outcome": "规则回退",
+      "engineMode": "FALLBACK_KEYWORD",
+      "hasSuggestedText": true,
+      "suggestedTagCount": 2,
+      "durationMs": 439,
+      "message": "",
+      "userFacingLeak": false,
+      "error": null
+    },
+    {
+      "caseId": "S03",
+      "kind": "文字",
+      "status": 200,
+      "outcome": "规则回退",
+      "engineMode": "FALLBACK_KEYWORD",
+      "hasSuggestedText": true,
+      "suggestedTagCount": 2,
+      "durationMs": 458,
+      "message": "",
+      "userFacingLeak": false,
+      "error": null
+    },
+    {
+      "caseId": "S04",
+      "kind": "想法+图片",
+      "status": 200,
+      "outcome": "规则回退",
+      "engineMode": "FALLBACK_KEYWORD",
+      "hasSuggestedText": true,
+      "suggestedTagCount": 1,
+      "durationMs": 449,
+      "message": "",
+      "userFacingLeak": false,
+      "error": null
+    },
+    {
+      "caseId": "S05",
+      "kind": "想法+图片",
+      "status": 200,
+      "outcome": "规则回退",
+      "engineMode": "FALLBACK_KEYWORD",
+      "hasSuggestedText": true,
+      "suggestedTagCount": 1,
+      "durationMs": 476,
+      "message": "",
+      "userFacingLeak": false,
+      "error": null
+    },
+    {
+      "caseId": "S06",
+      "kind": "只有媒体没有正文",
+      "status": 400,
+      "outcome": "明确失败",
+      "engineMode": null,
+      "hasSuggestedText": false,
+      "suggestedTagCount": 0,
+      "durationMs": 447,
+      "message": "暂时无法根据素材生成建议，请补充文字想法或稍后重试",
+      "userFacingLeak": false,
+      "error": null
+    },
+    {
+      "caseId": "S07",
+      "kind": "想法+视频关键帧",
+      "status": 200,
+      "outcome": "规则回退",
+      "engineMode": "FALLBACK_KEYWORD",
+      "hasSuggestedText": true,
+      "suggestedTagCount": 1,
+      "durationMs": 910,
+      "message": "",
+      "userFacingLeak": false,
+      "error": null
+    },
+    {
+      "caseId": "S08",
+      "kind": "想法+视频关键帧",
+      "status": 200,
+      "outcome": "规则回退",
+      "engineMode": "FALLBACK_KEYWORD",
+      "hasSuggestedText": true,
+      "suggestedTagCount": 1,
+      "durationMs": 471,
+      "message": "",
+      "userFacingLeak": false,
+      "error": null
+    }
+  ],
+  "summary": {
+    "规则回退": 7,
+    "明确失败": 1
+  },
+  "p50Ms": 458,
+  "p95Ms": 1971
+}
