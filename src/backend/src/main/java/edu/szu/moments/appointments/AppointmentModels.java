@@ -77,7 +77,8 @@ public final class AppointmentModels {
         boolean pendingHoldsSlot,
         String slotPolicyNotice,
         String registrationNotice,
-        String statusText
+        String statusText,
+        String postText
     ) {}
 
     public record RegistrationView(
@@ -94,6 +95,13 @@ public final class AppointmentModels {
         Conditions submittedConditions,
         String applicantNote,
         String closeReason
+    ) {}
+
+    /** 当前用户参与的预约，附带关联动态摘要与本人报名状态。 */
+    public record AppointmentParticipationView(
+        AppointmentView appointment,
+        RegistrationView registration,
+        String postText
     ) {}
 
     /** 已到位登记请求；userId 必须已有 APPROVED 报名。 */

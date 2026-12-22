@@ -9,6 +9,7 @@ import edu.szu.moments.api.ApiFailure;
 import edu.szu.moments.api.PageData;
 import edu.szu.moments.appointments.AppointmentModels.*;
 import edu.szu.moments.posts.PostAccess;
+import edu.szu.moments.posts.NotificationPort;
 import edu.szu.moments.posts.PostFailure;
 import edu.szu.moments.posts.PostModels.PostState;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -37,6 +38,8 @@ public class AppointmentService {
     private final Clock clock;
     /** M07 互助模块提供；独立装配时为 null，到位人数按 0 计算。 */
     private ArrivalRegistry arrivals;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private NotificationPort notifications;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void setArrivalRegistry(ArrivalRegistry arrivals) {
@@ -112,6 +115,7 @@ public class AppointmentService {
         Actor actor = actors.requireUser();
         Instant now = clock.instant();
         Page<AppointmentEntity> result = appointments.findMine(actor.id(), page(page, pageSize));
+        Map<Long, String> previews = postPreviews(result.getContent());
         result.forEach(a -> {
             a.refreshStatus(now);
             closePendingIfNeeded(a, now, DEADLINE_CLOSE_REASON);
@@ -119,8 +123,44 @@ public class AppointmentService {
         Map<Long, Integer> arrived = arrivedCounts(result.getContent());
         Map<Long, Integer> inventory = itemInventoryCounts(result.getContent());
         return new PageData<>(result.getContent().stream()
-            .map(a -> view(a, arrived.getOrDefault(a.getId(), 0), inventory.getOrDefault(a.getId(), 0))).toList(),
+            .map(a -> view(a, arrived.getOrDefault(a.getId(), 0), inventory.getOrDefault(a.getId(), 0),
+                previews.get(a.getPostId()))).toList(),
             result.getNumber() + 1, result.getSize(), result.getTotalElements());
+    }
+
+    private Map<Long, String> postPreviews(List<AppointmentEntity> rows) {
+        if (rows.isEmpty()) return Map.of();
+        return appointments.previews(rows.stream().map(AppointmentEntity::getPostId).toList()).stream()
+            .collect(java.util.stream.Collectors.toMap(AppointmentRepository.PostPreview::getPostId,
+                AppointmentRepository.PostPreview::getPostText));
+    }
+
+    @Transactional
+    public PageData<AppointmentParticipationView> listMyRegistrations(int page, int pageSize) {
+        Actor actor = actors.requireUser();
+        Instant now = clock.instant();
+        Page<RegistrationEntity> result = registrations.findByApplicantIdOrderByUpdatedAtDescIdDesc(
+            actor.id(), page(page, pageSize));
+        List<AppointmentEntity> rows = appointments.findAllById(
+            result.getContent().stream().map(RegistrationEntity::getAppointmentId).toList());
+        Map<Long, AppointmentEntity> appointmentMap = new HashMap<>();
+        for (AppointmentEntity a : rows) {
+            a.refreshStatus(now);
+            if (a.getPendingCount() > 0) closePendingIfNeeded(a, now, DEADLINE_CLOSE_REASON);
+            if (a.getVisibilityStatus() == VisibilityStatus.PUBLIC) appointmentMap.put(a.getId(), a);
+        }
+        Map<Long, String> previews = postPreviews(List.copyOf(appointmentMap.values()));
+        Map<Long, Integer> arrived = arrivedCounts(rows);
+        Map<Long, Integer> inventory = itemInventoryCounts(rows);
+        List<AppointmentParticipationView> items = new ArrayList<>();
+        for (RegistrationEntity registration : result.getContent()) {
+            AppointmentEntity appointment = appointmentMap.get(registration.getAppointmentId());
+            String postText = appointment == null ? null : previews.get(appointment.getPostId());
+            AppointmentView visible = postText == null ? null : view(appointment,
+                arrived.getOrDefault(appointment.getId(), 0), inventory.getOrDefault(appointment.getId(), 0));
+            items.add(new AppointmentParticipationView(visible, registrationView(registration), postText));
+        }
+        return new PageData<>(items, result.getNumber() + 1, result.getSize(), result.getTotalElements());
     }
 
     @Transactional
@@ -138,6 +178,9 @@ public class AppointmentService {
         Actor actor = actors.optionalUser();
         boolean owner = actor != null && actor.id() == appointment.getAuthorId();
         if (appointment.getVisibilityStatus() != VisibilityStatus.PUBLIC && !owner) throw notFound("预约不存在或尚未公开");
+        if (owner) {
+            return view(appointment, postPreviews(List.of(appointment)).get(appointment.getPostId()));
+        }
         return view(appointment);
     }
 
@@ -262,6 +305,10 @@ public class AppointmentService {
             appointment.addPending(now);
             registration = registrations.saveAndFlush(registration);
             appointments.save(appointment);
+            if (notifications != null) {
+                notifications.recordRegistration(appointment.getAuthorId(), actor.id(), appointment.getPostId(),
+                    registration.getId(), registration.getStatus().name());
+            }
             return registrationView(registration);
         } finally {
             locks.unlock(appointmentId, lock);
@@ -316,6 +363,10 @@ public class AppointmentService {
             appointment.refreshStatus(now);
             appointments.save(appointment);
             registrations.save(registration);
+            if (notifications != null) {
+                notifications.recordRegistration(registration.getApplicantId(), actor.id(), appointment.getPostId(),
+                    registration.getId(), registration.getStatus().name());
+            }
             return registrationView(registration);
         } finally {
             locks.unlock(appointmentId, lock);
@@ -353,6 +404,10 @@ public class AppointmentService {
                     InventorySource.CANCEL_APPROVED, registration.getId(), actor.id(), now);
             }
             registration.cancel(source, now);
+            if (owner && notifications != null) {
+                notifications.recordRegistration(registration.getApplicantId(), actor.id(), appointment.getPostId(),
+                    registration.getId(), registration.getStatus().name());
+            }
             appointment.refreshStatus(now);
             appointments.save(appointment);
             registrations.save(registration);
@@ -546,6 +601,10 @@ public class AppointmentService {
             appointment.closePending(now);
             registration.close(reason, now);
             registrations.save(registration);
+            if (notifications != null) {
+                notifications.recordRegistration(registration.getApplicantId(), appointment.getAuthorId(),
+                    appointment.getPostId(), registration.getId(), "CLOSED");
+            }
             closed++;
         }
         return closed;
@@ -618,12 +677,20 @@ public class AppointmentService {
     }
 
     private AppointmentView view(AppointmentEntity a) {
+        return view(a, null);
+    }
+
+    private AppointmentView view(AppointmentEntity a, String postText) {
         int arrived = arrivals == null ? 0 : arrivals.arrivedCount(a.getId());
         int inventory = itemInventories.findById(a.getId()).map(ItemInventoryEntity::getQuantity).orElse(0);
-        return view(a, arrived, inventory);
+        return view(a, arrived, inventory, postText);
     }
 
     private AppointmentView view(AppointmentEntity a, int arrivedCount, int itemInventory) {
+        return view(a, arrivedCount, itemInventory, null);
+    }
+
+    private AppointmentView view(AppointmentEntity a, int arrivedCount, int itemInventory, String postText) {
         int registrationGap = Math.max(0, a.getCapacity() - a.getApprovedCount());
         int arrivalGap = Math.max(0, a.getCapacity() - arrivedCount);
         return new AppointmentView(a.getId(), a.getPostId(), a.getAuthorId(), a.getKind(), a.getPublishAt(),
@@ -632,7 +699,7 @@ public class AppointmentService {
             arrivedCount, registrationGap, arrivalGap, gapStatus(a, arrivedCount), a.getConditionVersion(),
             itemInventory, false, SLOT_POLICY_NOTICE, SLOT_POLICY_NOTICE,
             AidStatusText.appointment(a.getKind(), a.getBusinessStatus(), a.getApprovedCount(),
-                a.getCapacity(), a.getDeadline(), clock.instant()));
+                a.getCapacity(), a.getDeadline(), clock.instant()), postText);
     }
 
     private Map<Long, Integer> arrivedCounts(List<AppointmentEntity> rows) {

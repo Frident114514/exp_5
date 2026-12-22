@@ -30,6 +30,7 @@ import edu.szu.moments.posts.PostFailure;
 import edu.szu.moments.posts.PostModels.Actor;
 import edu.szu.moments.posts.PostModels.PostState;
 import edu.szu.moments.posts.PostModels.Role;
+import edu.szu.moments.posts.NotificationPort;
 import edu.szu.moments.posts.RatingPort;
 
 @Service
@@ -48,6 +49,8 @@ public class InteractionService implements RatingPort {
     private final org.springframework.context.ApplicationEventPublisher events;
     private final JdbcTemplate jdbc;
     private final CampusRankingSchema rankingSchema;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private NotificationPort notifications;
 
     public InteractionService(RatingRepository ratings, CommentRepository comments,
                               AuthorRepository authors, PostAccess posts,
@@ -77,7 +80,14 @@ public class InteractionService implements RatingPort {
         rejectAuthor(actor, post);
 
         Instant now = clock.instant();
+        // 同一用户的写入已由 actor 行锁串行化，重复提交相同评分不再提醒作者。
+        boolean notifyRating = notifications != null && jdbc.queryForList(
+            "SELECT score FROM ratings WHERE post_id=? AND user_id=? AND score=?",
+            Integer.class, postId, actor.id(), score).isEmpty();
         ratings.upsert(postId, actor.id(), score, now);
+        if (notifyRating) {
+            notifications.recordPostInteraction(post.authorId(), actor.id(), postId, "POST_RATING");
+        }
         if (rankingSchema.available()) recordRatingEvent(postId, actor.id(), score, now);
         events.publishEvent(new edu.szu.moments.posts.UserActivity(actor.id()));
         return new RatingResult(score, summarize(Set.of(postId)).get(postId));
@@ -127,6 +137,9 @@ public class InteractionService implements RatingPort {
         Author author = author(actor.id());
         if (author == null) {
             throw PostFailure.dependency();
+        }
+        if (notifications != null) {
+            notifications.recordPostInteraction(post.authorId(), actor.id(), postId, "POST_COMMENT");
         }
         events.publishEvent(new edu.szu.moments.posts.UserActivity(actor.id()));
         return new CommentView(saved.getId(), author, saved.getContent(), saved.getCreatedAt(), attached);

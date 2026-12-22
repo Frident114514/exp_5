@@ -22,6 +22,8 @@ public interface RegistrationRepository extends JpaRepository<RegistrationEntity
 
     Page<RegistrationEntity> findByAppointmentIdAndStatusOrderByCreatedAtDesc(long appointmentId, RegistrationStatus status, Pageable pageable);
 
+    Page<RegistrationEntity> findByApplicantIdOrderByUpdatedAtDescIdDesc(long applicantId, Pageable pageable);
+
     @Query("select distinct r.appointmentId from RegistrationEntity r, AppointmentEntity a "
         + "where r.appointmentId = a.id and r.status = :status and a.kind = :kind and a.deadline <= :now")
     java.util.List<Long> findAppointmentIdsWithPendingPastDeadline(@Param("status") RegistrationStatus status,

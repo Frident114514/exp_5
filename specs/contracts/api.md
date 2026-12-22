@@ -106,3 +106,18 @@ M01 兴趣资料与每周好友推荐：[接口、字段及并发规则](m01-int
 ## M04 评论图片与本人统计（12 月 17 日）
 
 POST /api/v1/posts/{postId}/comments 增加 imageIds、clientRequestId，GET 评论页增加 images；GET /api/v1/users/me/post-stats 返回本人有效互动及称号。见[互动样例](interaction-module.md#12-月-17-日追加)和[媒体约定](media-module.md#评论图片绑定12-月-17-日)。
+
+## 小程序消息与个人报名
+
+以下路径均以 `/api/v1` 开头，仅限普通登录用户本人。读取分页沿用 `items, page, pageSize, total`，每页最多 50 条。
+
+| 请求 | 返回及规则 |
+| --- | --- |
+| GET /notifications | 按 id 倒序返回 id、type、actorId、actorNickname、postId、postText、appointmentId、registrationId、registrationStatus、createdAt、readAt。不可见动态的 postText 为 null。 |
+| GET /notifications/unread-count | 未读消息总数，数字。好友申请单独使用 GET /friend-requests?direction=incoming 的 total。 |
+| PUT /notifications/{id}/read | 将本人该条消息标为已读，返回更新条数。 |
+| PUT /notifications/read-all | 用户主动全部已读，返回更新条数。 |
+| GET /appointments/mine | 作者列表增加 postText 摘要。未公开预约仍可管理报名。 |
+| GET /appointments/registrations/me | 按本人报名更新时间和 id 倒序，返回 appointment、registration、postText。动态不可见时仅保留本人的报名记录，另外两项为 null。 |
+
+V17 迁移后，动态作者收到 POST_LIKE、POST_COMMENT、POST_RATING 和 REGISTRATION_SUBMITTED。申请人收到 REGISTRATION_APPROVED、REGISTRATION_REJECTED、REGISTRATION_CLOSED 或发布者取消时的 REGISTRATION_CANCELLED。消息与业务操作同事务写入，不补发历史互动。

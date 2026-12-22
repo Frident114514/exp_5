@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -51,7 +52,7 @@ class MutualAidWeek4IntegrationTest {
     record User(long id, String token, String account) {}
 
     @BeforeEach
-    void fixUsersIdentityForGeneratedSchema() {
+    void fixUsersIdentityForGeneratedSchema() throws java.io.IOException {
         // H2 由 Hibernate 建表时 AuthorRecord 与 UserAccount 共用 users 表，id 可能缺少 identity；
         // daily_user_activity 由 Flyway 建表、没有实体映射。正式环境按迁移建表，这里只在测试库补齐。
         if (!schemaFixed) {
@@ -68,6 +69,10 @@ class MutualAidWeek4IntegrationTest {
                 + "activity_day DATE NOT NULL, user_id BIGINT NOT NULL, "
                 + "first_active_at DATETIME(6) NOT NULL, last_active_at DATETIME(6) NOT NULL, "
                 + "PRIMARY KEY (activity_day, user_id))");
+            // 消息通过 JDBC 存取，没有 Hibernate 映射。复用正式迁移，去除 MySQL 表选项。
+            String migration = new ClassPathResource("db/migration/V17__user_notifications.sql")
+                .getContentAsString(StandardCharsets.UTF_8);
+            db.execute(migration.replace(" ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin", ""));
             schemaFixed = true;
         }
     }
@@ -211,6 +216,94 @@ class MutualAidWeek4IntegrationTest {
         assertThat(ids(endedFilter)).contains(expired, closed, resolved);
         var businessEnded = get("/posts?tag=" + tag + "&kind=HELP_WANTED&businessStatus=ENDED", null, 200);
         assertThat(ids(businessEnded)).contains(expired, closed, resolved);
+    }
+
+    @Test
+    void registrationsAndNotificationsStayScopedToTheirRecipients() {
+        User author = user();
+        User applicant = user();
+        String tag = tag();
+        Instant base = Instant.now();
+        String mine = "/appointments/registrations/me";
+        String count = "/notifications/unread-count";
+        get(mine, null, 401);
+        get("/notifications", null, 401);
+        long post = post(author, tag, "HELP_WANTED");
+        long first = createAppointment(author, post, "HELP_WANTED",
+            base.minusSeconds(60), base.plusSeconds(3600), 2, 201).path("id").asLong();
+        long registration = register(first, applicant.token(), 201);
+        assertThat(get("/appointments/mine", author.token(), 200).at("/items/0/postText").asText()).contains(tag);
+        get("/notifications?pageSize=51", author.token(), 400);
+        assertThat(get(mine, author.token(), 200).path("total").asLong()).isZero();
+        JsonNode pending = get(mine, applicant.token(), 200).at("/items/0");
+        assertThat(pending.at("/registration/status").asText()).isEqualTo("PENDING");
+        assertThat(pending.at("/appointment/postId").asLong()).isEqualTo(post);
+        assertThat(pending.path("postText").asText()).contains(tag);
+        JsonNode submitted = get("/notifications", author.token(), 200).at("/items/0");
+        assertThat(submitted.path("type").asText()).isEqualTo("REGISTRATION_SUBMITTED");
+        assertThat(submitted.path("appointmentId").asLong()).isEqualTo(first);
+        assertThat(submitted.path("actorNickname").asText()).isEqualTo(applicant.account());
+        assertThat(get(count, applicant.token(), 200).asInt()).isZero();
+
+        review(first, registration, author.token(), "APPROVE", 200);
+        long otherPost = post(author, tag(), "HELP_WANTED");
+        long second = createAppointment(author, otherPost, "HELP_WANTED",
+            base.minusSeconds(60), base.plusSeconds(3600), 2, 201).path("id").asLong();
+        long secondRegistration = register(second, applicant.token(), 201);
+        review(second, secondRegistration, author.token(), "REJECT", 200);
+        JsonNode page = get(mine + "?page=1&pageSize=1", applicant.token(), 200);
+        assertThat(page.path("total").asInt()).isEqualTo(2);
+        assertThat(page.path("items").size()).isOne();
+        assertThat(page.at("/items/0/registration/status").asText()).isEqualTo("REJECTED");
+        assertThat(get(mine + "?page=2&pageSize=1", applicant.token(), 200)
+            .at("/items/0/registration/status").asText()).isEqualTo("APPROVED");
+
+        register(second, applicant.token(), 201);
+        patch("/appointments/" + second + "/status", author.token(), Map.of("status", "CLOSED"), 200);
+        assertThat(get(mine, applicant.token(), 200).at("/items/0/registration/status").asText()).isEqualTo("CLOSED");
+        JsonNode messages = get("/notifications?pageSize=2", applicant.token(), 200);
+        assertThat(messages.path("total").asInt()).isEqualTo(3);
+        assertThat(messages.at("/items/0/type").asText()).isEqualTo("REGISTRATION_CLOSED");
+        assertThat(messages.at("/items/1/type").asText()).isEqualTo("REGISTRATION_REJECTED");
+        JsonNode approval = get("/notifications?page=2&pageSize=2", applicant.token(), 200).at("/items/0");
+        assertThat(approval.path("type").asText()).isEqualTo("REGISTRATION_APPROVED");
+        assertThat(approval.path("postText").asText()).contains(tag);
+        String read = "/notifications/" + approval.path("id").asLong() + "/read";
+        assertThat(exchangeStatus(read, HttpMethod.PUT, author.token(), null)).isIn(200, 404);
+        assertThat(get(count, applicant.token(), 200).asInt()).isEqualTo(3);
+        exchangeStatus(read, HttpMethod.PUT, applicant.token(), null, 200);
+        assertThat(get(count, applicant.token(), 200).asInt()).isEqualTo(2);
+        exchangeStatus("/notifications/read-all", HttpMethod.PUT, applicant.token(), null, 200);
+        assertThat(get(count, applicant.token(), 200).asInt()).isZero();
+        assertThat(get(count, author.token(), 200).asInt()).isEqualTo(3);
+
+        cancel(first, registration, author.token(), 200);
+        assertThat(get("/notifications", applicant.token(), 200).at("/items/0/type").asText())
+            .isEqualTo("REGISTRATION_CANCELLED");
+
+        patch("/appointments/" + first, author.token(), Map.of("hidden", true), 200);
+        JsonNode hidden = get(mine, applicant.token(), 200).at("/items/0");
+        assertThat(hidden.at("/registration/id").asLong()).isEqualTo(registration);
+        assertThat(hidden.hasNonNull("appointment")).isFalse();
+        assertThat(hidden.toString()).doesNotContain(tag);
+        assertThat(get("/notifications", applicant.token(), 200).toString()).doesNotContain(tag);
+    }
+
+    @Test
+    void commentAndRatingNotifyOnlyThePostAuthor() {
+        User author = user();
+        User reader = user();
+        long post = post(author, tag(), "NORMAL");
+        exchangeStatus("/posts/" + post + "/comments", HttpMethod.POST, reader.token(),
+            Map.of("content", "请问几点集合？"), 200);
+        exchangeStatus("/posts/" + post + "/rating", HttpMethod.PUT, reader.token(), Map.of("score", 5), 200);
+        JsonNode result = get("/notifications", author.token(), 200);
+        assertThat(result.path("total").asInt()).isEqualTo(2);
+        assertThat(result.at("/items/0/type").asText()).isEqualTo("POST_RATING");
+        assertThat(result.at("/items/1/type").asText()).isEqualTo("POST_COMMENT");
+        assertThat(result.at("/items/1/postId").asLong()).isEqualTo(post);
+        assertThat(result.at("/items/1/actorNickname").asText()).isEqualTo(reader.account());
+        assertThat(get("/notifications/unread-count", reader.token(), 200).asInt()).isZero();
     }
 
     @Test

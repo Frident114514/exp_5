@@ -110,7 +110,14 @@
                   {
                       "path":  "pages/my-registrations/index",
                       "style":  {
-                                    "navigationBarTitleText":  "我的报名"
+                                    "navigationBarTitleText":  "我的预约与报名"
+                                }
+                  },
+                  {
+                      "path":  "pages/notifications/index",
+                      "style":  {
+                                    "navigationBarTitleText":  "消息通知",
+                                    "enablePullDownRefresh":  true
                                 }
                   },
                   {

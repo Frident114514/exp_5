@@ -163,9 +163,17 @@ export const ROUTES = {
   },
   myRegistrations: {
     path: '/pages/my-registrations/index',
-    title: '我的报名',
+    title: '我的预约与报名',
     owner: 'M05',
     // 第三周（M06）：本人预约与报名记录（待 M06 分支合入 main 后联调）。
+    requiresAuth: true,
+    requiredParams: [],
+    optionalParams: ['appointmentId', 'tab'],
+  },
+  notifications: {
+    path: '/pages/notifications/index',
+    title: '消息通知',
+    owner: 'M05',
     requiresAuth: true,
     requiredParams: [],
     optionalParams: [],

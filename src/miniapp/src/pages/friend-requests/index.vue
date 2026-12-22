@@ -20,6 +20,7 @@ import {
   type FriendRequestView,
 } from '@/api/friends'
 import { authStore } from '@/stores/auth'
+import { pendingFriendRequestCount, setFriendCount } from '@/stores/notificationBadge'
 import { toastError, toastSuccess } from '@/utils/feedback'
 import { openRoute, redirectToLogin } from '@/utils/navigate'
 
@@ -45,6 +46,7 @@ async function load(): Promise<void> {
   try {
     const result = await listFriendRequests('incoming', { page: 1, pageSize: 20 })
     requests.value = result.items ?? []
+    setFriendCount(result.total)
   } catch (error) {
     if (!authStore.isLoggedIn) {
       return
@@ -67,6 +69,7 @@ async function handle(request: FriendRequestView, action: FriendRequestAction): 
   try {
     await handleFriendRequest(request.id, action)
     requests.value = requests.value.filter((item) => item.id !== request.id)
+    setFriendCount(Math.max(0, pendingFriendRequestCount.value - 1))
     toastSuccess(action === 'ACCEPT' ? '已添加好友' : '已拒绝申请')
   } catch (error) {
     if (!authStore.isLoggedIn) {

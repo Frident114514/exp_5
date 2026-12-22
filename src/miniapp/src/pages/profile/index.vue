@@ -18,6 +18,7 @@ import { describeError } from '@/api/errors'
 import { isApiError } from '@/api/http'
 import { ROUTES } from '@/config/routes'
 import { authStore } from '@/stores/auth'
+import { badgeText, notificationUnreadCount, pendingFriendRequestCount, refreshNotificationBadges } from '@/stores/notificationBadge'
 import { confirmAction, toastError, toastSuccess } from '@/utils/feedback'
 import { openRoute, redirectToLogin, requireLogin } from '@/utils/navigate'
 
@@ -67,6 +68,7 @@ onShow(() => {
     return
   }
   void refresh()
+  void refreshNotificationBadges()
 })
 
 /** 选择图片并进入裁剪；裁剪成功后上传的是裁剪后的 JPEG。 */
@@ -199,6 +201,12 @@ function goFriendHub(): void {
   }
 }
 
+function goNotifications(): void {
+  if (requireLogin()) {
+    openRoute('notifications')
+  }
+}
+
 function goInterests(): void {
   if (requireLogin()) {
     openRoute('interests')
@@ -227,6 +235,11 @@ function goPlaza(): void {
     >
       <view class="section profile">
         <image class="profile__scene" src="/static/campus/search.jpg" mode="aspectFill" aria-hidden="true" />
+        <button v-if="!authStore.isAdmin" class="inbox" @tap="goNotifications">
+          <image class="inbox__icon" src="/static/campus/bell.svg" aria-hidden="true" />
+          <text>消息通知</text>
+          <text v-if="notificationUnreadCount" class="entry__badge">{{ badgeText(notificationUnreadCount) }}</text>
+        </button>
         <view class="head">
           <view class="avatar-wrap" @tap="chooseAvatar">
             <Avatar :url="user?.avatarUrl" :name="user?.nickname" :size="132" />
@@ -290,14 +303,17 @@ function goPlaza(): void {
 
       <view class="section">
         <text class="section__title">社交与发现</text>
-        <button class="entry" @tap="goFriendHub">好友中心</button>
+        <button class="entry" @tap="goFriendHub">
+          <text>好友中心</text>
+          <text v-if="pendingFriendRequestCount" class="entry__badge">{{ badgeText(pendingFriendRequestCount) }}</text>
+        </button>
         <button class="entry" @tap="goInterests">兴趣与推荐</button>
         <button class="entry" @tap="openRoute('rankings')">校园榜单</button>
       </view>
 
       <view class="section">
         <text class="section__title">活动</text>
-        <button class="entry" @tap="goMyRegistrations">我的报名</button>
+        <button class="entry" @tap="goMyRegistrations">我的预约与报名</button>
         <button class="entry" @tap="goPlaza">去广场看看</button>
       </view>
 
@@ -332,6 +348,7 @@ function goPlaza(): void {
 }
 
 .profile {
+  position: relative;
   overflow: hidden;
   padding: 0;
 
@@ -531,6 +548,41 @@ function goPlaza(): void {
   &:last-child { border-bottom: none; }
   &--logout { color: $color-danger; }
   &--logout::before { display: none; }
+}
+
+.inbox {
+  @include button-reset;
+  position: absolute;
+  top: 20rpx;
+  right: 20rpx;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  width: auto;
+  min-height: 68rpx;
+  padding: 0 22rpx;
+  border-radius: $radius-pill;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 6rpx 20rpx rgba(21, 55, 58, .14);
+  color: $brand-primary;
+  font-size: 25rpx;
+  line-height: 1.4;
+  font-weight: 600;
+
+  &__icon { width: 34rpx; height: 34rpx; }
+}
+
+.entry .entry__badge { margin: 0 18rpx 0 auto; }
+
+.entry__badge {
+  min-width: 34rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  background: #d85b45;
+  color: #fff;
+  font-size: 19rpx;
+  line-height: 30rpx;
+  text-align: center;
 }
 
 @media (min-width: 760px) {

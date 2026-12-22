@@ -11,7 +11,7 @@
         @tap="switchTab(item.key)"
       >
         <text>{{ item.label }}</text>
-        <text v-if="item.key === 'requests' && requests.length" class="tabs__badge">{{ requests.length }}</text>
+        <text v-if="item.key === 'requests' && requestTotal" class="tabs__badge">{{ badgeText(requestTotal) }}</text>
       </view>
     </view>
 
@@ -145,6 +145,7 @@ import { describeError } from '@/api/errors.ts'
 import { confirmAction, toastError, toastSuccess } from '@/utils/feedback.ts'
 import { openRoute, redirectToLogin, requireLogin } from '@/utils/navigate.ts'
 import { authStore } from '@/stores/auth.ts'
+import { badgeText, pendingFriendRequestCount as requestTotal, setFriendCount, refreshNotificationBadges } from '@/stores/notificationBadge.ts'
 
 type FriendTab = 'friends' | 'requests' | 'recommendations'
 
@@ -170,8 +171,11 @@ async function loadFriends(): Promise<void> {
 }
 
 async function loadRequests(): Promise<void> {
+  const token = authStore.token
   const result = await listFriendRequests('incoming', { page: 1, pageSize: 50 })
+  if (token !== authStore.token) return
   requests.value = result.items
+  setFriendCount(result.total)
 }
 
 async function loadRecommendations(): Promise<void> {
@@ -209,15 +213,6 @@ function switchTab(next: FriendTab): void {
   void loadCurrent()
 }
 
-async function loadBadges(): Promise<void> {
-  // 进入页面时顺带取一次待处理申请，用于 tab 上的数字徽标；失败不打断主流程。
-  try {
-    await loadRequests()
-  } catch {
-    // 忽略：主列表会给出错误提示
-  }
-}
-
 async function handle(request: FriendRequestView, action: 'ACCEPT' | 'REJECT'): Promise<void> {
   if (acting.value) return
   acting.value = true
@@ -225,14 +220,12 @@ async function handle(request: FriendRequestView, action: 'ACCEPT' | 'REJECT'): 
     await handleFriendRequest(request.id, action)
     toastSuccess(action === 'ACCEPT' ? '已添加好友' : '已拒绝申请')
     requests.value = requests.value.filter((item) => item.id !== request.id)
-    if (action === 'ACCEPT') {
-      void loadFriends()
-      // 成功成为好友后，服务端下次 GET 会补充一个候选
-      void loadRecommendations()
-    }
+    setFriendCount(Math.max(0, requestTotal.value - 1))
+    // 成功成为好友后，服务端下次 GET 会补充一个候选。处理后补齐分页列表。
+    if (requestTotal.value > requests.value.length) void loadCurrent()
   } catch (error) {
     toastError(describeError(error))
-    void loadBadges()
+    void loadCurrent()
   } finally {
     acting.value = false
   }
@@ -309,7 +302,8 @@ onShow(() => {
     return
   }
   void loadCurrent()
-  void loadBadges()
+  // 进入页面时顺带取一次待处理申请，用于 tab 上的数字徽标；失败不打断主流程。
+  if (tab.value !== 'requests') void refreshNotificationBadges()
 })
 </script>
 

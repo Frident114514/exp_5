@@ -43,6 +43,7 @@ import edu.szu.moments.posts.PostModels.MediaStatus;
 import edu.szu.moments.posts.PostModels.MediaType;
 import edu.szu.moments.posts.PostModels.PostState;
 import edu.szu.moments.posts.PostModels.Role;
+import edu.szu.moments.posts.NotificationPort;
 
 /** M04 campus interactions, moderation, and ranking calculations. */
 @Service
@@ -62,6 +63,8 @@ public class CampusRankingService {
     private final Clock clock;
     private final CampusRankingSchema schema;
     private final org.springframework.context.ApplicationEventPublisher events;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private NotificationPort notifications;
 
     public CampusRankingService(JdbcTemplate jdbc, IdentityPort identity, MediaPort media, PostAccess posts,
                                 ObjectProvider<CampusRankingPostPort> postPort,
@@ -106,6 +109,9 @@ public class CampusRankingService {
             postId, actor.id(), active, active ? Timestamp.from(now) : null, Timestamp.from(now));
         jdbc.update("INSERT INTO post_like_events(post_id,user_id,active,occurred_at) VALUES (?,?,?,?)",
             postId, actor.id(), active, Timestamp.from(now));
+        if (active && notifications != null) {
+            notifications.recordPostInteraction(post.authorId(), actor.id(), postId, "POST_LIKE");
+        }
         events.publishEvent(new edu.szu.moments.posts.UserActivity(actor.id(), now));
         return new LikeResult(active);
     }

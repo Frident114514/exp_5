@@ -404,6 +404,7 @@ export interface AppointmentConditions {
 export interface AppointmentView {
   id: number
   postId: number
+  postText?: string | null
   authorId: number
   kind: AppointmentKind
   /** ISO 8601；非作者在 publishAt 之前不可见。 */
@@ -450,6 +451,38 @@ export interface RegistrationView {
   applicantNote?: string | null
   closeReason?: string | null
   statusText?: string | null
+}
+
+/** 当前用户参与的预约、动态摘要与本人报名记录。 */
+export interface AppointmentParticipationView {
+  appointment: AppointmentView | null
+  registration: RegistrationView
+  postText: string | null
+}
+
+export type NotificationType =
+  | 'POST_LIKE'
+  | 'POST_COMMENT'
+  | 'POST_RATING'
+  | 'REGISTRATION_SUBMITTED'
+  | 'REGISTRATION_CANCELLED'
+  | 'REGISTRATION_APPROVED'
+  | 'REGISTRATION_REJECTED'
+  | 'REGISTRATION_CLOSED'
+
+/** 当前账号收到的动态互动或报名处理消息。 */
+export interface NotificationView {
+  id: number
+  type: NotificationType
+  postId: number
+  actorNickname: string
+  actorId: number
+  postText: string | null
+  appointmentId: number | null
+  registrationId: number | null
+  registrationStatus: RegistrationStatus | null
+  createdAt: string
+  readAt: string | null
 }
 
 /** `POST /appointments` 请求体。 */

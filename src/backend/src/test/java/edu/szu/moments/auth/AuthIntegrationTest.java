@@ -198,6 +198,15 @@ class AuthIntegrationTest {
         if (campusSchemaInstalled) {
             expect(authenticated("/posts/" + postId + "/like", HttpMethod.PUT, commenterToken, null),
                     HttpStatus.OK, "OK");
+            expect(authenticated("/posts/" + postId + "/like", HttpMethod.PUT, commenterToken, null),
+                    HttpStatus.OK, "OK");
+            expect(authenticated("/posts/" + postId + "/rating", HttpMethod.PUT, commenterToken,
+                    Map.of("score", 5)), HttpStatus.OK, "OK");
+            JsonNode inbox = get("/notifications", ownerToken).getBody().path("data");
+            assertThat(inbox.path("total").asLong()).isEqualTo(3);
+            assertThat(inbox.at("/items/0/type").asText()).isEqualTo("POST_LIKE");
+            assertThat(inbox.at("/items/0/postText").asText()).isEqualTo("集成验收动态");
+            assertThat(get("/notifications/unread-count", ownerToken).getBody().path("data").asInt()).isEqualTo(3);
         } else {
             expect(authenticated("/posts/" + postId + "/like", HttpMethod.PUT, commenterToken, null),
                     HttpStatus.SERVICE_UNAVAILABLE, "DEPENDENCY_UNAVAILABLE");

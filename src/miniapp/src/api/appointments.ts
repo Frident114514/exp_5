@@ -7,6 +7,7 @@
  *   POST   /appointments                                   为本人动态创建预约
  *   GET    /appointments                                   公开列表（已到公开时间、未隐藏）
  *   GET    /appointments/mine                              作者自己的预约
+ *   GET    /appointments/registrations/me                  本人参与记录
  *   GET    /appointments/{id}                              详情（未公开时仅作者可见）
  *   PATCH  /appointments/{id}                              修改时间/容量/条件/隐藏
  *   PATCH  /appointments/{id}/status                       作者设置 OPEN/CLOSED/RESOLVED
@@ -24,6 +25,7 @@
 import { del, get, patch, post } from './http.ts'
 import type {
   AppointmentBusinessStatus,
+  AppointmentParticipationView,
   AppointmentView,
   CreateAppointmentRequest,
   PageQuery,
@@ -38,6 +40,7 @@ export type RegistrationReviewAction = 'APPROVE' | 'REJECT'
 export const APPOINTMENT_ENDPOINTS = {
   root: '/appointments',
   mine: '/appointments/mine',
+  participations: '/appointments/registrations/me',
   detail: (appointmentId: number) => `/appointments/${appointmentId}`,
   status: (appointmentId: number) => `/appointments/${appointmentId}/status`,
   registrations: (appointmentId: number) => `/appointments/${appointmentId}/registrations`,
@@ -71,6 +74,14 @@ export function listPublicAppointments(query: PageQuery = {}): Promise<PageResul
 /** 作者查看自己创建的预约（含未公开）。 */
 export function listMyAppointments(query: PageQuery = {}): Promise<PageResult<AppointmentView>> {
   return get<PageResult<AppointmentView>>(APPOINTMENT_ENDPOINTS.mine, {
+    page: query.page,
+    pageSize: query.pageSize,
+  })
+}
+
+/** 当前用户提交过的全部报名，包含已结束预约和已处理记录。 */
+export function listMyRegistrations(query: PageQuery = {}): Promise<PageResult<AppointmentParticipationView>> {
+  return get<PageResult<AppointmentParticipationView>>(APPOINTMENT_ENDPOINTS.participations, {
     page: query.page,
     pageSize: query.pageSize,
   })

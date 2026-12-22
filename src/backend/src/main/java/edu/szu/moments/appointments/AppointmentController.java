@@ -30,6 +30,13 @@ public class AppointmentController {
         return ApiResponse.ok(service.listMine(page, pageSize));
     }
 
+    @GetMapping("/registrations/me")
+    public ApiResponse<PageData<AppointmentParticipationView>> myRegistrations(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        return ApiResponse.ok(service.listMyRegistrations(page, pageSize));
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<AppointmentView> detail(@PathVariable long id) {
         return ApiResponse.ok(service.detail(id));

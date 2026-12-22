@@ -55,8 +55,8 @@ describe('路由表与 pages.json 一致性', () => {
   })
 
   it('第五周新增记忆明信片和创作足迹，均需登录', () => {
-    expect(routeEntries).toHaveLength(23)
-    expect(pagesConfig.pages).toHaveLength(23)
+    expect(routeEntries).toHaveLength(24)
+    expect(pagesConfig.pages).toHaveLength(24)
     expect(ROUTES.postcards.requiresAuth && ROUTES.footprint.requiresAuth).toBe(true)
     expect(buildRouteUrl('postcards', { id: 42 })).toBe('/pages/postcards/index?id=42')
   })
@@ -70,7 +70,7 @@ describe('登录要求', () => {
   })
 
   it('作者流程与账号设置要求登录', () => {
-    for (const name of ['publish', 'myPosts', 'edit', 'profile', 'password', 'friends', 'friendRequests', 'userSearch'] as RouteName[]) {
+    for (const name of ['publish', 'myPosts', 'edit', 'profile', 'password', 'friends', 'friendRequests', 'userSearch', 'notifications'] as RouteName[]) {
       expect(getRoute(name).requiresAuth, `${name} 应要求登录`).toBe(true)
     }
   })

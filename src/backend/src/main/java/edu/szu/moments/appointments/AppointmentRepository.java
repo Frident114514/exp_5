@@ -39,4 +39,16 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
         order by a.created_at desc, a.id desc
         """, countQuery = "select count(*) from appointments a join posts p on p.id = a.post_id and p.status = 'ACTIVE' where a.author_id = :authorId", nativeQuery = true)
     Page<AppointmentEntity> findMine(@Param("authorId") long authorId, Pageable pageable);
+
+    interface PostPreview {
+        Long getPostId();
+        String getPostText();
+    }
+
+    @Query(value = """
+        select p.id as postId, substring(p.text, 1, 120) as postText from posts p
+        join users u on u.id = p.author_id and u.status = 'ACTIVE'
+        where p.id in (:ids) and p.status = 'ACTIVE'
+        """, nativeQuery = true)
+    java.util.List<PostPreview> previews(@Param("ids") java.util.Collection<Long> ids);
 }
