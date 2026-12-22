@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_API_BASE_URL,
   DEFAULT_MEDIA_ORIGIN,
@@ -65,8 +65,34 @@ describe('buildMediaUrl', () => {
   })
 })
 
+describe('H5 子目录部署', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('让图片、视频和封面使用浏览器同源完整地址，不带 /ui-preview/', () => {
+    const origin = 'https://campus.example:8443'
+    vi.stubGlobal('window', { location: new URL(origin + '/ui-preview/#/pages/square/index') })
+    for (const name of ['thumbnail', 'cover', 'content']) {
+      const path = `/api/v1/media/33/${name}?v=1`
+      expect(absoluteMediaUrl(path, '')).toBe(origin + path)
+      expect(absoluteMediaUrl(path.slice(1), '')).toBe(origin + path)
+    }
+    expect(buildMediaUrl(33, '/api/v1')).toBe(origin + '/api/v1/media/33/content')
+  })
+
+  it('保留静态资源、普通 API 请求和显式媒体源', () => {
+    vi.stubGlobal('window', { location: new URL('http://localhost:5173/ui-preview/') })
+    expect(absoluteMediaUrl('/static/campus/szu.jpg', '')).toBe('/static/campus/szu.jpg')
+    expect(buildApiUrl('/posts', '/api/v1')).toBe('/api/v1/posts')
+    expect(absoluteMediaUrl('/api/v1/media/33/content', 'https://cdn.example')).toBe(
+      'https://cdn.example/api/v1/media/33/content'
+    )
+  })
+})
+
 describe('absoluteMediaUrl', () => {
-  it('H5 同源代理下，列表缩略图和详情原图不指向访问者的 localhost', () => {
+  it('无浏览器环境且媒体源为空时保留站内路径', () => {
     expect(absoluteMediaUrl('/api/v1/media/13/thumbnail', '')).toBe('/api/v1/media/13/thumbnail')
     expect(absoluteMediaUrl('/api/v1/media/13/content', '')).toBe('/api/v1/media/13/content')
   })

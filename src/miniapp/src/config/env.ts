@@ -62,12 +62,23 @@ export function buildApiUrl(path: string, base: string = resolveApiBaseUrl()): s
   return `${normalizeBaseUrl(base, DEFAULT_API_BASE_URL)}${normalizedPath}`
 }
 
+// uni-app H5 会给以 / 开头的资源补上部署目录（如 /ui-preview/）。
+// 同源业务媒体用完整地址，静态资源继续由框架按部署目录解析。
+function mediaSrc(url: string): string {
+  // #ifdef H5
+  if (url.startsWith('/api/v1/') && typeof window !== 'undefined' && /^https?:$/.test(window.location.protocol)) {
+    return window.location.origin + url
+  }
+  // #endif
+  return url
+}
+
 /** 媒体内容地址：`/api/v1/media/{mediaId}/content`，可直接用于 image/video 的 src。 */
 export function buildMediaUrl(mediaId: number, base: string = resolveApiBaseUrl()): string {
   if (!Number.isInteger(mediaId) || mediaId <= 0) {
     throw new Error(`mediaId 必须是正整数，收到：${String(mediaId)}`)
   }
-  return buildApiUrl(`/media/${mediaId}/content`, base)
+  return mediaSrc(buildApiUrl(`/media/${mediaId}/content`, base))
 }
 
 /**
@@ -79,9 +90,7 @@ export function absoluteMediaUrl(url: string, origin: string = resolveMediaOrigi
     return url
   }
   const path = url.startsWith('/') ? url : `/${url}`
-  // H5 的 /api/v1 走同源代理，空媒体源必须保留相对路径。
-  // 回退到 localhost 会让手机向自身的 8080 请求图片和视频。
-  if (!origin.trim()) return path
+  if (!origin.trim()) return mediaSrc(path)
   const normalizedOrigin = normalizeBaseUrl(origin, DEFAULT_MEDIA_ORIGIN)
   return `${normalizedOrigin}${path}`
 }

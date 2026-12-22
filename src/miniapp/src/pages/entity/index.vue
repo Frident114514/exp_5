@@ -5,7 +5,7 @@
 
     <template v-else-if="entity">
       <view class="card">
-        <image v-if="entity.imageUrl" class="card__img" :src="entity.imageUrl" mode="aspectFill" />
+        <image v-if="entity.imageUrl" class="card__img" :src="absoluteMediaUrl(entity.imageUrl)" mode="aspectFill" />
         <view class="card__body">
           <text class="card__type">{{ entity.type === 'DISH' ? '菜品' : '老师' }}</text>
           <text class="card__name">{{ entity.name }}</text>
@@ -57,6 +57,7 @@ import {
 } from '@/api/campus.ts'
 import type { CampusComment, CampusEntity } from '@/api/campus.ts'
 import { describeError } from '@/api/errors.ts'
+import { absoluteMediaUrl } from '@/config/env.ts'
 import { requireLogin } from '@/utils/navigate.ts'
 import { toastError, toastSuccess } from '@/utils/feedback.ts'
 
