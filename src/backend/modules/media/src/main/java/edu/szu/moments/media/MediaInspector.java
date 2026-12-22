@@ -189,6 +189,9 @@ public class MediaInspector {
         if (idx >= 0) {
             lower = lower.substring(0, idx).trim();
         }
+        if ("application/octet-stream".equals(lower)) {
+            return "";
+        }
         if ("image/jpg".equals(lower)) {
             return "image/jpeg";
         }

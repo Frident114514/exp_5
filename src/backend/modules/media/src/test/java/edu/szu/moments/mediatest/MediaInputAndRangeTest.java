@@ -117,10 +117,21 @@ class MediaInputAndRangeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"image/gif", "text/plain", "application/octet-stream"})
+    @ValueSource(strings = {"image/gif", "text/plain"})
     void rejectsUnsupportedDeclaredMimeWith415(String mime) {
         MockMultipartFile file = new MockMultipartFile("file", "test.bin", mime, jpegBytes(128));
         assertThatThrownBy(() -> inspector.inspect(file))
+            .isInstanceOf(MediaFailure.class)
+            .extracting("status", "code")
+            .containsExactly(415, "UNSUPPORTED_MEDIA_TYPE");
+    }
+
+    @Test
+    void detectsImageWhenClientSendsGenericMimeAndStillChecksExtension() {
+        byte[] png = pngBytes(128);
+        var inspected = inspector.inspect(new MockMultipartFile("file", "capture.png", "application/octet-stream", png));
+        assertThat(inspected.mimeType()).isEqualTo("image/png");
+        assertThatThrownBy(() -> inspector.inspect(new MockMultipartFile("file", "capture.mp4", "application/octet-stream", png)))
             .isInstanceOf(MediaFailure.class)
             .extracting("status", "code")
             .containsExactly(415, "UNSUPPORTED_MEDIA_TYPE");

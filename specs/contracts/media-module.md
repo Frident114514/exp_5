@@ -22,7 +22,7 @@
 - **类型与大小校验规则**：
   - **图片（`IMAGE`）**：仅接受 `image/jpeg`（`.jpg`/`.jpeg`，文件头魔数 `FF D8 FF`）、`image/png`（`.png`，文件头魔数 `89 50 4E 47 0D 0A 1A 0A`）、`image/webp`（`.webp`，文件头魔数 `RIFF....WEBP`）；单张上限 **30 MB**（`31,457,280` 字节）。
   - **视频（`VIDEO`）**：接受 `video/mp4`（`.mp4`，偏移 4..7 字节为 `ftyp` 签名），或 QuickTime MOV（`video/quicktime`，`.mov`，`ftyp` 的主品牌为 `qt  `）；单个上限 **50 MB**（`52,428,800` 字节）。
-  - **双重校验**：同时检查扩展名/声明 MIME 与二进制文件头魔数（Magic Bytes）。任一不匹配、伪装 MIME 或不支持格式返回 `415 UNSUPPORTED_MEDIA_TYPE`；空文件或缺失 `file` 部分返回 `400 VALIDATION_ERROR`；超出对应类型体积上限返回 `413 FILE_TOO_LARGE`。
+  - **双重校验**：同时检查扩展名/声明 MIME 与二进制文件头魔数（Magic Bytes）。客户端声明通用类型 application/octet-stream 时，依据文件头与可用的扩展名校验。任一不匹配、伪装 MIME 或不支持格式返回 `415 UNSUPPORTED_MEDIA_TYPE`；空文件或缺失 `file` 部分返回 `400 VALIDATION_ERROR`；超出对应类型体积上限返回 `413 FILE_TOO_LARGE`。
 - **存储键与原子性清理**：
   - 服务端按 `yyyy/MM/dd/{uuid}.{ext}` 生成相对存储键 `storage_key`，绝不直接使用客户端原始文件名，并强制校验归一化路径位于配置的 `moments.media.storage-dir` 目录内。
   - 上传成功时写入 `media` 表：`post_id = NULL`、`status = 'PENDING'`、`sort_order = 0`。
