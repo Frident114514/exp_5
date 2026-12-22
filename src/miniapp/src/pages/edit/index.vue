@@ -72,6 +72,13 @@
               <text class="media-add__text">添加视频</text>
             </view>
           </view>
+          <view v-if="canAddMedia && mediaItems.length === 0" class="video-compress-option">
+            <switch :checked="compressVideo" color="#2f7d62" @change="toggleVideoCompression" />
+            <view class="video-compress-option__copy">
+              <text class="video-compress-option__title">视频轻度压缩</text>
+              <text class="video-compress-option__hint">高画质、约 90% 分辨率；仅压缩后更小才使用，失败则保留原片</text>
+            </view>
+          </view>
         </view>
 
         <!-- 标签：保留原标签，仅删除或新增时变更 -->
@@ -174,6 +181,7 @@ const tags = ref<string[]>([])
 const tagDraft = ref('')
 const tagError = ref('')
 const mediaItems = ref<MediaDraft[]>([])
+const compressVideo = ref(false)
 const originalMediaIds = ref<number[]>([])
 const originalTags = ref<string[]>([])
 const loadStatus = ref<LoadStatus>('loading')
@@ -315,7 +323,12 @@ function addChosen(list: ChosenMedia[]): void {
 
 function chooseMedia(kind: MediaKind): void {
   if (!canAddMedia.value || (kind === 'video' && mediaItems.value.length > 0)) return
-  choosePostMedia(kind, MAX_IMAGES - mediaItems.value.length, addChosen)
+  choosePostMedia(kind, MAX_IMAGES - mediaItems.value.length, addChosen, { compressVideo: compressVideo.value })
+}
+
+function toggleVideoCompression(event: Event): void {
+  const detail = (event as Event & { detail?: { value?: boolean } }).detail
+  compressVideo.value = Boolean(detail?.value)
 }
 
 async function uploadOne(item: MediaDraft): Promise<void> {

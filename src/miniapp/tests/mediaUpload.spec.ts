@@ -1,0 +1,85 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { uploadMedia } from '../src/api/media'
+import { installUniStub, type UniStub } from './helpers/uni-stub'
+
+let stub: UniStub
+let xhrRequests: { method: string; url: string; body: Blob; headers: Record<string, string> }[]
+
+class FakeXhr {
+  upload: { onprogress: ((event: ProgressEvent) => void) | null } = { onprogress: null }
+  status = 200
+  responseText = ''
+  timeout = 0
+  method = ''
+  url = ''
+  headers: Record<string, string> = {}
+  onload: (() => void) | null = null
+  onerror: (() => void) | null = null
+  ontimeout: (() => void) | null = null
+  onabort: (() => void) | null = null
+
+  open(method: string, url: string): void {
+    this.method = method
+    this.url = url
+  }
+
+  setRequestHeader(name: string, value: string): void {
+    this.headers[name] = value
+  }
+
+  send(body: Blob): void {
+    xhrRequests.push({ method: this.method, url: this.url, body, headers: this.headers })
+    this.upload.onprogress?.({ lengthComputable: true, loaded: Math.ceil(body.size / 2) } as ProgressEvent)
+    this.responseText = JSON.stringify({ code: 'OK', data: null, message: '' })
+    this.onload?.()
+  }
+}
+
+beforeEach(() => {
+  xhrRequests = []
+  stub = installUniStub({
+    respond: (request) => {
+      if (request.url.endsWith('/media/multipart/init')) {
+        request.success?.({
+          statusCode: 200,
+          data: { code: 'OK', data: { uploadId: 'upload-test', maxPartBytes: 10 * 1024 * 1024 } },
+        })
+        return
+      }
+      if (request.url.endsWith('/media/multipart/upload-test/complete')) {
+        request.success?.({
+          statusCode: 200,
+          data: {
+            code: 'OK',
+            data: { mediaId: 1, type: 'VIDEO', url: '/api/v1/media/1/content', status: 'PENDING' },
+          },
+        })
+        return
+      }
+      request.success?.({ statusCode: 200, data: { code: 'OK', data: null } })
+    },
+  })
+  vi.stubGlobal('XMLHttpRequest', FakeXhr)
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    blob: () => Promise.resolve(new Blob([new Uint8Array(8 * 1024 * 1024 + 1)], { type: 'video/mp4' })),
+  }))
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('H5 大视频分片上传', () => {
+  it('按 8 MiB 顺序分片，并在首片传输期间持续报告进度', async () => {
+    const progress: number[] = []
+    const result = await uploadMedia('blob:video-test', (percent) => progress.push(percent), 'probe.mp4')
+
+    expect(result.mediaId).toBe(1)
+    expect(xhrRequests.map((request) => request.method)).toEqual(['PUT', 'PUT'])
+    expect(xhrRequests.map((request) => request.body.size)).toEqual([8 * 1024 * 1024, 1])
+    expect(xhrRequests.every((request) => request.headers['Content-Type'] === 'application/octet-stream')).toBe(true)
+    expect(progress.some((percent) => percent > 0 && percent < 99)).toBe(true)
+    expect(progress.at(-1)).toBe(99)
+    expect(stub.calls.requests[0]?.data).toMatchObject({ totalParts: 2 })
+  })
+})

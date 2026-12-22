@@ -4,7 +4,7 @@
  * POST /media，multipart/form-data，字段名 file。
  * 动态图片 JPEG/PNG/WebP ≤ 30MB；视频 MP4/MOV ≤ 50MB。上传后状态 PENDING，发布动态时用 mediaId 绑定。
  */
-import { apiErrorFromResponse, createApiError, del, notifyUnauthorized, post, put } from './http.ts'
+import { apiErrorFromResponse, createApiError, del, notifyUnauthorized, post } from './http.ts'
 import { buildApiUrl } from '../config/env.ts'
 import { authStore } from '../stores/auth.ts'
 import type { MediaUploadResult } from './types.ts'
@@ -36,8 +36,9 @@ function uploadFailure(message: string): string {
   return '上传连接中断，请稍后重试'
 }
 
-const UPLOAD_TIMEOUT_MS = 120_000
-const PART_BYTES = 4 * 1024 * 1024
+const UPLOAD_TIMEOUT_MS = 300_000
+// The backend accepts 10 MiB parts. 8 MiB reduces serial request round trips while leaving headroom.
+const PART_BYTES = 8 * 1024 * 1024
 
 export async function uploadMedia(
   filePath: string,
@@ -100,24 +101,69 @@ async function uploadInParts(
   const path = `/media/multipart/${encodeURIComponent(uploadId)}`
   try {
     if (maxPartBytes < PART_BYTES) throw createApiError(413, 'UNKNOWN_ERROR', '服务端分片上限不足，请稍后重试')
+    let highestProgress = 0
+    const reportProgress = (uploadedBytes: number): void => {
+      const percent = uploadedBytes > 0 ? Math.max(1, Math.floor(uploadedBytes / file.size * 100)) : 0
+      highestProgress = Math.max(highestProgress, Math.min(99, percent))
+      onProgress?.(highestProgress)
+    }
     for (let index = 0; index < totalParts; index += 1) {
       const end = Math.min(file.size, (index + 1) * PART_BYTES)
-      const bytes = await file.slice(index * PART_BYTES, end).arrayBuffer()
+      const part = file.slice(index * PART_BYTES, end)
+      const uploadedBeforePart = index * PART_BYTES
       const partPath = `${path}/parts/${index + 1}`
-      const options = { timeout: UPLOAD_TIMEOUT_MS, headers: { 'Content-Type': 'application/octet-stream' } }
       try {
-        await put(partPath, bytes, options)
+        await uploadPartWithProgress(partPath, part, uploadedBeforePart, file.size, reportProgress)
       } catch (error) {
         // A part can be overwritten at the same index if its response was lost.
         if ((error as { status?: number })?.status !== 0) throw error
-        await put(partPath, bytes, options)
+        await uploadPartWithProgress(partPath, part, uploadedBeforePart, file.size, reportProgress)
       }
-      onProgress?.(Math.min(99, Math.round(end / file.size * 100)))
+      reportProgress(end)
     }
     return await post<MediaUploadResult>(`${path}/complete`, undefined, { timeout: UPLOAD_TIMEOUT_MS })
   } catch (error) {
     void del(path).catch(() => {})
     throw error
   }
+}
+
+function uploadPartWithProgress(
+  path: string,
+  part: Blob,
+  uploadedBeforePart: number,
+  fileSize: number,
+  onProgress: (uploadedBytes: number) => void,
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const token = authStore.token
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', buildApiUrl(path))
+    xhr.timeout = UPLOAD_TIMEOUT_MS
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream')
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && fileSize > 0) {
+        onProgress(Math.min(fileSize, uploadedBeforePart + event.loaded))
+      }
+    }
+    xhr.onload = () => {
+      const body = parseBody(xhr.responseText)
+      const envelope = body as { code?: string } | null
+      if (xhr.status >= 200 && xhr.status < 300 && envelope?.code === 'OK') {
+        resolve()
+        return
+      }
+      const error = apiErrorFromResponse(xhr.status, body)
+      if (xhr.status === 401 || error.code === 'UNAUTHENTICATED') {
+        notifyUnauthorized(path, token ?? '')
+      }
+      reject(error)
+    }
+    xhr.onerror = () => reject(createApiError(0, 'NETWORK_ERROR', '上传连接中断，请稍后重试'))
+    xhr.ontimeout = () => reject(createApiError(0, 'NETWORK_ERROR', '上传分片超时，请检查网络后重试'))
+    xhr.onabort = () => reject(createApiError(0, 'NETWORK_ERROR', '上传已中断，请稍后重试'))
+    xhr.send(part)
+  })
 }
 // #endif
