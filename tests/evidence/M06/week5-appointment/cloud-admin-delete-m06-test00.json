@@ -1,0 +1,23 @@
+{
+  "deletedAt": "2026-12-22T06:49:19Z",
+  "account": "m06w5_1222063017_d954_u00",
+  "nickname": "M06测试00",
+  "userId": 28,
+  "deleteStatus": 200,
+  "afterStatus": "DISABLED",
+  "publicPosts": {
+    "81": {
+      "status": 404,
+      "code": "NOT_FOUND"
+    },
+    "82": {
+      "status": 404,
+      "code": "NOT_FOUND"
+    },
+    "83": {
+      "status": 404,
+      "code": "NOT_FOUND"
+    }
+  },
+  "note": "管理员端为逻辑禁用；关联动态按统一可见性规则隐藏，不是物理删库。"
+}

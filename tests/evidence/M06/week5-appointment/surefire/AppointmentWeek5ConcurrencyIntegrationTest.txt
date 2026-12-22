@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: edu.szu.moments.appointments.AppointmentWeek5ConcurrencyIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.652 s -- in edu.szu.moments.appointments.AppointmentWeek5ConcurrencyIntegrationTest
