@@ -29,10 +29,10 @@ describe('searchNatural', () => {
       text: '', existingTags: ['校园'], maxTags: 2, style: 'SUNNY', mediaIds: [32, 8],
     })
   })
-  it('发布建议独立等待 35 秒，关联建议保持 25 秒', async () => {
+  it('发布建议独立等待 50 秒，关联建议保持 25 秒', async () => {
     respondOk({ suggestedText: '周末校园散步', suggestedTags: ['校园'] })
     await suggestPostText(' 校园散步 ', ['生活'], 3, 'LITERARY')
-    expect(stub.calls.requests[0].timeout).toBe(35000)
+    expect(stub.calls.requests[0].timeout).toBe(50000)
     expect(stub.calls.requests[0].data).toEqual({ text: '校园散步', existingTags: ['生活'], maxTags: 3, style: 'LITERARY' })
     respondOk({ suggestions: [] })
     await suggestEntities('饭堂推荐')
