@@ -19,7 +19,7 @@ export interface ChosenMediaInfo {
 
 export const POST_IMAGE_MAX_MB = 30
 export const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'webp'] as const
-export const VIDEO_EXTS = ['mp4'] as const
+export const VIDEO_EXTS = ['mp4', 'mov'] as const
 
 const MIME_EXTS: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -28,6 +28,7 @@ const MIME_EXTS: Record<string, string> = {
   'image/png': 'png',
   'image/webp': 'webp',
   'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
 }
 
 function extFromMime(mime: string | undefined): string | null {
@@ -81,5 +82,5 @@ export function chosenMediaFormatError(
   }
   return (VIDEO_EXTS as readonly string[]).includes(ext)
     ? null
-    : '视频仅支持 MP4 格式'
+    : '视频仅支持 MP4 或 MOV 格式'
 }

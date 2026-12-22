@@ -43,7 +43,7 @@ M01 第二周新增好友申请、好友关系与后台统计，完整字段、�
 
 `from`、`to` 使用 `YYYY-MM-DD`，按北京时间的自然日筛选，包含起止日期；`from` 不得晚于 `to`。`tag` 一次传一个标签，日期与标签条件同时存在时取交集。删除接口统一返回 HTTP 200 和 `code: "OK"`。
 
-`POST /posts`、`PATCH /posts/{postId}` 的请求体形状为 `{ "text": "...", "mediaIds": [33], "tags": ["校园"] }`。文本与媒体至少有一项；媒体只允许 1–9 张图片或 1 个 MP4 视频，标签最多 5 个。上传图片限 JPEG、PNG、WebP、单张 30 MB；视频限 MP4、50 MB。
+`POST /posts`、`PATCH /posts/{postId}` 的请求体形状为 `{ "text": "...", "mediaIds": [33], "tags": ["校园"] }`。文本与媒体至少有一项；媒体只允许 1–9 张图片或 1 个 MP4 或 MOV 视频，标签最多 5 个。上传图片限 JPEG、PNG、WebP、单张 30 MB；视频限 MP4 或 MOV、50 MB。
 
 ## 账号接口（M01 第 1 周）
 

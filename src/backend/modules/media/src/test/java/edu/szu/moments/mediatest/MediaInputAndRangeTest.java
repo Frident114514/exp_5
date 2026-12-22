@@ -117,10 +117,25 @@ class MediaInputAndRangeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"image/gif", "text/plain", "video/quicktime", "application/octet-stream"})
+    @ValueSource(strings = {"image/gif", "text/plain", "application/octet-stream"})
     void rejectsUnsupportedDeclaredMimeWith415(String mime) {
         MockMultipartFile file = new MockMultipartFile("file", "test.bin", mime, jpegBytes(128));
         assertThatThrownBy(() -> inspector.inspect(file))
+            .isInstanceOf(MediaFailure.class)
+            .extracting("status", "code")
+            .containsExactly(415, "UNSUPPORTED_MEDIA_TYPE");
+    }
+
+    @Test
+    void acceptsCameraMovInBothUploadPathsAndChecksItsBrand() {
+        byte[] mov = mp4Bytes(4096);
+        System.arraycopy("qt  ".getBytes(StandardCharsets.US_ASCII), 0, mov, 8, 4);
+        var inspected = inspector.inspect(new MockMultipartFile("file", "IMG_0201.MOV", "video/quicktime", mov));
+        assertThat(inspected.type()).isEqualTo(MediaType.VIDEO);
+        assertThat(inspected.mimeType()).isEqualTo("video/quicktime");
+        assertThat(inspected.extension()).isEqualTo("mov");
+        assertThat(inspector.precheckMultipartInit("IMG_0201.MOV", "", 4096).mimeType()).isEqualTo("video/quicktime");
+        assertThatThrownBy(() -> inspector.inspect(new MockMultipartFile("file", "fake.mov", "video/quicktime", mp4Bytes(128))))
             .isInstanceOf(MediaFailure.class)
             .extracting("status", "code")
             .containsExactly(415, "UNSUPPORTED_MEDIA_TYPE");

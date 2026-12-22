@@ -8,6 +8,9 @@ export function choosePostMedia(
   if (kind === 'video') {
     uni.chooseVideo({
       sourceType: ['album', 'camera'],
+      // #ifdef H5
+      extension: ['mp4', 'mov'],
+      // #endif
       success: (res) => {
         // H5 includes the original File, while WeChat provides a temporary path.
         const video = res as typeof res & { name?: string; tempFile?: { name?: string; type?: string } }

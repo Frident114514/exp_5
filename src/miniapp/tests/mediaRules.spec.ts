@@ -34,11 +34,14 @@ describe('媒体选择格式判断', () => {
     )
   })
 
-  it('视频仅支持 MP4，并支持无扩展名时的后端兜底', () => {
+  it('允许 MP4 和 MOV，并支持无扩展名时的后端兜底', () => {
     expect(chosenMediaFormatError({ path: 'http://tmp/a.mp4', kind: 'video' })).toBeNull()
     expect(chosenMediaFormatError({ path: 'blob:x', kind: 'video', mime: 'video/mp4' })).toBeNull()
-    expect(chosenMediaFormatError({ path: 'blob:x', kind: 'video', mime: 'video/quicktime' })).toBe(
-      '视频仅支持 MP4 格式',
+    expect(chosenMediaFormatError({ path: 'blob:x', kind: 'video', mime: 'video/quicktime' })).toBeNull()
+    expect(chosenMediaFormatError({ path: 'wxfile://tmp_a.MOV', kind: 'video' })).toBeNull()
+    expect(chosenMediaFormatError({ path: 'wxfile://tmp_a', kind: 'video' })).toBeNull()
+    expect(chosenMediaFormatError({ path: 'blob:x', kind: 'video', mime: 'video/x-msvideo' })).toBe(
+      '视频仅支持 MP4 或 MOV 格式',
     )
   })
 })

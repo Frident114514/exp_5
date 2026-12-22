@@ -19,7 +19,8 @@ public class MediaInspector {
         "image/jpeg", Set.of("jpg", "jpeg"),
         "image/png", Set.of("png"),
         "image/webp", Set.of("webp"),
-        "video/mp4", Set.of("mp4")
+        "video/mp4", Set.of("mp4"),
+        "video/quicktime", Set.of("mov")
     );
 
     private final MediaProperties properties;
@@ -47,12 +48,12 @@ public class MediaInspector {
         String rawFilename = sanitizeOriginalName(originalFilename);
         String declaredMime = normalizeMime(contentType);
         if (!declaredMime.isEmpty() && !EXTENSIONS_BY_MIME.containsKey(declaredMime)) {
-            throw MediaFailure.unsupportedMediaType("不支持的文件格式，仅允许 JPEG/PNG/WebP 图片或 MP4 视频");
+            throw MediaFailure.unsupportedMediaType("不支持的文件格式，仅允许 JPEG/PNG/WebP 图片或 MP4/MOV 视频");
         }
 
         DetectedSignature detected = detectSignature(header);
         if (detected == null) {
-            throw MediaFailure.unsupportedMediaType("文件内容校验未通过，仅允许合法的 JPEG/PNG/WebP 图片或 MP4 视频");
+            throw MediaFailure.unsupportedMediaType("文件内容校验未通过，仅允许合法的 JPEG/PNG/WebP 图片或 MP4/MOV 视频");
         }
 
         if (!declaredMime.isEmpty() && !declaredMime.equals(detected.mimeType())) {
@@ -86,20 +87,20 @@ public class MediaInspector {
         String rawFilename = sanitizeOriginalName(originalFilename);
         String declaredMime = normalizeMime(contentType);
         if (!declaredMime.isEmpty() && !EXTENSIONS_BY_MIME.containsKey(declaredMime)) {
-            throw MediaFailure.unsupportedMediaType("不支持的文件格式，仅允许 JPEG/PNG/WebP 图片或 MP4 视频");
+            throw MediaFailure.unsupportedMediaType("不支持的文件格式，仅允许 JPEG/PNG/WebP 图片或 MP4/MOV 视频");
         }
 
         String ext = extractExtension(rawFilename);
         String matchedExtMime = mimeByExtension(ext);
         if (!ext.isEmpty() && matchedExtMime == null) {
-            throw MediaFailure.unsupportedMediaType("不支持的文件格式，仅允许 JPEG/PNG/WebP 图片或 MP4 视频");
+            throw MediaFailure.unsupportedMediaType("不支持的文件格式，仅允许 JPEG/PNG/WebP 图片或 MP4/MOV 视频");
         }
         if (!declaredMime.isEmpty() && !ext.isEmpty() && !EXTENSIONS_BY_MIME.get(declaredMime).contains(ext)) {
             throw MediaFailure.unsupportedMediaType("文件扩展名与实际文件类型不匹配");
         }
 
         boolean looksLikeImage = (!declaredMime.isEmpty() && declaredMime.startsWith("image/"))
-            || (!ext.isEmpty() && !"mp4".equals(ext));
+            || (matchedExtMime != null && matchedExtMime.startsWith("image/"));
         if (looksLikeImage && totalSize > properties.getMaxImageBytes()) {
             throw MediaFailure.fileTooLarge("图片大小不能超过 " + properties.getMaxImageBytes() + " 字节");
         }
@@ -131,6 +132,7 @@ public class MediaInspector {
             case "image/jpeg" -> "jpg";
             case "image/png" -> "png";
             case "image/webp" -> "webp";
+            case "video/quicktime" -> "mov";
             default -> "mp4";
         };
     }
@@ -165,10 +167,13 @@ public class MediaInspector {
                 && h[8] == 'W' && h[9] == 'E' && h[10] == 'B' && h[11] == 'P') {
             return new DetectedSignature(MediaType.IMAGE, "image/webp", "webp");
         }
-        // MP4: ISO Base Media file format ("ftyp" at offset 4..7)
+        // Modern QuickTime files use the same ftyp box layout with the "qt  " major brand.
         if (h.length >= 8) {
             String box = new String(h, 4, 4, StandardCharsets.US_ASCII);
             if ("ftyp".equals(box)) {
+                if (h.length >= 12 && "qt  ".equals(new String(h, 8, 4, StandardCharsets.US_ASCII))) {
+                    return new DetectedSignature(MediaType.VIDEO, "video/quicktime", "mov");
+                }
                 return new DetectedSignature(MediaType.VIDEO, "video/mp4", "mp4");
             }
         }

@@ -21,7 +21,7 @@
 - **请求格式**：`multipart/form-data`，字段名为 `file`。
 - **类型与大小校验规则**：
   - **图片（`IMAGE`）**：仅接受 `image/jpeg`（`.jpg`/`.jpeg`，文件头魔数 `FF D8 FF`）、`image/png`（`.png`，文件头魔数 `89 50 4E 47 0D 0A 1A 0A`）、`image/webp`（`.webp`，文件头魔数 `RIFF....WEBP`）；单张上限 **30 MB**（`31,457,280` 字节）。
-  - **视频（`VIDEO`）**：仅接受 `video/mp4`（`.mp4`，偏移 4..7 字节为 `ftyp` 签名）；单个上限 **50 MB**（`52,428,800` 字节）。
+  - **视频（`VIDEO`）**：接受 `video/mp4`（`.mp4`，偏移 4..7 字节为 `ftyp` 签名），或 QuickTime MOV（`video/quicktime`，`.mov`，`ftyp` 的主品牌为 `qt  `）；单个上限 **50 MB**（`52,428,800` 字节）。
   - **双重校验**：同时检查扩展名/声明 MIME 与二进制文件头魔数（Magic Bytes）。任一不匹配、伪装 MIME 或不支持格式返回 `415 UNSUPPORTED_MEDIA_TYPE`；空文件或缺失 `file` 部分返回 `400 VALIDATION_ERROR`；超出对应类型体积上限返回 `413 FILE_TOO_LARGE`。
 - **存储键与原子性清理**：
   - 服务端按 `yyyy/MM/dd/{uuid}.{ext}` 生成相对存储键 `storage_key`，绝不直接使用客户端原始文件名，并强制校验归一化路径位于配置的 `moments.media.storage-dir` 目录内。
@@ -201,7 +201,7 @@ Content-Disposition: inline
 ### 常见失败响应
 
 - 文件超限（图片 > 30 MB 或视频 > 50 MB）：HTTP 413，`{"code":"FILE_TOO_LARGE","data":null,"message":"上传文件超过大小限制"}`
-- 格式不支持或伪装 MIME：HTTP 415，`{"code":"UNSUPPORTED_MEDIA_TYPE","data":null,"message":"不支持的文件格式，仅允许 JPEG/PNG/WebP 图片或 MP4 视频"}`
+- 格式不支持或伪装 MIME：HTTP 415，`{"code":"UNSUPPORTED_MEDIA_TYPE","data":null,"message":"不支持的文件格式，仅允许 JPEG/PNG/WebP 图片或 MP4/MOV 视频"}`
 - 读取 PENDING 或已删除动态的媒体：HTTP 404，`{"code":"NOT_FOUND","data":null,"message":"媒体不存在或已不可见"}`
 - Range 越界：HTTP 416（含 `Content-Range: bytes */1048576`），`{"code":"RANGE_NOT_SATISFIABLE","data":null,"message":"请求字节范围不可满足"}`
 
