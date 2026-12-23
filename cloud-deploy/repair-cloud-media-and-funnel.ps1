@@ -1,17 +1,17 @@
 # Use the prebuilt offline bundle. No downloads and no changes to MySQL or the JAR.
-param([string]$Cloud='C:\MomentsCloud', [switch]$Recover)
+param([string]$Cloud='C:\MomentsCloud', [switch]$Recover, [string]$Bundle=$PSScriptRoot)
 $ErrorActionPreference='Stop'
 function Report([string]$line) {
     Write-Host $line
     if ($Recover -and $PSScriptRoot.StartsWith('\\tsclient\', [StringComparison]::OrdinalIgnoreCase)) {
-        try { Add-Content "$PSScriptRoot\recovery-status.txt" -Value ("$(Get-Date -Format s) $line") -Encoding UTF8 } catch {}
+        try { Add-Content "$PSScriptRoot\recovery-status.txt" -Value ("$(Get-Date -Format s) $line") -Encoding UTF8 -ErrorAction Stop } catch {}
     }
 }
 function Get-BackendOwner {
     @(Get-NetTCPConnection -State Listen -ErrorAction Stop | Where-Object LocalPort -eq 18080 | Select-Object -ExpandProperty OwningProcess -Unique)
 }
 function Find-MomentsJava {
-    Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object {
+    Get-CimInstance Win32_Process -Filter "Name='java.exe' OR Name='javaw.exe'" | Where-Object {
         $_.CommandLine -match '(?i)-jar\s+' -and $_.CommandLine.IndexOf($jar,[StringComparison]::OrdinalIgnoreCase) -ge 0
     }
 }
@@ -38,6 +38,7 @@ if ($listener.Count -eq 1) {
     $javaArgs=$match.Groups['opts'].Value
     if ((Invoke-RestMethod $api -TimeoutSec 8).code -ne 'OK') { throw 'Existing listener is unhealthy. No restart.' }
     Report "EXISTING_API_OK PID=$($old.ProcessId)"
+    if ($Recover) { Report 'RECOVERY_SKIPPED_HEALTHY'; return }
 } else {
     Report 'PORT_18080_FREE'
     # Extract the paths from the persistent startup script, never run it (it also starts MySQL and Caddy).
@@ -51,7 +52,7 @@ if ($listener.Count -eq 1) {
 }
 if (!$jar.StartsWith("$Cloud\",[StringComparison]::OrdinalIgnoreCase) -or (Split-Path $jar -Leaf) -notlike 'moments-backend*.jar' -or $startup.IndexOf($jar,[StringComparison]::OrdinalIgnoreCase) -lt 0 -or $startup -notmatch 'secrets\.json' -or $settings.SERVER_PORT -ne '18080' -or $settings.SERVER_ADDRESS -ne '127.0.0.1') { throw 'Live Java and startup settings disagree. No restart.' }
 
-$bundle=if ($Recover) { "$Cloud\offline-1223\release" } else { $PSScriptRoot }
+if ($Recover) { $Bundle="$Cloud\offline-1223\release" }
 $source=Join-Path $bundle 'ffmpeg.exe'
 $dir=Join-Path $Cloud 'tools\ffmpeg-9.0.2'
 $exe=Join-Path $dir 'ffmpeg.exe'
@@ -87,7 +88,7 @@ function Start-MomentsBackend($options, $label) {
         try {
             if ((Invoke-RestMethod $api -TimeoutSec 2).code -eq 'OK' -and @(Get-BackendOwner) -contains $child.Id) { return }
         } catch {}
-        if ($i % 5 -eq 0) { Write-Host "WAIT_JAVA $i/45" }
+        if ($i % 5 -eq 0) { Report "WAIT_JAVA $i/45" }
         Start-Sleep 2
     }
     throw "Java timed out. See $log.out.log"
@@ -113,8 +114,6 @@ try {
         }
     }
     Start-MomentsBackend $settings 'ffmpeg'
-    Set-Content -LiteralPath "$dir\ready.txt" -Value $child.Id -Encoding Ascii
-    Report "BACKEND_READY PID=$($child.Id) MOMENTS_MEDIA_FFMPEG_PATH=$exe"
 } catch {
     $problem=$_.Exception.Message
     Copy-Item -LiteralPath $backup -Destination $config -Force
@@ -126,8 +125,10 @@ try {
     }
     throw $problem
 }
-
-
+Report "BACKEND_READY PID=$($child.Id) MOMENTS_MEDIA_FFMPEG_PATH=$exe"
+try { Set-Content -LiteralPath "$dir\ready.txt" -Value $child.Id -Encoding Ascii } catch { Report 'READY_MARKER_PENDING' }
+$migration=Select-String -LiteralPath "$Cloud\logs\backend-ffmpeg-$stamp.out.log" -Pattern 'Current version of schema .*?:\s*(\d+)' -ErrorAction SilentlyContinue | Select-Object -Last 1
+if ($migration) { Report "FLYWAY_START_VERSION=$($migration.Matches[0].Groups[1].Value)" }
 try {
     if ((Invoke-RestMethod 'http://127.0.0.1:18081/api/v1/posts?page=1&pageSize=1' -TimeoutSec 8).code -ne 'OK') { throw 'API' }
     Report 'CADDY_API_OK'

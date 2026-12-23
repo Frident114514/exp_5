@@ -1,5 +1,5 @@
 # Run on the server from the RDP share or a folder containing this script and moments-offline.zip.
-param([string]$Cloud='C:\MomentsCloud',[switch]$VerifyOnly)
+param([string]$Cloud='C:\MomentsCloud',[switch]$VerifyOnly,[switch]$CheckOnly)
 $ErrorActionPreference='Stop'
 $principal=[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
 if (!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Use Administrator PowerShell.' }
@@ -49,31 +49,35 @@ function Test-LocalReads([string]$label, [int]$port) {
 try {
     Start-Transcript -Path $log -Append | Out-Null
     Write-Status "PID=$PID LOG=$log"
-    $source=Get-Item -LiteralPath (Join-Path $PSScriptRoot $name)
-    if (!(Test-Path -LiteralPath $zip) -or (Get-Item $zip).Length -ne $source.Length) {
-        Write-Status "COPY bytes=$($source.Length)"
-        & robocopy.exe $PSScriptRoot $dir $name /Z /R:2 /W:2 /ETA
-        if ($LASTEXITCODE -gt 7 -or (Get-Item $zip).Length -ne $source.Length) { throw 'Copy interrupted. Run the same command to resume.' }
-    }
-    if (!(Test-Path "$stage\revision.txt")) {
-        Write-Status 'EXTRACT'
-        $temp=Join-Path $dir ('unpack-'+(Get-Date -Format 'yyyyMMdd-HHmmssfff'))
-        Expand-Archive -LiteralPath $zip -DestinationPath $temp
-        if (!(Test-Path "$temp\revision.txt")) { throw 'Incomplete package. Check the ZIP.' }
-        Rename-Item -LiteralPath $temp -NewName 'release'
+    if (!$VerifyOnly -and !$CheckOnly) {
+        $source=Get-Item -LiteralPath (Join-Path $PSScriptRoot $name)
+        if (!(Test-Path -LiteralPath $zip) -or (Get-Item $zip).Length -ne $source.Length) {
+            Write-Status "COPY bytes=$($source.Length)"
+            & robocopy.exe $PSScriptRoot $dir $name /Z /R:2 /W:2 /ETA
+            if ($LASTEXITCODE -gt 7 -or (Get-Item $zip).Length -ne $source.Length) { throw 'Copy interrupted. Run the same command to resume.' }
+        }
+        if (!(Test-Path "$stage\revision.txt")) {
+            Write-Status 'EXTRACT'
+            $temp=Join-Path $dir ('unpack-'+(Get-Date -Format 'yyyyMMdd-HHmmssfff'))
+            Expand-Archive -LiteralPath $zip -DestinationPath $temp
+            if (!(Test-Path "$temp\revision.txt")) { throw 'Incomplete package. Check the ZIP.' }
+            Rename-Item -LiteralPath $temp -NewName 'release'
+        }
     }
     $revision=(Get-Content "$stage\revision.txt" -Raw).Trim()
     $asset=[regex]::Match((Get-Content "$stage\site\index.html" -Raw),'/ui-preview/assets/index-[A-Za-z0-9_-]+\.js').Value
     if (!$asset) { throw 'Missing H5 asset.' }
     $local='http://127.0.0.1:18081'
-    if (!$VerifyOnly) {
+    if (!$VerifyOnly -and !$CheckOnly) {
         Write-Status "H5_START $revision"
         $ready=$false
         try { Test-Entry $local; $ready=$true } catch {}
         if (!$ready) { & "$stage\deploy-h5-revision.ps1" -Cloud $Cloud -Revision $revision }
         Write-Status "H5_READY $asset"
         Write-Status 'FFMPEG_START'
-        & "$stage\repair-cloud-media-and-funnel.ps1" -Cloud $Cloud
+        $repair=Join-Path $PSScriptRoot 'repair-cloud-media-and-funnel.ps1'
+        if (Test-Path -LiteralPath $repair) { & $repair -Cloud $Cloud -Bundle $stage }
+        else { & "$stage\repair-cloud-media-and-funnel.ps1" -Cloud $Cloud }
         Write-Status 'FFMPEG_CONFIGURED'
     }
     Test-Entry $local
