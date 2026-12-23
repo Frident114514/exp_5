@@ -10,8 +10,10 @@ const uni = require('@dcloudio/vite-plugin-uni').default
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const useH5Proxy = process.env.UNI_PLATFORM === 'h5' &&
-    !env.VITE_API_BASE_URL && !env.VITE_MINIAPP_API_BASE_URL
+  // H5 is served behind the public Caddy reverse proxy. Always use the
+  // same-origin API path so a developer's local .env.local address cannot be
+  // embedded into a production bundle and become unreachable on a phone.
+  const useH5Proxy = process.env.UNI_PLATFORM === 'h5'
   return {
     define: useH5Proxy ? { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/api/v1') } : {},
     server: {
