@@ -84,6 +84,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -109,5 +110,62 @@ describe('H5 大视频分片上传', () => {
     expect(uploadedParts).toEqual([1, 2])
     expect(xhrRequests.filter((request) => request.url.endsWith('/parts/1'))).toHaveLength(1)
     expect(xhrRequests.filter((request) => request.url.endsWith('/parts/2'))).toHaveLength(4)
+  })
+})
+
+describe('微信与小图上传', () => {
+  it.each(['url not in domain list', 'file not found', 'abort'])('不重试 uploadFile:fail %s', async (reason) => {
+    stub.respond(req => req.fail?.({ errMsg: 'uploadFile:fail ' + reason }))
+    await expect(uploadMedia('wxfile://photo.jpg')).rejects.toMatchObject({ status: 0 })
+    expect(stub.calls.requests).toHaveLength(1)
+  })
+
+  it('网络中断和网关 502 后能重试成功', async () => {
+    vi.useFakeTimers()
+    stub.respond(req => {
+      if (stub.calls.requests.length === 1) return req.fail?.({ errMsg: 'uploadFile:fail timeout' })
+      if (stub.calls.requests.length === 2) return req.success?.({ statusCode: 502, data: '' })
+      req.success?.({ statusCode: 200, data: { code: 'OK', data: { mediaId: 7 } } })
+    })
+    const upload = uploadMedia('wxfile://photo.jpg')
+    await vi.runAllTimersAsync()
+    expect((await upload).mediaId).toBe(7)
+    expect(stub.calls.requests).toHaveLength(3)
+  })
+})
+
+describe('H5 合并分片', () => {
+  it('格式不支持直接报错，不查询已删除的会话', async () => {
+    stub.respond(req => {
+      if (req.url.endsWith('/init')) {
+        return req.success?.({ statusCode: 200, data: { code: 'OK', data: { uploadId: 'a', maxPartBytes: 1048576 } } })
+      }
+      req.success?.({ statusCode: 415, data: { code: 'UNSUPPORTED_MEDIA_TYPE' } })
+    })
+    await expect(uploadMedia('blob:video-test')).rejects.toMatchObject({ status: 415 })
+    expect(stub.calls.requests).toHaveLength(2)
+  })
+
+  it('合并遇到 502、状态查询短暂断网时恢复，已到达的分片不重复上传', async () => {
+    vi.useFakeTimers()
+    let queries = 0
+    let merges = 0
+    stub.respond(req => {
+      if (req.url.endsWith('/init')) {
+        return req.success?.({ statusCode: 200, data: { code: 'OK', data: { uploadId: 'b', maxPartBytes: 1048576 } } })
+      }
+      if (req.url.endsWith('/complete')) {
+        if (++merges === 1) return req.success?.({ statusCode: 502, data: '' })
+        return req.success?.({ statusCode: 200, data: { code: 'OK', data: { mediaId: 8 } } })
+      }
+      if (++queries === 1) return req.fail?.({})
+      req.success?.({ statusCode: 200, data: { code: 'OK', data: { missingParts: [] } } })
+    })
+    const upload = uploadMedia('blob:video-test')
+    await vi.runAllTimersAsync()
+    expect((await upload).mediaId).toBe(8)
+    expect(uploadedParts).toEqual([1, 2])
+    expect(queries).toBe(2)
+    expect(merges).toBe(2)
   })
 })

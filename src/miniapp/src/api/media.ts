@@ -38,11 +38,16 @@ function uploadFailure(message: string): string {
 }
 
 function isRetryableUploadFailure(message: string): boolean {
-  return /network|fail|timeout|timed out|超时|连接中断|网络|503|502|504|408/i.test(message)
+  if (/domain|合法域名|file not found|no such file|file error|文件不存在|ENOENT|abort|cancel|取消|证书|certificate/i.test(message)) return false
+  return /network|timeout|timed out|connection|socket|ECONN|超时|连接中断|网络|503|502|504|408/i.test(message)
 }
 
 function isRetryableStatus(status: number): boolean {
   return status === 0 || [408, 502, 503, 504].includes(status)
+}
+
+function isTemporaryError(error: unknown): boolean {
+  return isRetryableStatus((error as { status?: number })?.status ?? -1)
 }
 
 const UPLOAD_TIMEOUT_MS = 300_000
@@ -67,12 +72,17 @@ export async function uploadMedia(
   }
   // #endif
 
-  return uploadSingle(filePath, onProgress, started, 0)
+  return uploadSingle(filePath, onProgress, started, 0, authStore.token)
 }
 
-function uploadSingle(filePath: string, onProgress: ((percent: number) => void) | undefined, started: number, retry: number): Promise<MediaUploadResult> {
+function uploadSingle(filePath: string, onProgress: ((percent: number) => void) | undefined, started: number, retry: number, token: string): Promise<MediaUploadResult> {
   return new Promise<MediaUploadResult>((resolve, reject) => {
-    const token = authStore.token
+    function retryLater(error: unknown): void {
+      setTimeout(() => {
+        if (token !== authStore.token) return reject(error)
+        void uploadSingle(filePath, onProgress, started, retry + 1, token).then(resolve, reject)
+      }, 500 * (retry + 1))
+    }
     const task = uni.uploadFile({
       url: buildApiUrl('/media'),
       filePath,
@@ -91,23 +101,14 @@ function uploadSingle(filePath: string, onProgress: ((percent: number) => void) 
         if (res.statusCode === 401 || error.code === 'UNAUTHENTICATED') {
           notifyUnauthorized('/media', token ?? '')
         }
-        if (retry < 2 && isRetryableStatus(res.statusCode)) {
-          setTimeout(() => {
-            void uploadSingle(filePath, onProgress, started, retry + 1).then(resolve, reject)
-          }, 500 * (retry + 1))
-          return
-        }
+        if (retry < 2 && isRetryableStatus(res.statusCode)) return retryLater(error)
         reject(error)
       },
       fail: (err) => {
         const message = err.errMsg ?? ''
-        if (retry < 2 && isRetryableUploadFailure(message)) {
-          setTimeout(() => {
-            void uploadSingle(filePath, onProgress, started, retry + 1).then(resolve, reject)
-          }, 500 * (retry + 1))
-          return
-        }
-        reject(createApiError(0, 'NETWORK_ERROR', uploadFailure(message)))
+        const error = createApiError(0, 'NETWORK_ERROR', uploadFailure(message))
+        if (retry < 2 && isRetryableUploadFailure(message)) return retryLater(error)
+        reject(error)
       },
     })
     if (onProgress && typeof task.onProgressUpdate === 'function') {
@@ -131,58 +132,75 @@ async function uploadInParts(
   )
   const path = `/media/multipart/${encodeURIComponent(uploadId)}`
   if (maxPartBytes < PART_BYTES) throw createApiError(413, 'UNKNOWN_ERROR', '服务端分片上限不足，请稍后重试')
-    // Spring parses a multipart form before taking the session lock. Raw PUT holds it during network I/O.
-    const parallel = file.type.startsWith('video/') || /\.(mp4|mov)$/i.test(fileName || '') ? 2 : 1
-    const sent = new Array<number>(totalParts).fill(0)
-    async function uploadIndexes(indexes: number[]): Promise<unknown> {
-      let cursor = 0
-      let failure: unknown
-      async function worker(): Promise<void> {
-        while (!failure && cursor < indexes.length) {
-          const index = indexes[cursor++]! - 1
-          const part = file.slice(index * PART_BYTES, (index + 1) * PART_BYTES)
-          const report = (bytes: number) => {
-            sent[index] = Math.max(sent[index], Math.min(part.size, bytes))
-            const total = sent.reduce((sum, n) => sum + n, 0)
-            if (total) onProgress?.(Math.min(99, Math.max(1, Math.floor(total / file.size * 100))))
-          }
-          for (let attempt = 0; attempt < 3 && !failure; attempt++) {
-            try {
-              await uploadPartWithProgress(`${path}/parts/${index + 1}`, part, report)
-              report(part.size)
-              break
-            } catch (error) {
-              const status = (error as { status?: number })?.status
-              if (attempt === 2 || ![0, 408, 502, 503, 504].includes(status ?? -1)) {
-                failure ??= error
-                return
-              }
-              await new Promise(resolve => setTimeout(resolve, 500 * 2 ** attempt))
+  // Spring parses a multipart form before taking the session lock. Raw PUT holds it during network I/O.
+  const parallel = file.type.startsWith('video/') || /\.(mp4|mov)$/i.test(fileName || '') ? 2 : 1
+  const sent = new Array<number>(totalParts).fill(0)
+  async function uploadIndexes(indexes: number[]): Promise<unknown> {
+    let cursor = 0
+    let failure: unknown
+    async function worker(): Promise<void> {
+      while (!failure && cursor < indexes.length) {
+        const index = indexes[cursor++]! - 1
+        const part = file.slice(index * PART_BYTES, (index + 1) * PART_BYTES)
+        const report = (bytes: number) => {
+          sent[index] = Math.max(sent[index], Math.min(part.size, bytes))
+          const total = sent.reduce((sum, n) => sum + n, 0)
+          if (total) onProgress?.(Math.min(99, Math.max(1, Math.floor(total / file.size * 100))))
+        }
+        for (let attempt = 0; attempt < 3 && !failure; attempt++) {
+          try {
+            await uploadPartWithProgress(`${path}/parts/${index + 1}`, part, report)
+            report(part.size)
+            break
+          } catch (error) {
+            if (attempt === 2 || !isTemporaryError(error)) {
+              failure ??= error
+              return
             }
+            await new Promise(resolve => setTimeout(resolve, 500 * 2 ** attempt))
           }
         }
       }
-      await Promise.all(Array.from({ length: Math.min(parallel, indexes.length) }, worker))
-      return failure
     }
-    let failure = await uploadIndexes(Array.from({ length: totalParts }, (_, index) => index + 1))
-    if (failure) {
-      // A timed-out response may still have reached the server. Query session state and send only missing parts.
-      const state = await get<{ missingParts: number[] }>(path)
-      failure = await uploadIndexes(state.missingParts)
-      if (failure) throw failure
+    await Promise.all(Array.from({ length: Math.min(parallel, indexes.length) }, worker))
+    return failure
+  }
+  async function resume(): Promise<void> {
+    // A timed-out response may still have reached the server. Query session state and send only missing parts.
+    let state: { missingParts: number[] }
+    try {
+      state = await get(path)
+    } catch (error) {
+      if (!isTemporaryError(error)) throw error
+      await new Promise(resolve => setTimeout(resolve, 500))
+      state = await get(path)
     }
-  for (let attempt = 0; ; attempt++) {
-      try {
-        return await post<MediaUploadResult>(`${path}/complete`, undefined, { timeout: UPLOAD_TIMEOUT_MS })
-      } catch (error) {
-        if (attempt >= 1) throw error
-        const state = await get<{ missingParts: number[] }>(path)
-        if (!state.missingParts.length) continue
-        const retryFailure = await uploadIndexes(state.missingParts)
-        if (retryFailure) throw retryFailure
-      }
+    const failure = await uploadIndexes(state.missingParts)
+    if (failure) throw failure
+  }
+
+  const failure = await uploadIndexes(Array.from({ length: totalParts }, (_, index) => index + 1))
+  if (failure) {
+    if (!isTemporaryError(failure)) throw failure
+    await resume()
+  }
+
+  const complete = () => post<MediaUploadResult>(`${path}/complete`, undefined, { timeout: UPLOAD_TIMEOUT_MS })
+  try {
+    return await complete()
+  } catch (error) {
+    const cause = error as { status?: number; message?: string }
+    const missing = cause.status === 400 && cause.message?.includes('尚未上传完成的分片')
+    if (!missing && !isTemporaryError(error)) throw error
+    try {
+      await resume()
+    } catch (recoveryError) {
+      // 合并成功但响应丢失时，服务端已移除会话。不能将它误报为“媒体不存在”。
+      if ((recoveryError as { status?: number }).status === 404) throw error
+      throw recoveryError
     }
+    return complete()
+  }
 }
 
 function uploadPartWithProgress(
