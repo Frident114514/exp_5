@@ -10,10 +10,13 @@ describe('发布文案展示', () => {
     expect(notice).toContain('已保留原文')
     expect(notice).not.toContain(fallbackReason)
     expect(notice).not.toContain('标签')
+    expect(notice).not.toContain('写得不错')
   })
 
   it('区分模型原样返回和实际改写', () => {
-    expect(captionNotice({ ...base, engineMode: 'LLM' }, ' ' + draft)).toContain('模型返回了原文')
+    expect(captionNotice({ ...base, engineMode: 'LLM' }, ' ' + draft)).toBe('你的文案已经写得不错，可以直接用。')
+    expect(captionNotice({ ...base, engineMode: 'LLM', suggestedText: null, suggestedTags: ['校园'] }, draft)).toBe('')
+    expect(captionNotice(base, draft)).not.toContain('写得不错')
     expect(captionNotice({ ...base, engineMode: 'LLM', suggestedText: '下课啦！' }, draft)).toBe('')
   })
 })

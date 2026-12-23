@@ -201,16 +201,17 @@
             <view
               class="suggest-btn"
               :class="{ 'suggest-btn--disabled': suggestLoading || !!suggestBlock }"
-              @tap="requestSuggestions"
+              @tap="requestSuggestions('draft')"
             >
-              {{ suggestLoading ? '生成中…' : '获取建议' }}
+              {{ suggestLoading ? (textOnly ? '按文字改写中…' : '生成中…') : '获取建议' }}
             </view>
           </view>
           <text class="suggest-hint">建议仅供参考，需你点“采用”后才会修改草稿，不会自动替换</text>
           <text v-if="suggestError" class="field-error">{{ suggestError }}</text>
-          <view v-if="suggestion" class="suggest-panel">
+          <view v-if="suggestion || canRetryText" class="suggest-panel">
+            <text v-if="suggestion && textOnly && suggestion.engineMode === 'LLM'" class="suggest-source">仅根据文字生成，未参考图片或视频</text>
             <text v-if="suggestionNotice" class="suggest-empty">{{ suggestionNotice }}</text>
-            <view v-else-if="suggestion.suggestedText?.trim()" class="suggest-block">
+            <view v-else-if="suggestion && suggestion.suggestedText?.trim()" class="suggest-block">
               <text class="suggest-block__label">文案建议</text>
               <text class="suggest-block__content">{{ suggestion.suggestedText }}</text>
               <view class="suggest-block__actions">
@@ -218,7 +219,11 @@
                 <text class="mini-link mini-link--muted" @tap="dismissSuggestion">不用</text>
               </view>
             </view>
-            <view v-if="suggestion.suggestedTags && suggestion.suggestedTags.length" class="suggest-block">
+            <view v-if="canRetryText" class="suggest-retry">
+              <button class="suggest-retry__button" @tap="requestSuggestions('text')">只按文字改写</button>
+              <text class="suggest-hint">保留已上传的图片或视频，按当前风格重新生成。</text>
+            </view>
+            <view v-if="suggestion && suggestion.suggestedTags && suggestion.suggestedTags.length" class="suggest-block">
               <text class="suggest-block__label">标签建议</text>
               <view class="suggest-tags">
                 <view
@@ -232,7 +237,7 @@
               </view>
             </view>
             <text
-              v-if="!suggestionNotice && !suggestion.suggestedText?.trim() && (!suggestion.suggestedTags || suggestion.suggestedTags.length === 0)"
+              v-if="suggestion && !suggestionNotice && !suggestion.suggestedText?.trim() && (!suggestion.suggestedTags || suggestion.suggestedTags.length === 0)"
               class="suggest-empty"
             >
               暂时没有可用的建议，可以继续手动编辑
@@ -403,6 +408,8 @@ const writingStyles = [
 ]
 const writingStyleIndex = ref(0)
 const suggestLoading = ref(false)
+const textOnly = ref(false)
+const canRetryText = ref(false)
 const suggestError = ref('')
 
 let sequence = 0
@@ -689,29 +696,39 @@ watch(() => [text.value, tags.value.slice(), writingStyleIndex.value,
   mediaItems.value.map(item => [item.tempPath, item.status, item.mediaId])], () => {
   draftRevision++
   suggestError.value = ''
-  if (!adopting) suggestion.value = null
+  if (!adopting) {
+    suggestion.value = null
+    canRetryText.value = false
+  }
 }, { flush: 'sync' })
 
-async function requestSuggestions(): Promise<void> {
-  if (suggestLoading.value) return
+async function requestSuggestions(mode: 'draft' | 'text'): Promise<void> {
+  if (suggestLoading.value || (mode === 'text' && !canRetryText.value)) return
   if (suggestBlock.value) {
     suggestError.value = suggestBlock.value
     return
   }
+  textOnly.value = mode === 'text'
+  const withMediaAndText = !textOnly.value && mediaItems.value.length > 0 && !!text.value.trim()
+  canRetryText.value = false
   suggestLoading.value = true
   suggestError.value = ''
   suggestion.value = null
   const draftSnapshot = draftRevision
   try {
     const result = await suggestPostText(text.value, tags.value, Math.max(1, MAX_TAGS - tags.value.length), writingStyles[writingStyleIndex.value].value,
-      mediaItems.value.map(item => item.mediaId!))
+      textOnly.value ? [] : mediaItems.value.map(item => item.mediaId!))
     if (draftSnapshot !== draftRevision) {
       suggestError.value = '内容或风格已修改，请重新获取建议'
       return
     }
     suggestion.value = result
+    canRetryText.value = withMediaAndText && result.engineMode === 'FALLBACK_KEYWORD'
+      && !/额度|未配置|已关闭/.test(result.fallbackReason ?? '')
   } catch (error) {
     if (draftSnapshot !== draftRevision) return
+    const status = (error as { status?: number })?.status
+    canRetryText.value = withMediaAndText && (status === 0 || status === 408 || (status ?? 0) >= 500)
     suggestError.value = text.value.trim() ? '暂时无法生成建议，请稍后重试' : '请补充文字想法或重新选择素材后再试'
     suggestion.value = null
   } finally {
@@ -1345,6 +1362,25 @@ function openMyPosts(): void {
   border: 1rpx solid #e8efee;
 }
 
+.suggest-source {
+  display: block;
+  margin-bottom: 10rpx;
+  color: var(--primary);
+  font-size: 22rpx;
+}
+
+.suggest-retry__button {
+  margin: 14rpx 0 0;
+  width: fit-content;
+  padding: 0 24rpx;
+  border-radius: 999rpx;
+  font-size: 25rpx;
+  line-height: 68rpx;
+  color: var(--primary);
+  background: #e3f2ec;
+}
+
+.suggest-retry + .suggest-block,
 .suggest-block + .suggest-block {
   margin-top: 16rpx;
 }

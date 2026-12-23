@@ -354,9 +354,8 @@ public class SiteSearchService {
         if (llmOutcome.succeeded() && llmOutcome.value() != null) {
             PostSuggestionPayload payload = llmOutcome.value();
             if (hasUsableSuggestion(payload)) {
-                String suggested = payload.suggestedText() != null ? payload.suggestedText() : rawText;
                 return new PostSuggestionResponse(
-                    MODE_LLM, null, false, suggested, payload.suggestedTags(),
+                    MODE_LLM, null, false, payload.suggestedText(), payload.suggestedTags(),
                     buildSuggestionReason(payload.reason(), resolved)
                 );
             }

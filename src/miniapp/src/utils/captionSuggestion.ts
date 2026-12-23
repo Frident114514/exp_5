@@ -10,5 +10,8 @@ export function captionNotice(result: PostSuggestionResult, draft: string): stri
     return '暂时无法生成文案，已保留原文，请稍后重试。'
   }
   const candidate = result.suggestedText?.trim()
-  return candidate && candidate === draft.trim() ? '模型返回了原文，可补充细节后再试。' : ''
+  if (!candidate || candidate !== draft.trim()) return ''
+  return result.engineMode === 'LLM' && !result.fallbackReason
+    ? '你的文案已经写得不错，可以直接用。'
+    : '已保留原文。'
 }

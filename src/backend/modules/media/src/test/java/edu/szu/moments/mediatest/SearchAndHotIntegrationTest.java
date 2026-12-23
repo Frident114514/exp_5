@@ -593,6 +593,20 @@ class SearchAndHotIntegrationTest {
     }
 
     @Test
+    void tagOnlyModelResultDoesNotEchoDraftAsGeneratedCaption() throws Exception {
+        llmGatewayClient.setTransportForTest((sys, user, timeout) ->
+            "{\"suggestedText\":null,\"suggestedTags\":[\"校园日常\"],\"reason\":\"标签建议\"}");
+
+        mvc.perform(post("/api/v1/search/post-suggestions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"今天在校园散步\",\"maxTags\":2}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.engineMode").value("LLM"))
+            .andExpect(jsonPath("$.data.suggestedText").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.data.suggestedTags[0]").value("校园日常"));
+    }
+
+    @Test
     void usesOnlySelectedExamplesAndKeepsDraftOutOfSystemMessage() throws Exception {
         long mediaId = uploadImageForSuggestion("style.png");
         var styles = PostWritingStyle.values();
