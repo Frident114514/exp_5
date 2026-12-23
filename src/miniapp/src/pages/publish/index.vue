@@ -209,7 +209,7 @@
           <text class="suggest-hint">建议仅供参考，需你点“采用”后才会修改草稿，不会自动替换</text>
           <text v-if="suggestError" class="field-error">{{ suggestError }}</text>
           <view v-if="suggestion" class="suggest-panel">
-            <view v-if="suggestion.suggestedText" class="suggest-block">
+            <view v-if="hasDistinctSuggestedText" class="suggest-block">
               <text class="suggest-block__label">文案建议</text>
               <text class="suggest-block__content">{{ suggestion.suggestedText }}</text>
               <view class="suggest-block__actions">
@@ -217,6 +217,12 @@
                 <text class="mini-link mini-link--muted" @tap="dismissSuggestion">不用</text>
               </view>
             </view>
+            <text v-else-if="suggestion.engineMode === 'FALLBACK_KEYWORD'" class="suggest-empty">
+              智能文案暂不可用，已保留原文并给出标签建议
+            </text>
+            <text v-else-if="suggestion.suggestedText" class="suggest-empty">
+              本次模型建议与原文相同，未替换内容
+            </text>
             <view v-if="suggestion.suggestedTags && suggestion.suggestedTags.length" class="suggest-block">
               <text class="suggest-block__label">标签建议</text>
               <view class="suggest-tags">
@@ -391,6 +397,10 @@ const apiErrorMessage = ref('')
 const submitHint = ref('')
 
 const suggestion = ref<PostSuggestionResult | null>(null)
+const hasDistinctSuggestedText = computed(() => {
+  const suggested = suggestion.value?.suggestedText?.trim()
+  return !!suggested && suggested !== text.value.trim()
+})
 const writingStyles = [
   { value: 'NATURAL', label: '自然日常' },
   { value: 'LITERARY', label: '清新文艺' },

@@ -4,6 +4,8 @@ import { installUniStub, type UniStub } from './helpers/uni-stub'
 
 let stub: UniStub
 let xhrRequests: { method: string; url: string; body: Blob; headers: Record<string, string> }[]
+let failPartTwoRemaining = 0
+let uploadedParts: number[]
 
 class FakeXhr {
   upload: { onprogress: ((event: ProgressEvent) => void) | null } = { onprogress: null }
@@ -30,6 +32,15 @@ class FakeXhr {
   send(form: FormData): void {
     const body = form.get('file') as Blob
     xhrRequests.push({ method: this.method, url: this.url, body, headers: this.headers })
+    const part = Number(this.url.match(/parts\/(\d+)$/)?.[1])
+    if (part === 2 && failPartTwoRemaining > 0) {
+      failPartTwoRemaining -= 1
+      this.status = 503
+      this.responseText = JSON.stringify({ code: 'UNKNOWN_ERROR', message: 'temporary' })
+      this.onload?.()
+      return
+    }
+    if (part) uploadedParts.push(part)
     this.upload.onprogress?.({ lengthComputable: true, total: body.size, loaded: Math.ceil(body.size / 2) } as ProgressEvent)
     this.responseText = JSON.stringify({ code: 'OK', data: null, message: '' })
     this.onload?.()
@@ -38,6 +49,8 @@ class FakeXhr {
 
 beforeEach(() => {
   xhrRequests = []
+  failPartTwoRemaining = 0
+  uploadedParts = []
   stub = installUniStub({
     respond: (request) => {
       if (request.url.endsWith('/media/multipart/init')) {
@@ -55,6 +68,10 @@ beforeEach(() => {
             data: { mediaId: 1, type: 'VIDEO', url: '/api/v1/media/1/content', status: 'PENDING' },
           },
         })
+        return
+      }
+      if (request.url.endsWith('/media/multipart/upload-test')) {
+        request.success?.({ statusCode: 200, data: { code: 'OK', data: { missingParts: [2] } } })
         return
       }
       request.success?.({ statusCode: 200, data: { code: 'OK', data: null } })
@@ -82,5 +99,15 @@ describe('H5 大视频分片上传', () => {
     expect(progress.some((percent) => percent > 0 && percent < 99)).toBe(true)
     expect(progress.at(-1)).toBe(99)
     expect(stub.calls.requests[0]?.data).toMatchObject({ totalParts: 2 })
+  })
+
+  it('分片失败后查询会话，只补传缺失分片', async () => {
+    failPartTwoRemaining = 3
+    await uploadMedia('blob:video-test', undefined, 'probe.mp4')
+
+    expect(stub.calls.requests.some((request) => request.url.endsWith('/media/multipart/upload-test'))).toBe(true)
+    expect(uploadedParts).toEqual([1, 2])
+    expect(xhrRequests.filter((request) => request.url.endsWith('/parts/1'))).toHaveLength(1)
+    expect(xhrRequests.filter((request) => request.url.endsWith('/parts/2'))).toHaveLength(4)
   })
 })
