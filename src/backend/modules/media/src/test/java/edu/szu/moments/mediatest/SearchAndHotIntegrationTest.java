@@ -25,6 +25,7 @@ import com.sun.net.httpserver.HttpServer;
 import edu.szu.moments.media.*;
 import edu.szu.moments.media.search.*;
 import edu.szu.moments.media.search.SearchModels.CampusEntityItem;
+import edu.szu.moments.media.search.SearchModels.PostWritingStyle;
 import edu.szu.moments.media.search.SearchModels.TargetType;
 import edu.szu.moments.mediatest.TestMediaCollaboratorsConfig.MutableClock;
 import edu.szu.moments.mediatest.TestMediaCollaboratorsConfig.TestCollaborators;
@@ -589,6 +590,47 @@ class SearchAndHotIntegrationTest {
             .andExpect(jsonPath("$.data.suggestedText").value("晚霞落在校园的肩头"))
             .andExpect(jsonPath("$.data.suggestedTags.length()").value(1))
             .andExpect(jsonPath("$.data.suggestedTags[0]").value("校园晚霞"));
+    }
+
+    @Test
+    void usesOnlySelectedExamplesAndKeepsDraftOutOfSystemMessage() throws Exception {
+        long mediaId = uploadImageForSuggestion("style.png");
+        var styles = PostWritingStyle.values();
+        String draft = "周四19点还缺两名队友";
+        for (var style : styles) {
+            AtomicInteger calls = new AtomicInteger();
+            llmGatewayClient.setTransportForTest(new LlmGatewayClient.LlmTransport() {
+                private String answer(String sys, String user, boolean media) {
+                    calls.incrementAndGet();
+                    assertThat(sys).contains(style.label, "最多 2 个", "不编造事实", "没有依据的心理、动作").doesNotContain(draft);
+                    assertThat(user).contains(draft);
+                    for (var other : styles) {
+                        if (style != other) assertThat(sys).doesNotContain(other.label);
+                    }
+                    assertThat(sys.lines().filter(line -> line.contains("→") && !line.contains("素材→表达"))
+                        .distinct().count()).isEqualTo(20L);
+                    assertThat(sys.contains("只补充画面")).isEqualTo(media);
+                    return "{\"suggestedText\":\"周四19点还差两位，有人来吗？\",\"suggestedTags\":[]}";
+                }
+                @Override
+                public String chatCompletion(String sys, String user, java.time.Duration timeout) {
+                    return answer(sys, user, false);
+                }
+                @Override
+                public String chatCompletionWithImages(String sys, String user, List<String> images, java.time.Duration timeout) {
+                    return answer(sys, user, true);
+                }
+            });
+            for (String ids : List.of("[]", "[" + mediaId + "]")) {
+                mvc.perform(post("/api/v1/search/post-suggestions").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"text":"%s","style":"%s","maxTags":2,"mediaIds":%s}
+                            """.formatted(draft, style, ids)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.engineMode").value("LLM"));
+            }
+            assertThat(calls).hasValue(2);
+        }
     }
 
     @Test
