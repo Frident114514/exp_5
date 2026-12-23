@@ -330,6 +330,47 @@ class MediaMainAppIntegrationTest {
         }
     }
 
+    /** 复现合库后的 2+1 多帖首写。先检查首轮，再主动重放，不能用重试掩盖 503。 */
+    @Test
+    void concurrentFirstLikesOnDifferentPostsMatchStoredRows() throws Exception {
+        String owner = newUser();
+        var readers = List.of(newUser(), newUser(), newUser());
+        long[] posts = new long[2];
+        for (int i = 0; i < posts.length; i++) {
+            posts[i] = request(owner, HttpMethod.POST, "/posts",
+                Map.of("text", "M04 多帖首写 " + i, "mediaIds", List.of()), 200).required("id").asLong();
+        }
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(readers.size())) {
+            for (int round = 0; round < 2; round++) {
+                var barrier = new java.util.concurrent.CyclicBarrier(readers.size());
+                var results = new java.util.ArrayList<java.util.concurrent.Future<JsonNode>>();
+                for (int i = 0; i < readers.size(); i++) {
+                    String token = readers.get(i);
+                    String path = "/posts/" + posts[i % posts.length] + "/like";
+                    results.add(pool.submit(() -> {
+                        barrier.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                        return request(token, HttpMethod.PUT, path, null, 200);
+                    }));
+                }
+                for (var result : results) {
+                    assertThat(result.get(30, java.util.concurrent.TimeUnit.SECONDS).required("active").asBoolean())
+                        .isTrue();
+                }
+                for (int i = 0; i < posts.length; i++) {
+                    int expected = i == 0 ? 2 : 1;
+                    var detail = request(owner, HttpMethod.GET, "/posts/" + posts[i], null, 200);
+                    assertThat(detail.required("likeCount").asInt()).isEqualTo(expected);
+                    assertThat(db.queryForObject(
+                        "SELECT COUNT(*) FROM post_likes WHERE post_id=? AND active", Integer.class, posts[i]))
+                        .isEqualTo(expected);
+                    assertThat(db.queryForObject(
+                        "SELECT COUNT(DISTINCT user_id) FROM post_likes WHERE post_id=? AND active",
+                        Integer.class, posts[i])).isEqualTo(expected);
+                }
+            }
+        }
+    }
+
     @Test
     void firstLikesAndCommentKeysFromDifferentUsersCanBeInsertedTogether() throws Exception {
         String owner = newUser();

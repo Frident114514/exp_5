@@ -1,0 +1,3 @@
+["before", {"totalLikes": 1, "totalComments": 1, "rating": {"average": 3.0, "count": 1}, "ratingCount": 1, "badges": []}]
+["after", {"totalLikes": 1, "totalComments": 11, "rating": {"average": 3.0, "count": 1}, "ratingCount": 1, "badges": [{"code": "COMMENTS", "name": "话题萌芽", "level": 1, "currentValue": 11, "nextThreshold": 50}]}]
+["rollback", {"totalLikes": 0, "totalComments": 0, "rating": {"average": null, "count": 0}, "ratingCount": 0, "badges": []}]

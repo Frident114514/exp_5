@@ -1,5 +1,7 @@
 # 测试目录
 
+> **M04 · 2026-12-23** [全组测试与六条演示矩阵](evidence/M04/week5-interaction/load-1223/matrix.md) · [隔离分档](evidence/M04/week5-interaction/load-1223/README.md) · [公网只读复验](evidence/M04/week5-interaction/load-1223/public.md)。公开样本图片与视频可用。云端并发点赞 503 待组长确认版本与窗口后复测，未验收全系统容量。
+
 本目录保存跨模块验收用例、演示数据说明和手工测试证据。服务端单元/接口测试放 `src/backend/` 工程的 `src/test/`，前端测试放各自工程。优先覆盖登录与改密、作者权限、图文视频发布、标签日期检索、评分评论、管理员权限和删除操作。
 
 服务端测试使用 JUnit 5 和 Spring Boot Test；前端逻辑测试使用 Vitest。建立工程后补充运行命令；测试结论应能为实验报告提供依据。

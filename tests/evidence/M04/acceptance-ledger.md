@@ -1,5 +1,7 @@
 # M04 验收台账
 
+> **M04 · 2026-12-23** [全组测试与六条演示矩阵](week5-interaction/load-1223/matrix.md) · [隔离分档](week5-interaction/load-1223/README.md) · [公网只读复验](week5-interaction/load-1223/public.md)。公开样本图片与视频可用。云端并发点赞 503 待组长确认版本与窗口后复测，未验收全系统容量。
+
 本台账只记录已实际执行的测试。测试适配器可以证明 M04 的业务逻辑和数据库行为，但不能替代生产 JWT、主工程和小程序的真实联调。未执行或待他人确认的项目明确写为“未执行/待联调”。
 
 ## 环境
@@ -161,3 +163,9 @@ M04 梁国浩，基线 3d27fd4。对照 M03 PostcardService.PUBLIC_AT，足迹�
 ### 2026-12-22 合库后复测
 
 [合库后报告、截图与明细](week5-interaction/retest-1222/README.md)。旧账号样本和历史媒体可读，新三帖前后台一致，删除逐步回退。164 请求中 155 成功、7 预期拒绝、2 次多帖点赞 503。图片视频预览路径仍 404，红黑榜均空，保留待验。
+
+## 12 月 23 日 M04 分档与合库遗留项
+
+新增 MediaMainAppIntegrationTest.concurrentFirstLikesOnDifferentPostsMatchStoredRows，三名读者同一屏障发起两帖 2+1 点赞。先断言首轮均为 200，再重放。两轮分别核对详情、有效行数和去重人数均为 2、1。独立 MySQL 8.4 空库，关闭模型，JVM Asia/Shanghai、UTC 分别运行 sh mvnw -B -o -ntp verify，各 149 项通过。新增测试前上海基线 148 项通过，独立互动模块 sh ../../mvnw -B -o test 24 项通过，均无跳过。
+
+[隔离分档](week5-interaction/load-1223/README.md)完成 23400 次，7 个阶段落库核对正确。启动对账连接异常批次另存。[H5 双账号](week5-interaction/load-1223/h5/README.md)通过图片评论、分页、改分、称号回退和足迹切换。[云端只读](week5-interaction/load-1223/public.md)入口、原图和视频可用。版本和窗口未确认，未写云端，503 仍待查。A–F 的新旧批次、真机和协作缺项见[全组矩阵](week5-interaction/load-1223/matrix.md)。

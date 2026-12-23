@@ -1,5 +1,7 @@
 # 课程交付物
 
+> **M04 · 2026-12-23** [全组测试与六条演示矩阵](../tests/evidence/M04/week5-interaction/load-1223/matrix.md) · [隔离分档](../tests/evidence/M04/week5-interaction/load-1223/README.md) · [公网只读复验](../tests/evidence/M04/week5-interaction/load-1223/public.md)。公开样本图片与视频可用。云端并发点赞 503 待组长确认版本与窗口后复测，未验收全系统容量。 [第五周 Word](四个附件/M04_第五周互动设计与白盒黑盒测试汇总.docx)
+
 按小组提交以下文件，正式命名以老师要求为准：
 
 | 交付物 | 建议存放位置 | 状态 |

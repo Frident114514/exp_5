@@ -1,0 +1,7 @@
+{"phase": "warm10", "elapsed": 29.958992125000805, "peak": 2}
+{"phase": "sample10", "elapsed": 59.95195158396382, "peak": 2}
+{"phase": "warm25", "elapsed": 30.014231792010833, "peak": 6}
+{"phase": "sample25", "elapsed": 60.02305483300006, "peak": 12}
+{"phase": "warm50", "elapsed": 30.040608041977976, "peak": 22}
+{"phase": "sample50", "elapsed": 60.042110999987926, "peak": 17}
+{"phase": "hold50", "elapsed": 180.04065124999033, "peak": 13}

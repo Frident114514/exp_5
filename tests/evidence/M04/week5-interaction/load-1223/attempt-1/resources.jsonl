@@ -1,0 +1,7 @@
+{"phase": "start", "time": 1798014974.0115688, "cpu": 50.1, "available": 12117524480, "free": 149903609856, "media": 0, "Innodb_row_lock_time": "0", "Innodb_row_lock_waits": "0", "Slow_queries": "0", "Threads_running": "2"}
+{"phase": "warm10", "time": 1798014978.973504, "cpu": 38.7, "available": 12244631552, "free": 149870088192, "media": 0, "Innodb_row_lock_time": "0", "Innodb_row_lock_waits": "0", "Slow_queries": "0", "Threads_running": "2"}
+{"phase": "warm10", "time": 1798014983.967992, "cpu": 31.3, "available": 12227706880, "free": 149851938816, "media": 0, "Innodb_row_lock_time": "0", "Innodb_row_lock_waits": "0", "Slow_queries": "0", "Threads_running": "2"}
+{"phase": "warm10", "time": 1798014988.9834769, "cpu": 55.0, "available": 12252217344, "free": 150153871360, "media": 0, "Innodb_row_lock_time": "0", "Innodb_row_lock_waits": "0", "Slow_queries": "0", "Threads_running": "2"}
+{"phase": "warm10", "time": 1798014993.967117, "cpu": 59.1, "available": 12240453632, "free": 149782695936, "media": 0, "Innodb_row_lock_time": "0", "Innodb_row_lock_waits": "0", "Slow_queries": "0", "Threads_running": "2"}
+{"phase": "warm10", "time": 1798014998.967526, "cpu": 43.7, "available": 12179275776, "free": 149308153856, "media": 0, "Innodb_row_lock_time": "0", "Innodb_row_lock_waits": "0", "Slow_queries": "0", "Threads_running": "2"}
+{"phase": "warm10", "time": 1798015003.966283, "cpu": 47.2, "available": 12227362816, "free": 148783595520, "media": 0, "Innodb_row_lock_time": "0", "Innodb_row_lock_waits": "0", "Slow_queries": "0", "Threads_running": "2"}
