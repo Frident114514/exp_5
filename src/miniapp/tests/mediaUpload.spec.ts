@@ -27,9 +27,10 @@ class FakeXhr {
     this.headers[name] = value
   }
 
-  send(body: Blob): void {
+  send(form: FormData): void {
+    const body = form.get('file') as Blob
     xhrRequests.push({ method: this.method, url: this.url, body, headers: this.headers })
-    this.upload.onprogress?.({ lengthComputable: true, loaded: Math.ceil(body.size / 2) } as ProgressEvent)
+    this.upload.onprogress?.({ lengthComputable: true, total: body.size, loaded: Math.ceil(body.size / 2) } as ProgressEvent)
     this.responseText = JSON.stringify({ code: 'OK', data: null, message: '' })
     this.onload?.()
   }
@@ -61,7 +62,7 @@ beforeEach(() => {
   })
   vi.stubGlobal('XMLHttpRequest', FakeXhr)
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-    blob: () => Promise.resolve(new Blob([new Uint8Array(8 * 1024 * 1024 + 1)], { type: 'video/mp4' })),
+    blob: () => Promise.resolve(new Blob([new Uint8Array(1024 * 1024 + 1)], { type: 'video/mp4' })),
   }))
 })
 
@@ -70,14 +71,14 @@ afterEach(() => {
 })
 
 describe('H5 大视频分片上传', () => {
-  it('按 8 MiB 顺序分片，并在首片传输期间持续报告进度', async () => {
+  it('按 1 MiB 表单分片，并在首片传输期间持续报告进度', async () => {
     const progress: number[] = []
     const result = await uploadMedia('blob:video-test', (percent) => progress.push(percent), 'probe.mp4')
 
     expect(result.mediaId).toBe(1)
-    expect(xhrRequests.map((request) => request.method)).toEqual(['PUT', 'PUT'])
-    expect(xhrRequests.map((request) => request.body.size)).toEqual([8 * 1024 * 1024, 1])
-    expect(xhrRequests.every((request) => request.headers['Content-Type'] === 'application/octet-stream')).toBe(true)
+    expect(xhrRequests.map((request) => request.method)).toEqual(['POST', 'POST'])
+    expect(xhrRequests.map((request) => request.body.size)).toEqual([1024 * 1024, 1])
+    expect(xhrRequests.every((request) => request.headers['Content-Type'] === undefined)).toBe(true)
     expect(progress.some((percent) => percent > 0 && percent < 99)).toBe(true)
     expect(progress.at(-1)).toBe(99)
     expect(stub.calls.requests[0]?.data).toMatchObject({ totalParts: 2 })

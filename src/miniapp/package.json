@@ -23,6 +23,7 @@
     "@dcloudio/uni-components": "3.0.0-alpha-5030820261124002",
     "@dcloudio/uni-h5": "3.0.0-alpha-5030820261124002",
     "@dcloudio/uni-mp-weixin": "3.0.0-alpha-5030820261124002",
+    "mediabunny": "1.66.8",
     "vue": "3.4.21",
     "vue-i18n": "9.14.5"
   },

@@ -5,41 +5,73 @@ export interface ChoosePostMediaOptions {
   compressVideo?: boolean
 }
 
-export function compressChosenVideo(
-  chosen: ChosenMediaInfo,
-  enabled: boolean,
-): Promise<ChosenMediaInfo> {
-  if (!enabled || chosen.kind !== 'video' || typeof uni.compressVideo !== 'function') {
-    return Promise.resolve(chosen)
-  }
-  return new Promise<ChosenMediaInfo>((resolve) => {
-    try {
+// Use a conservative first-transfer estimate on the observed slow Funnel route.
+let bytesPerMs = 1024 * 1024 / 1000
+// #ifdef H5
+if (typeof location !== 'undefined' && location.hostname === 'iz6zu9k0toofjez.tail68f89b.ts.net') {
+  bytesPerMs = 256 * 1024 / 1000
+}
+// #endif
+export function recordUploadRate(bytes: number, ms: number): void {
+  if (ms >= 200 && bytes >= 256 * 1024) bytesPerMs = Math.max(16, bytes / ms)
+}
+
+export function savesTime(before: number, after: number, elapsed: number): boolean {
+  return after > 0 && after <= before * 0.9 && (before - after) / bytesPerMs > elapsed + 300
+}
+
+export async function compressChosenVideo(chosen: ChosenMediaInfo, enabled: boolean): Promise<ChosenMediaInfo> {
+  if (!enabled || chosen.kind !== 'video' || chosen.size < 4 * 1024 * 1024 || chosen.size > 50 * 1024 * 1024) return chosen
+  const start = Date.now()
+  const budget = Math.min(15000, Math.floor(chosen.size * 0.2 / bytesPerMs))
+  if (budget < 600) return chosen
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    // #ifdef H5
+    if (chosen.path.startsWith('blob:')) {
+      if (typeof VideoEncoder === 'undefined' || typeof VideoDecoder === 'undefined') return chosen
+      const result = await Promise.race([
+        (async () => {
+          const { lightVideo } = await import('./lightVideo')
+          if (Date.now() >= start + budget) return null
+          return lightVideo(await (await fetch(chosen.path)).blob(), start + budget)
+        })(),
+        new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), budget) }),
+      ])
+      if (!result || !savesTime(chosen.size, result.size, Date.now() - start)) return chosen
+      return { ...chosen, path: URL.createObjectURL(result), size: result.size, name: 'video.mp4', mime: 'video/mp4' }
+    }
+    // #endif
+    // #ifdef MP-WEIXIN
+    if (typeof uni.compressVideo !== 'function') return chosen
+    return await new Promise<ChosenMediaInfo>((resolve) => {
+      timer = setTimeout(() => resolve(chosen), budget)
       uni.compressVideo({
-        src: chosen.path,
-        quality: 'high',
-        // 90% resolution preserves detail while making a measurable size reduction more likely.
-        resolution: 0.9,
-        success: (result) => {
-          const compressedPath = result.tempFilePath
-          const compressedSize = Number(result.size) * 1024
-          if (
-            typeof compressedPath === 'string' &&
-            compressedPath.length > 0 &&
-            Number.isFinite(compressedSize) &&
-            compressedSize > 0 &&
-            compressedSize < chosen.size
-          ) {
-            resolve({ ...chosen, path: compressedPath, size: compressedSize })
-            return
-          }
-          resolve(chosen)
+        src: chosen.path, quality: 'high', resolution: 0.9,
+        success: ({ tempFilePath }) => {
+          if (!tempFilePath) return resolve(chosen)
+          // Platform versions disagree on the units of compressVideo.size.
+          uni.getFileSystemManager().stat({
+            path: tempFilePath,
+            success: ({ stats }) => {
+              const size = Array.isArray(stats) ? 0 : stats.size
+              resolve(savesTime(chosen.size, size, Date.now() - start)
+                ? { ...chosen, path: tempFilePath, size, name: 'video.mp4', mime: 'video/mp4' }
+                : chosen)
+            },
+            fail: () => resolve(chosen),
+          })
         },
         fail: () => resolve(chosen),
       })
-    } catch {
-      resolve(chosen)
-    }
-  })
+    })
+    // #endif
+    return chosen
+  } catch {
+    return chosen
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 export function choosePostMedia(
@@ -50,6 +82,7 @@ export function choosePostMedia(
 ): void {
   if (kind === 'video') {
     uni.chooseVideo({
+      compressed: false,
       sourceType: ['album', 'camera'],
       // #ifdef H5
       extension: ['mp4', 'mov'],
@@ -64,7 +97,14 @@ export function choosePostMedia(
           name: video.tempFile?.name ?? video.name,
           mime: video.tempFile?.type,
         }
-        void compressChosenVideo(chosen, options.compressVideo === true).then((result) => onChosen([result]))
+        if (!options.compressVideo) return onChosen([chosen])
+        uni.showLoading({ title: '评估轻压缩…', mask: true })
+        void compressChosenVideo(chosen, true).then((result) => {
+          uni.hideLoading()
+          const title = result === chosen ? '已保留原片' : '已轻压缩，减少 ' + Math.round(100 * (1 - result.size / chosen.size)) + '% 体积'
+          uni.showToast({ title, icon: 'none' })
+          onChosen([result])
+        })
       },
     })
     return

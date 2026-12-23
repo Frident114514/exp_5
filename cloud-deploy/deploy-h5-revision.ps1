@@ -1,76 +1,80 @@
-param(
-    [string]$Revision = 'b98fbe4',
-    [string]$Cloud = 'C:\MomentsCloud'
-)
-
+param([string]$Revision='', [string]$Cloud = 'C:\MomentsCloud', [int]$Port = 18081)
 $ErrorActionPreference = 'Stop'
-$principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    throw 'Open Administrator PowerShell on the cloud server.'
-}
+$source = Join-Path $PSScriptRoot 'site'
+$built = (Get-Content "$PSScriptRoot\revision.txt" -Raw).Trim()
+if ($built -notmatch '^[a-f0-9]{7,40}$' -or ($Revision -and !$built.StartsWith($Revision))) { throw 'Unexpected prebuilt revision.' }
+$Revision = $built.Substring(0,7)
+$config = Join-Path $Cloud 'Caddyfile'
+$release = Join-Path $Cloud ("h5-$Revision-" + (Get-Date -Format 'yyyyMMdd-HHmmssfff'))
+$candidate = "$release.candidate"
+$backup = "$release.Caddyfile.backup"
+$caddy = Get-ChildItem (Join-Path $Cloud 'tools\caddy') -Filter caddy.exe -File -Recurse | Select-Object -First 1
+if (!$caddy) { throw 'Caddy executable not found.' }
 
-$node = Get-ChildItem (Join-Path $Cloud 'tools\node') -Filter 'node.exe' -File -Recurse | Select-Object -First 1
-$caddy = Get-ChildItem (Join-Path $Cloud 'tools\caddy') -Filter 'caddy.exe' -File -Recurse | Select-Object -First 1
-if (-not $node -or -not $caddy) { throw 'Node.js or Caddy was not found under C:\MomentsCloud\tools.' }
-$npm = Join-Path $node.DirectoryName 'npm.cmd'
-$short = $Revision.Substring(0, [Math]::Min(7, $Revision.Length))
-$downloadDir = Join-Path $Cloud 'downloads'
-$archive = Join-Path $downloadDir "exp_5-$short.zip"
-$stage = Join-Path $Cloud "tools\h5-$short"
-New-Item -ItemType Directory -Force $downloadDir, (Join-Path $Cloud 'tools') | Out-Null
+$original = Get-Content -LiteralPath $config -Raw
+$route = [regex]::new('(?m)(^[ \t]*handle_path[ \t]+/ui-preview/\*[ \t]*\{[ \t]*\r?\n[ \t]*root[ \t]+\*[ \t]+)[^\r\n]+')
+if ($route.Matches($original).Count -ne 1) { throw 'Expected one /ui-preview route with a static root on its next line.' }
+$asset = [regex]::Match((Get-Content "$source\index.html" -Raw), '/ui-preview/assets/index-[A-Za-z0-9_-]+\.js').Value
+if (!$asset -or !(Test-Path -LiteralPath (Join-Path $source $asset.Substring(12)))) { throw 'Missing prebuilt JS asset.' }
+Copy-Item -LiteralPath $source -Destination $release -Recurse
+$webRoot = $release.Replace('\','/')
+$next = $route.Replace($original, { param($m) $m.Groups[1].Value + '"' + $webRoot + '"' }, 1)
+# Tomcat closes idle HTTP connections after 15 s. Scope changes to the Java upstream only.
+$proxy = [regex]::new('(?m)(^[ \t]*reverse_proxy[ \t]+127\.0\.0\.1:18080[ \t]*\{[ \t]*\r?\n[ \t]*transport[ \t]+http[ \t]*\{[ \t]*\r?\n)([^{}]*)(^[ \t]*\})')
+$next = $proxy.Replace($next, {
+    param($m)
+    if ($m.Groups[2].Value -match '(?m)^[ \t]*keepalive[ \t]+(off|[1-9]s)\s*$') { return $m.Value }
+    $body = $m.Groups[2].Value -replace '(?m)^[ \t]*keepalive[ \t]+\S+[ \t]*\r?\n',''
+    $m.Groups[1].Value + $body + "                keepalive 10s" + [Environment]::NewLine + $m.Groups[3].Value
+})
+Write-Host "JAVA_PROXY_BLOCKS=$($proxy.Matches($original).Count)"
+[IO.File]::WriteAllText($candidate, $next)
 
-if (-not (Test-Path $archive)) {
-    $partial = "$archive.part"
-    Write-Host "Downloading GitHub main revision $Revision"
-    & curl.exe -fsSL --connect-timeout 20 --speed-limit 1024 --speed-time 90 --max-time 1800 --continue-at - -o $partial "https://codeload.github.com/Frident114514/exp_5/zip/$Revision"
-    if ($LASTEXITCODE -ne 0) { throw "Source download failed with exit $LASTEXITCODE. Partial file kept at $partial" }
-    Move-Item -LiteralPath $partial -Destination $archive -Force
-}
-if (-not (Test-Path $stage)) { Expand-Archive -LiteralPath $archive -DestinationPath $stage -Force }
-$source = Get-ChildItem $stage -Directory | Where-Object { $_.Name -like "exp_5-*" } | Select-Object -First 1
-if (-not $source) { throw "Extracted source directory was not found under $stage." }
-$miniapp = Join-Path $source.FullName 'src\miniapp'
-if (-not (Test-Path (Join-Path $miniapp 'package.json'))) { throw 'Miniapp package.json was not found.' }
-
-$oldPath = $env:Path
-try {
-    $env:Path = "$($node.DirectoryName);$env:Path"
-    $env:VITE_API_BASE_URL = '/api/v1'
-    $env:VITE_MINIAPP_USE_MOCK = 'false'
-    Push-Location $miniapp
+function Invoke-Caddy([string]$Verb, [string]$File) {
+    $log = "$candidate.$Verb.log"
+    $info = New-Object Diagnostics.ProcessStartInfo
+    $info.FileName = $caddy.FullName
+    $info.Arguments = '{0} --config "{1}" --adapter caddyfile' -f $Verb,$File
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardError = $true
+    $process = [Diagnostics.Process]::Start($info)
     try {
-        & $npm exec --yes --package=pnpm@11.25.0 -- pnpm install --frozen-lockfile
-        if ($LASTEXITCODE -ne 0) { throw "Frontend dependency installation failed with exit $LASTEXITCODE." }
-        & $npm exec --yes --package=pnpm@11.25.0 -- pnpm exec uni build --base /ui-preview/
-        if ($LASTEXITCODE -ne 0) { throw "H5 build failed with exit $LASTEXITCODE." }
-    } finally { Pop-Location }
-} finally { $env:Path = $oldPath }
-
-$built = Join-Path $miniapp 'dist\build\h5'
-if (-not (Test-Path (Join-Path $built 'index.html'))) { throw 'Built H5 index.html was not found.' }
-$mainRoot = Join-Path $Cloud 'h5'
-$backup = Join-Path $Cloud ('backups\h5-before-' + $short + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-New-Item -ItemType Directory -Force (Join-Path $Cloud 'backups'), $mainRoot | Out-Null
-if (Test-Path $mainRoot) { Copy-Item -LiteralPath $mainRoot -Destination $backup -Recurse -Force }
-& robocopy.exe $built $mainRoot /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -gt 7) { throw "H5 copy failed with robocopy exit $LASTEXITCODE." }
-
-$caddyPath = Join-Path $Cloud 'Caddyfile'
-$config = Get-Content -LiteralPath $caddyPath -Raw -Encoding UTF8
-$previewRoot = $built.Replace('\', '/')
-$routePattern = '(?m)(^[ \t]*handle_path[ \t]+/ui-preview/\*[ \t]*\{[ \t]*\r?\n[ \t]*root[ \t]+\*[ \t]+)[^\r\n]+'
-if ([regex]::Match($config, $routePattern).Success) {
-    $config = [regex]::Replace($config, $routePattern, ('$1"' + $previewRoot + '"'), 1)
-    $candidate = "$caddyPath.h5-candidate"
-    $config | Set-Content -LiteralPath $candidate -Encoding UTF8
-    & $caddy.FullName validate --config $candidate --adapter caddyfile | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Caddy validation failed. Candidate retained at $candidate" }
-    Move-Item -LiteralPath $candidate -Destination $caddyPath -Force
-    & $caddy.FullName reload --config $caddyPath --adapter caddyfile
-    if ($LASTEXITCODE -ne 0) { throw 'Caddy reload failed. Restore the Caddyfile backup.' }
+        Write-Host "CADDY_$Verb PID=$($process.Id) LOG=$log"
+        $read = $process.StandardError.ReadToEndAsync()
+        if (!$process.WaitForExit(20000)) {
+            $process.Kill()
+            $process.WaitForExit()
+            [IO.File]::WriteAllText($log, $read.GetAwaiter().GetResult())
+            throw "Caddy $Verb timed out. See $log"
+        }
+        [IO.File]::WriteAllText($log, $read.GetAwaiter().GetResult())
+        if ($process.ExitCode -ne 0) {
+            Get-Content -LiteralPath $log -Tail 20 | Out-Host
+            throw "Caddy $Verb failed with exit code $($process.ExitCode). See $log"
+        }
+    } finally { $process.Dispose() }
 }
 
-$localRoot = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:18081/' -TimeoutSec 15
-if (-not $localRoot.Content.Contains('index-')) { throw 'Local H5 root did not return an index asset.' }
-Write-Host "H5_DEPLOY_OK REVISION=$Revision ROOT=$mainRoot"
-Write-Host "H5_BACKUP=$backup"
+Invoke-Caddy validate $candidate
+Copy-Item -LiteralPath $config -Destination $backup
+try {
+    Invoke-Caddy reload $candidate
+    $base = "http://127.0.0.1:$Port"
+    foreach ($path in '/', '/ui-preview/') {
+        $page = Invoke-WebRequest -UseBasicParsing -Uri ($base + $path) -TimeoutSec 15
+        if (!$page.Content.Contains($asset)) { throw "Wrong H5 build at $path." }
+    }
+    $js = Invoke-WebRequest -UseBasicParsing -Uri ($base + $asset) -TimeoutSec 15
+    if ($js.Headers['Content-Type'] -notmatch 'javascript') { throw 'H5 JavaScript was not served.' }
+    $admin = Invoke-WebRequest -UseBasicParsing -Uri "$base/admin/" -TimeoutSec 15
+    if ($admin.StatusCode -ne 200) { throw 'Admin entry check failed.' }
+    $api = Invoke-RestMethod -Uri "$base/api/v1/posts?page=1&pageSize=1" -TimeoutSec 15
+    if ($api.code -ne 'OK') { throw 'Shared API check failed.' }
+    Copy-Item -LiteralPath $candidate -Destination $config -Force
+} catch {
+    Copy-Item -LiteralPath $backup -Destination $config -Force
+    Invoke-Caddy reload $backup
+    throw
+}
+Write-Host "H5_DEPLOY_OK $Revision $asset"

@@ -7,6 +7,7 @@
 import { apiErrorFromResponse, createApiError, del, notifyUnauthorized, post } from './http.ts'
 import { buildApiUrl } from '../config/env.ts'
 import { authStore } from '../stores/auth.ts'
+import { recordUploadRate } from '../utils/choosePostMedia.ts'
 import type { MediaUploadResult } from './types.ts'
 
 function parseBody(raw: unknown): unknown {
@@ -37,20 +38,24 @@ function uploadFailure(message: string): string {
 }
 
 const UPLOAD_TIMEOUT_MS = 300_000
-// The backend accepts 10 MiB parts. 8 MiB reduces serial request round trips while leaving headroom.
-const PART_BYTES = 8 * 1024 * 1024
+const PART_BYTES = 1024 * 1024
 
 export async function uploadMedia(
   filePath: string,
   onProgress?: (percent: number) => void,
   fileName?: string,
 ): Promise<MediaUploadResult> {
+  const started = Date.now()
   // #ifdef H5
   if (filePath.startsWith('blob:')) {
     const file = await fetch(filePath).then((response) => response.blob()).catch(() => {
       throw createApiError(0, 'NETWORK_ERROR', '无法读取所选文件，请重新选择')
     })
-    if (file.size > PART_BYTES) return uploadInParts(file, fileName, onProgress)
+    if (file.size > PART_BYTES) {
+      const result = await uploadInParts(file, fileName, onProgress)
+      recordUploadRate(file.size, Date.now() - started)
+      return result
+    }
   }
   // #endif
 
@@ -66,6 +71,7 @@ export async function uploadMedia(
         const body = parseBody(res.data)
         const envelope = body as { code?: string; data?: MediaUploadResult } | null
         if (res.statusCode >= 200 && res.statusCode < 300 && envelope && envelope.code === 'OK' && envelope.data) {
+          if (envelope.data.size) recordUploadRate(envelope.data.size, Date.now() - started)
           resolve(envelope.data)
           return
         }
@@ -101,26 +107,38 @@ async function uploadInParts(
   const path = `/media/multipart/${encodeURIComponent(uploadId)}`
   try {
     if (maxPartBytes < PART_BYTES) throw createApiError(413, 'UNKNOWN_ERROR', '服务端分片上限不足，请稍后重试')
-    let highestProgress = 0
-    const reportProgress = (uploadedBytes: number): void => {
-      const percent = uploadedBytes > 0 ? Math.max(1, Math.floor(uploadedBytes / file.size * 100)) : 0
-      highestProgress = Math.max(highestProgress, Math.min(99, percent))
-      onProgress?.(highestProgress)
-    }
-    for (let index = 0; index < totalParts; index += 1) {
-      const end = Math.min(file.size, (index + 1) * PART_BYTES)
-      const part = file.slice(index * PART_BYTES, end)
-      const uploadedBeforePart = index * PART_BYTES
-      const partPath = `${path}/parts/${index + 1}`
-      try {
-        await uploadPartWithProgress(partPath, part, uploadedBeforePart, file.size, reportProgress)
-      } catch (error) {
-        // A part can be overwritten at the same index if its response was lost.
-        if ((error as { status?: number })?.status !== 0) throw error
-        await uploadPartWithProgress(partPath, part, uploadedBeforePart, file.size, reportProgress)
+    // Spring parses a multipart form before taking the session lock. Raw PUT holds it during network I/O.
+    const parallel = file.type.startsWith('video/') || /\.(mp4|mov)$/i.test(fileName || '') ? 2 : 1
+    const sent = new Array<number>(totalParts).fill(0)
+    let cursor = 0
+    let failure: unknown
+    async function worker(): Promise<void> {
+      while (!failure && cursor < totalParts) {
+        const index = cursor++
+        const part = file.slice(index * PART_BYTES, (index + 1) * PART_BYTES)
+        const report = (bytes: number) => {
+          sent[index] = Math.max(sent[index], Math.min(part.size, bytes))
+          const total = sent.reduce((sum, n) => sum + n, 0)
+          if (total) onProgress?.(Math.min(99, Math.max(1, Math.floor(total / file.size * 100))))
+        }
+        for (let attempt = 0; attempt < 3 && !failure; attempt++) {
+          try {
+            await uploadPartWithProgress(`${path}/parts/${index + 1}`, part, report)
+            report(part.size)
+            break
+          } catch (error) {
+            const status = (error as { status?: number })?.status
+            if (attempt === 2 || ![0, 408, 502, 503, 504].includes(status ?? -1)) {
+              failure ??= error
+              return
+            }
+            await new Promise(resolve => setTimeout(resolve, 500 * 2 ** attempt))
+          }
+        }
       }
-      reportProgress(end)
     }
+    await Promise.all(Array.from({ length: parallel }, worker))
+    if (failure) throw failure
     return await post<MediaUploadResult>(`${path}/complete`, undefined, { timeout: UPLOAD_TIMEOUT_MS })
   } catch (error) {
     void del(path).catch(() => {})
@@ -131,20 +149,17 @@ async function uploadInParts(
 function uploadPartWithProgress(
   path: string,
   part: Blob,
-  uploadedBeforePart: number,
-  fileSize: number,
   onProgress: (uploadedBytes: number) => void,
 ): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     const token = authStore.token
     const xhr = new XMLHttpRequest()
-    xhr.open('PUT', buildApiUrl(path))
-    xhr.timeout = UPLOAD_TIMEOUT_MS
-    xhr.setRequestHeader('Content-Type', 'application/octet-stream')
+    xhr.open('POST', buildApiUrl(path))
+    xhr.timeout = 90_000
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
     xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && fileSize > 0) {
-        onProgress(Math.min(fileSize, uploadedBeforePart + event.loaded))
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.floor(part.size * event.loaded / event.total))
       }
     }
     xhr.onload = () => {
@@ -163,7 +178,9 @@ function uploadPartWithProgress(
     xhr.onerror = () => reject(createApiError(0, 'NETWORK_ERROR', '上传连接中断，请稍后重试'))
     xhr.ontimeout = () => reject(createApiError(0, 'NETWORK_ERROR', '上传分片超时，请检查网络后重试'))
     xhr.onabort = () => reject(createApiError(0, 'NETWORK_ERROR', '上传已中断，请稍后重试'))
-    xhr.send(part)
+    const form = new FormData()
+    form.append('file', part, 'part.bin')
+    xhr.send(form)
   })
 }
 // #endif

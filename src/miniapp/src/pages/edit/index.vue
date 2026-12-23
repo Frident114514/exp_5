@@ -54,7 +54,7 @@
               </view>
               <view v-if="item.kind === 'video'" class="media-item__badge">视频</view>
               <view v-if="item.status === 'uploading'" class="media-item__mask">
-                <text class="media-item__mask-text">{{ item.progress }}%</text>
+                <text class="media-item__mask-text">{{ item.progress === 0 ? '准备上传…' : item.progress === 99 ? '等待服务器确认…' : item.progress + '%' }}</text>
               </view>
               <view v-else-if="item.status === 'failed'" class="media-item__mask media-item__mask--failed" @tap.stop="retryMedia(item)">
                 <text class="media-item__mask-text">上传失败，点击重试</text>
@@ -76,7 +76,7 @@
             <switch :checked="compressVideo" color="#2f7d62" @change="toggleVideoCompression" />
             <view class="video-compress-option__copy">
               <text class="video-compress-option__title">视频轻度压缩</text>
-              <text class="video-compress-option__hint">高画质、约 90% 分辨率；仅压缩后更小才使用，失败则保留原片</text>
+              <text class="video-compress-option__hint">仅预计能省时才使用，设备不支持或收益低时保留原片</text>
             </view>
           </view>
         </view>
@@ -709,6 +709,34 @@ function goBack(): void {
 .media-add__text {
   font-size: 22rpx;
   color: #536e70;
+}
+
+.video-compress-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  margin-top: 18rpx;
+  padding: 14rpx 16rpx;
+  border-radius: 14rpx;
+  background: #f5faf8;
+}
+
+.video-compress-option__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.video-compress-option__title {
+  color: #315f55;
+  font-size: 23rpx;
+}
+
+.video-compress-option__hint {
+  color: #718686;
+  font-size: 19rpx;
+  line-height: 1.45;
 }
 
 .tag-head {
