@@ -1,41 +1,45 @@
 <template>
-  <view class="media" :class="'media--' + variant">
+  <view class="media">
     <!-- 列表：只展示第一张媒体（图片缩略图 / 视频封面），多图在角标显示张数 -->
-    <view v-if="variant === 'card'" class="card-media">
+    <view v-if="variant === 'card' && first" class="card-media" :style="frameStyle(first.id)">
       <image
-        v-if="first && !failed(first.id)"
+        v-if="coverSrc(first) && !failed(first.id)"
         class="card-media__image"
         :src="coverSrc(first)"
-        mode="aspectFill"
-        @load="checkCover($event, first.id)"
+        mode="aspectFit"
+        @load="measure($event, first.id)"
         @error="markFailed(first.id)"
       />
-      <view v-else-if="first" class="card-media__fallback">
-        <image class="card-media__image" :src="first.id % 2 ? '/static/campus/note-search.jpg' : '/static/campus/note-szu.jpg'" mode="aspectFill" />
+      <view v-else class="card-media__fallback">
+        <image class="card-media__image" :src="first.id % 2 ? '/static/campus/note-search.jpg' : '/static/campus/note-szu.jpg'" mode="aspectFit" />
         <text class="card-media__fallback-text">暂无预览</text>
       </view>
-      <view v-if="first && isVideo(first)" class="card-media__play">
+      <view v-if="isVideo(first)" class="card-media__play">
         <text class="card-media__play-icon">▶</text>
       </view>
       <text v-if="total > 1" class="card-media__count">{{ total }}张</text>
     </view>
 
     <!-- 详情：全部媒体，图片可点开预览，视频直接播放 -->
-    <view v-else class="media__grid">
-      <view v-for="(item, index) in media" :key="item.id" class="media__tile">
+    <view v-else-if="variant === 'detail'" class="media__grid">
+      <view v-for="(item, index) in media" :key="item.id" class="media__tile" :style="frameStyle(item.id)">
         <video
-          v-if="isVideo(item)"
+          v-if="!failed(item.id) && isVideo(item) && fullSrc(item)"
           class="media__video"
           :src="fullSrc(item)"
           :poster="coverSrc(item)"
           controls
-          object-fit="cover"
+          object-fit="contain"
+          show-fullscreen-btn
+          @loadedmetadata="measure($event, item.id)"
+          @error="markFailed(item.id)"
         />
         <image
-          v-else-if="!failed(item.id)"
+          v-else-if="!failed(item.id) && fullSrc(item)"
           class="media__image"
           :src="fullSrc(item)"
-          mode="aspectFill"
+          mode="aspectFit"
+          @load="measure($event, item.id)"
           @tap="preview(index)"
           @error="markFailed(item.id)"
         />
@@ -76,12 +80,22 @@ function failed(id: number): boolean {
   return failedIds.value.includes(id)
 }
 
-function checkCover(event: Event, id: number): void {
+// 百分比内边距以可用宽度为基准，双栏切换、屏幕旋转时自动重新计算高度。
+const heightPercents = ref<Record<number, number>>({})
+
+function frameStyle(id: number) {
+  return { paddingTop: (heightPercents.value[id] ?? 56.25) + '%' }
+}
+
+function measure(event: Event, id: number): void {
   const size = (event as CustomEvent<{ width: number; height: number }>).detail
-  if (size?.width === 1 && size.height === 1) markFailed(id)
+  if (!size || !(size.width > 0 && size.height > 0)) return
+  if (size.width === 1 && size.height === 1) return markFailed(id)
+  heightPercents.value[id] = size.height / size.width * 100
 }
 
 function markFailed(id: number): void {
+  delete heightPercents.value[id]
   if (!failedIds.value.includes(id)) {
     failedIds.value = [...failedIds.value, id]
   }
@@ -93,14 +107,17 @@ function toAbsolute(raw: string | null | undefined): string {
   return /^https?:\/\//i.test(text) ? text : absoluteMediaUrl(text)
 }
 
-/** 列表与详情缩略图：优先 previewUrl（图片缩略图/视频封面），缺省回退原地址。 */
+/** 列表与详情缩略图：优先 previewUrl（图片缩略图/视频封面），图片缺省回退原地址。 */
 function coverSrc(item: MediaItem): string {
-  return toAbsolute(item.previewUrl) || toAbsolute(item.url)
+  const preview = toAbsolute(item.previewUrl)
+  // 只有图片可回退原地址，缺封面的视频不能让列表下载原片。
+  if (isVideo(item)) return preview === toAbsolute(item.url) ? '' : preview
+  return preview || toAbsolute(item.url)
 }
 
 /** 详情原图与视频源。 */
 function fullSrc(item: MediaItem): string {
-  return toAbsolute(item.url) || coverSrc(item)
+  return toAbsolute(item.url) || (isVideo(item) ? '' : coverSrc(item))
 }
 
 function preview(index: number): void {
@@ -114,32 +131,27 @@ function preview(index: number): void {
 </script>
 
 <style scoped>
-.media {
-  overflow: hidden;
-}
-
-/* 卡片父容器提供高度，缩略图的每一层都要继承，避免百分比高度坍缩。 */
-.media--card {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.card-media {
+/* 父容器由媒体比例撑开，缩略图、播放器与占位层继承同一块区域。 */
+.card-media,
+.media__tile {
   position: relative;
   width: 100%;
-  height: 100%;
+  height: 0;
   overflow: hidden;
   background-color: #eef5f4;
 }
 
 .card-media__image,
 .media__image,
-.media__video {
+.media__video,
+.card-media__fallback,
+.media__fallback {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
 }
 
 .card-media__fallback,
@@ -147,8 +159,6 @@ function preview(index: number): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
   background: linear-gradient(135deg, #f1f5f4, #eef5f4);
 }
 
@@ -200,30 +210,19 @@ function preview(index: number): void {
   line-height: 1.5;
 }
 
-.media__grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8rpx;
-}
-
 .media__tile {
-  position: relative;
-  width: calc(50% - 4rpx);
-  height: 300rpx;
   border-radius: 14rpx;
-  overflow: hidden;
-  background: #eef5f4;
 }
 
-.media__tile:only-child {
-  width: 100%;
-  height: 420rpx;
+.media__tile + .media__tile {
+  margin-top: 16rpx;
 }
 
 .media__index {
   position: absolute;
   right: 8rpx;
-  bottom: 8rpx;
+  top: 8rpx;
+  pointer-events: none;
   padding: 0 8rpx;
   border-radius: 8rpx;
   background: rgba(23, 30, 45, 0.55);

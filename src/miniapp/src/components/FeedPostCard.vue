@@ -1,7 +1,7 @@
 <template>
   <view class="card" hover-class="card--active" :hover-start-time="0" :hover-stay-time="110" @tap="onOpen">
     <!-- 左媒体：首图缩略图 / 视频封面 / 纯文字默认背景 -->
-    <view class="card__media">
+    <view class="card__media" :class="{ 'card__media--empty': !hasMedia }">
       <MediaPlaceholder v-if="hasMedia" :media="post.media" variant="card" />
       <image v-else class="card__media-default" mode="aspectFill"
         :src="post.id % 2 ? '/static/campus/note-szu.jpg' : '/static/campus/note-search.jpg'" />
@@ -17,12 +17,14 @@
         <text class="card__time">{{ timeText }}</text>
       </view>
 
-      <text class="card__text">{{ excerpt || '分享了一段媒体内容' }}</text>
+      <scroll-view v-if="businessLabel || tags.length" class="card__badges" scroll-x :show-scrollbar="false">
+        <view class="card__badge-row">
+          <text v-if="businessLabel" class="card__business" :class="businessClass">{{ businessLabel }}</text>
+          <text v-for="tag in tags" :key="tag" class="card__tag">#{{ tag }}</text>
+        </view>
+      </scroll-view>
 
-      <view v-if="businessLabel || tags.length" class="card__badges">
-        <text v-if="businessLabel" class="card__business" :class="businessClass">{{ businessLabel }}</text>
-        <text v-for="tag in tags" :key="tag" class="card__tag">#{{ tag }}</text>
-      </view>
+      <text class="card__text">{{ excerpt || '分享了一段媒体内容' }}</text>
 
       <view class="card__actions">
         <view class="card-action" hover-class="card-action--pressed" hover-stop-propagation :class="{ 'card-action--active': post.liked }" role="button" :aria-label="post.liked ? '取消点赞' : '点赞'" @tap.stop="onLike">
@@ -137,7 +139,8 @@ function onComment(): void {
 @import '../styles/campus.scss';
 .card { @include panel; display: flex; gap: 13px; padding: 10px 14px 10px 10px; min-width: 0; height: 100%; cursor: pointer; transition: transform .16s, box-shadow .16s, background-color .16s; }
 .card--active { transform: scale(.98); background: #edf7f6; box-shadow: inset 0 0 0 1px #c9e2de; transition-duration: .08s; }
-.card__media { flex: 0 0 32%; position: relative; min-height: 132px; overflow: hidden; border-radius: 13px; background: $mist; }
+.card__media { flex: 0 0 32%; position: relative; align-self: flex-start; overflow: hidden; border-radius: 10px; }
+.card__media--empty { align-self: stretch; min-height: 132px; background: $mist; }
 .card__media-default { position: absolute; inset: 0; width: 100%; height: 100%; }
 .card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 3px 0 0; }
 .card__head, .card__actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -146,9 +149,9 @@ function onComment(): void {
 .card__author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; font-size: 13px; color: $ink; }
 .card__time { flex: none; font-size: 11px; color: $muted; }
 .card__text { display: -webkit-box; margin: 9px 0 8px; font-size: 15px; line-height: 1.5; color: #203b3d; word-break: break-all; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.card__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin-bottom: 9px; }
-.card__business, .card__tag { font-size: $small; line-height: 20px; color: $teal; }
-.card__tag { max-width: 100%; word-break: break-all; }
+.card__badges { width: 100%; margin-top: 8px; white-space: nowrap; }
+.card__badge-row { display: flex; align-items: center; gap: 7px; }
+.card__business, .card__tag { flex: none; font-size: $small; line-height: 20px; color: $teal; }
 .card__business { padding: 0 6px; border-radius: 6px; background: #e5f6ef; }
 .card__business--done { color: $muted; background: $mist; }
 .card__business--warn { color: #995811; background: #fff2d8; }
@@ -160,7 +163,7 @@ function onComment(): void {
 .card-action__icon { width: 16px; height: 16px; flex: none; }
 .card-action__text { overflow-wrap: anywhere; }
 @media (max-width: 359px) { .card { gap: 9px; padding-right: 10px; } .card__media { flex-basis: 29%; } .card-action { font-size: 11px; gap: 3px; } }
-@media (min-width: 500px) { .card__media { min-height: 148px; } .card__text { font-size: 16px; } }
+@media (min-width: 500px) { .card__media--empty { min-height: 148px; } .card__text { font-size: 16px; } }
 @media (hover: hover) and (pointer: fine) {
   .card:hover { box-shadow: 0 8px 22px rgba(27, 71, 71, .12); }
   .card-action:hover { color: $teal; }

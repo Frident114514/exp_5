@@ -34,7 +34,9 @@
       <text v-if="bodyText" class="detail__text" selectable>{{ bodyText }}</text>
       <text v-else class="detail__text detail__text--muted">分享了一段媒体内容</text>
 
-      <MediaPlaceholder v-if="hasMedia" :media="post.media" variant="detail" />
+      <view v-if="hasMedia" class="detail__media">
+        <MediaPlaceholder :media="post.media" variant="detail" />
+      </view>
 
       <view v-if="post.tags && post.tags.length" class="detail__meta">
         <TagRow :tags="post.tags" />
@@ -798,6 +800,7 @@ function backToSquare(): void {
   color: #a5b7b7;
 }
 
+.detail__media,
 .detail__meta {
   margin-top: 20rpx;
 }

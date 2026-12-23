@@ -22,12 +22,16 @@ const list = computed(() => normalizeTags(props.tags, props.limit))
 <style scoped>
 .tags {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  overflow-x: auto;
+  white-space: nowrap;
   gap: 12rpx;
   margin-top: 16rpx;
 }
 
 .tags__item {
+  flex: none;
+  line-height: 32rpx;
   padding: 4rpx 16rpx;
   border-radius: 999rpx;
   background-color: #eef5f4;
