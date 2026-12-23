@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    base: env.VITE_ADMIN_BASE_PATH || '/',
     plugins: [vue()],
     server: {
       host: '127.0.0.1',

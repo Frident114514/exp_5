@@ -107,6 +107,15 @@ tests/                   认证、请求、查询、页面集成和组件按需�
 
 ## 最终部署
 
+共享云端把管理页面挂在 `/admin/`，H5 和管理端共用域名根路径下的 `/api/v1`。在 `src/admin-web/.env.production.local` 写入以下两行，执行 `npm ci` 和 `npm run build`：
+
+```dotenv
+VITE_ADMIN_BASE_PATH=/admin/
+VITE_ADMIN_API_BASE_URL=/api/v1
+```
+
+把 `dist/` 的内容放入云端现有的管理端静态目录。Web 服务器应将 `/admin/posts` 等页面路径回退到 `/admin/index.html`。刷新该页面时，入口脚本应来自 `/admin/assets/`，登录后的动态查询应发往同源 `/api/v1/admin/posts`。本地开发及根路径部署沿用默认页面路径 `/`。
+
 执行 `npm run build` 后将 `dist/` 放入 Nginx 静态目录。前端以 `/api/v1` 请求同域接口，由 Nginx 转发到同一套 Spring Boot。下面是部署在域名根路径的配置示例，路径由运行环境负责人替换：
 
 ```nginx
