@@ -1,0 +1,60 @@
+{
+  "runId": "m03final1224",
+  "aiCalls": 6,
+  "samples": [
+    {
+      "round": 1,
+      "kind": "想法+图片",
+      "http": 200,
+      "sec": 15.79,
+      "engineMode": "FALLBACK_KEYWORD",
+      "fallbackReason": "智能建议暂时不可用，已切换为本地标签推荐",
+      "text": "m03final1224 分享一张校园照片"
+    },
+    {
+      "round": 1,
+      "kind": "想法+视频关键帧",
+      "http": 200,
+      "sec": 34.02,
+      "engineMode": "FALLBACK_KEYWORD",
+      "fallbackReason": "智能建议响应超时，已切换为本地标签推荐",
+      "text": "m03final1224 记录一段校园视频"
+    },
+    {
+      "round": 2,
+      "kind": "想法+图片",
+      "http": 200,
+      "sec": 13.02,
+      "engineMode": "LLM",
+      "fallbackReason": null,
+      "text": "随手拍了一张校园，天蓝得很，这栋白色大楼配着棕榈树还挺出片的。"
+    },
+    {
+      "round": 2,
+      "kind": "想法+视频关键帧",
+      "http": 200,
+      "sec": 15.75,
+      "engineMode": "FALLBACK_KEYWORD",
+      "fallbackReason": "模型未产出可用建议",
+      "text": "m03final1224 记录一段校园视频"
+    },
+    {
+      "round": 3,
+      "kind": "想法+图片",
+      "http": 200,
+      "sec": 16.35,
+      "engineMode": "FALLBACK_KEYWORD",
+      "fallbackReason": "智能建议暂时不可用，已切换为本地标签推荐",
+      "text": "m03final1224 分享一张校园照片"
+    },
+    {
+      "round": 3,
+      "kind": "想法+视频关键帧",
+      "http": 200,
+      "sec": 32.02,
+      "engineMode": "FALLBACK_KEYWORD",
+      "fallbackReason": "智能建议响应超时，已切换为本地标签推荐",
+      "text": "m03final1224 记录一段校园视频"
+    }
+  ]
+}

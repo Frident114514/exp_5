@@ -1,0 +1,17 @@
+{
+  "runId": "m03final1224",
+  "description": "M03 最终复测新增合成媒体清理清单；pendingExpireHours=24，到期后执行 /api/v1/admin/media/cleanup",
+  "count": 4,
+  "mediaIds": [
+    225,
+    226,
+    249,
+    250
+  ],
+  "synthPosts": [
+    106,
+    107
+  ],
+  "synthPostsDeleted": true,
+  "note": "225/226 为 12-23 15:44 边界用例 PENDING（约 12-24 15:44 到期）；249/250 为 12-24 00:04 复测公开图片/视频素材，动态 106/107 已删。上一轮清单 182 个中 180 个已清理。"
+}

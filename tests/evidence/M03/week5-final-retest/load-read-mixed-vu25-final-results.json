@@ -1,0 +1,167 @@
+{
+  "runId": "m03final1224",
+  "scenario": "read-mixed",
+  "vu": 25,
+  "warmupSec": 20,
+  "durationSec": 40,
+  "elapsedMs": 65985,
+  "base": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+  "environment": {
+    "loadHost": "LAPTOP-EB262N51",
+    "platform": "win32",
+    "node": "v22.23.4",
+    "entry": "公网 Tailscale Funnel HTTPS 入口；Node fetch 直连，不经本机 HTTP_PROXY",
+    "serviceVersion": "云端运行版本需主机维护者提供（未从外部接口读取）",
+    "cpuMemoryDbWait": "未采集：负载机在成员电脑，无云服务器权限，需主机维护者提供"
+  },
+  "configuredVu": 25,
+  "measuredPeakInFlight": 25,
+  "rps": 16.52,
+  "requests": {
+    "total": 972,
+    "sample": 661,
+    "warmup": 311
+  },
+  "counts": {
+    "NETWORK_ERROR": 242,
+    "SUCCESS": 419
+  },
+  "failureRate": 0.3661,
+  "latencyMs": {
+    "p50": 631,
+    "p95": 4465,
+    "p99": 9463,
+    "successP95": 5114
+  },
+  "slaP95Ms": 1000,
+  "stopReason": "观测窗口触发共同规则停止条件：错误率=100.00% P95=387ms SLA=1000ms [confirmed] 当前档结果保留，不再升档",
+  "firstBreachAt": "2026-12-23T16:05:56.198Z",
+  "byCase": {
+    "R12": {
+      "requests": 48,
+      "success": 29,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 467,
+      "p95Ms": 6647
+    },
+    "R01": {
+      "requests": 50,
+      "success": 33,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 1953,
+      "p95Ms": 4952
+    },
+    "R10": {
+      "requests": 52,
+      "success": 35,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 448,
+      "p95Ms": 2663
+    },
+    "R04": {
+      "requests": 50,
+      "success": 30,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 460,
+      "p95Ms": 3261
+    },
+    "R13": {
+      "requests": 47,
+      "success": 36,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 473,
+      "p95Ms": 2541
+    },
+    "R05": {
+      "requests": 50,
+      "success": 27,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 478,
+      "p95Ms": 2927
+    },
+    "R02": {
+      "requests": 50,
+      "success": 32,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 1817,
+      "p95Ms": 7265
+    },
+    "R11": {
+      "requests": 50,
+      "success": 30,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 459,
+      "p95Ms": 2676
+    },
+    "R03": {
+      "requests": 49,
+      "success": 35,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 2344,
+      "p95Ms": 4755
+    },
+    "R07": {
+      "requests": 55,
+      "success": 36,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 458,
+      "p95Ms": 2660
+    },
+    "R06": {
+      "requests": 51,
+      "success": 29,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 3406,
+      "p95Ms": 6469
+    },
+    "R08": {
+      "requests": 56,
+      "success": 35,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 822,
+      "p95Ms": 3771
+    },
+    "R09": {
+      "requests": 53,
+      "success": 32,
+      "serverError": 0,
+      "timeout": 0,
+      "contentError": 0,
+      "p50Ms": 550,
+      "p95Ms": 3688
+    }
+  },
+  "disk": {
+    "before": null,
+    "after": null,
+    "usableDiskDeltaBytes": null,
+    "imageBytesDelta": null,
+    "videoBytesDelta": null
+  },
+  "csv": "load-read-mixed-vu25-final-requests.csv",
+  "note": "HTTP 200 不等于成功；响应体字段/长度/头部已逐请求校验，失败按类型单列。"
+}

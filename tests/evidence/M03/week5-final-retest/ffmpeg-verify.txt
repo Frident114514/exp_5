@@ -1,0 +1,5 @@
+video_cover {"status": 200, "bytes": 6864, "contentType": "image/jpeg", "sec": 1.78, "sha256": "45ee1cabcb45a410", "jpegSize": [320, 240]}
+video_thumbnail {"status": 200, "bytes": 6864, "contentType": "image/jpeg", "sec": 1.91, "sha256": "45ee1cabcb45a410", "jpegSize": [320, 240]}
+hls_index {"status": 200, "bytes": 117, "contentType": "application/vnd.apple.mpegurl", "sec": 4.43, "sha256": "3e6d497513e70bc1", "text": "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:6\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:6.000000,\nseg_000.ts\n#EXT-X-ENDLIST\n", "segment": "seg_000.ts"}
+image_cover {"status": 200, "bytes": 32056, "contentType": "image/jpeg", "sec": 6.05, "sha256": "69bf70119002a5e3", "jpegSize": [480, 360]}
+hls_segment seg_000.ts 200 71816 video/mp2t bytes 474011100042f0250001c10000ff01ff 5.21

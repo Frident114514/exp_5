@@ -1,0 +1,16 @@
+{
+  "planCount": 182,
+  "checked": 182,
+  "stillAlive": 2,
+  "aliveIds": [
+    225,
+    226
+  ],
+  "firstPassStatusDist": {
+    "404": 174,
+    "0": 7,
+    "200": 1
+  },
+  "retryNote": "首轮 7 个 status=0 超时在逐项重试（retries=3）后均为 404；225/226 为 12-23 15:44 边界用例新建 PENDING，24h 未到期，非漏清。",
+  "statsAtEnd": "2026-12-24 00:23 GMT+8: pendingCount=18, activeCount=41, deletedCount=191, expiredPendingCount=0, ffmpegAvailable=true"
+}
