@@ -1,0 +1,31 @@
+{
+  "capturedAt": "2026-12-23 15:44 GMT+8",
+  "ip": "103.84.155.217",
+  "retries": 1,
+  "endpointMix": [
+    "/api/v1/search/hot",
+    "/api/v1/search/natural?q=校园&mode=KEYWORD"
+  ],
+  "levels": [
+    {
+      "vu": 10,
+      "requests": 20,
+      "success": 20,
+      "timeouts": 0,
+      "p50Sec": 2.56,
+      "p95Sec": 3.88,
+      "maxSec": 3.88
+    },
+    {
+      "vu": 25,
+      "requests": 50,
+      "success": 45,
+      "timeouts": 5,
+      "p50Sec": 5.33,
+      "p95Sec": 9.77,
+      "maxSec": 12.05
+    }
+  ],
+  "compare": "12-23 15:42 同口径 25 并发 50 请求 17 次连接层失败（11 SSLEOFError + 4 TLS 握手超时 + 2 读超时），P95≈12s；本次 5/50 超时，有改善但未达 ≥99% 成功率与 P95<1s。",
+  "verdict": "Funnel/TLS 并发限制仍未通过；服务端未采集 CPU/内存/DB 指标，无法分离 Funnel 往返与服务端处理耗时。"
+}

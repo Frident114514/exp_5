@@ -1,0 +1,34 @@
+{
+  "runId": "m03ffmpeg1223",
+  "capturedAt": "2026-12-23 15:43 GMT+8",
+  "aiCallsThisRound": 2,
+  "samples": [
+    {
+      "kind": "想法+视频关键帧",
+      "mediaIds": [
+        224
+      ],
+      "http": 200,
+      "engineMode": "LLM",
+      "fallbackReason": null,
+      "durationSec": 21.2,
+      "suggestedText": "随手记录了一段校园视频，就是平常在校园里看到的日常片段，没什么特别的安排，单纯想留住这一刻。画面本身也许普通，但回头看的时候会觉得挺有意思的，分享给大家。",
+      "note": "云端 FFmpeg 已生效，视频封面/HLS 为真实抽帧/分片；该次 LLM 成功返回，但文案偏泛，未逐帧描述画面内容。"
+    },
+    {
+      "kind": "想法+图片",
+      "mediaIds": [
+        223
+      ],
+      "http": 200,
+      "engineMode": "FALLBACK_KEYWORD",
+      "fallbackReason": "智能建议响应超时，已切换为本地标签推荐",
+      "durationSec": 32.73,
+      "suggestedText": "m03ffmpeg1223 分享一张校园照片",
+      "note": "同日 15:42 另一次带图建议曾返回 engineMode=LLM 且准确描述 library-512.jpg 画面（20.9s/21.8s），说明网关存在超时长尾，多模态不能称为稳定 100% 通过。"
+    }
+  ],
+  "boundaryCasesAiCalls": 8,
+  "totalAiCallsThisRound": 10,
+  "quotaNote": "分工要求 AI 真实调用最多 10 次；本轮严格 10 次（2 样本 + 30 边界用例中 8 次），未超限。"
+}

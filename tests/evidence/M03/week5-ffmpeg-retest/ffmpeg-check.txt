@@ -1,0 +1,27 @@
+M03 云端 FFmpeg / 视频抽帧部署检查
+时间: 2026-12-23T07:44:33.029Z
+入口: https://iz6zu9k0toofjez.tail68f89b.ts.net（公网 Tailscale Funnel；负载机 LAPTOP-EB262N51，Node v22.23.4）
+runId: m03ffmpeg1223，已发布视频 mediaId=224
+
+1) GET /api/v1/admin/media/stats
+   ffmpegAvailable=true  storageWritable=true
+   usableDiskBytes=15195414528  pendingCount=189  activeCount=31
+   imageBytes=3409808  videoBytes=14166499
+
+2) 视频封面 / HLS 实际表现
+   cover(B10): bytes=6864 ct=image/jpeg（bytes 用于判断真实抽帧/标准卡片）
+   hls(B11): bytes=117 byterange=false
+   m3u8 首行: #EXTM3U
+   含 EXT-X-BYTERANGE: false
+
+3) 结论（按实际证据判定）
+   ffmpegAvailable=true：云端 Java 进程已探测到可用 FFmpeg。
+   视频封面/HLS 走真实抽帧与转码分片路径（非标准封面卡片 / 非 RFC 8216 byterange 降级）。
+   需求中的「FFmpeg 抽帧预算、真实视频关键帧」在本云端部署已通过抽帧验收；
+   带视频关键帧的发布建议以 model-samples / 实测响应为准。
+
+4) 部署方检查与配置方法
+   在云服务器安装 FFmpeg 后，把 MOMENTS_MEDIA_FFMPEG_PATH 指向 ffmpeg 可执行文件绝对路径，再重启后端。
+   复查：GET /api/v1/admin/media/stats 应返回 ffmpegAvailable=true；
+   GET /api/v1/media/{videoId}/cover 与 /hls/index.m3u8 应给出真实抽帧封面/分片；发布建议带视频时可复验关键帧。
+   注：开发机 PATH 或单独脚本能抽帧不算部署完成。
