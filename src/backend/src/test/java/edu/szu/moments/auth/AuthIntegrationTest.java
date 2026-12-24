@@ -315,6 +315,66 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void independentDishPhoto() throws Exception {
+        String owner = account(), reader = account(), admin = account();
+        register(owner);
+        register(reader);
+        authService.initializeAdmin(admin, PASSWORD, "菜品审核");
+        String user = token(owner), other = token(reader), reviewer = token(admin);
+        var headers = new HttpHeaders();
+        headers.setBearerAuth(user);
+        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        var body = new org.springframework.util.LinkedMultiValueMap<String,Object>();
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(16, 16, 1), "png", out);
+        body.add("file", new org.springframework.core.io.ByteArrayResource(out.toByteArray()) {
+            @Override public String getFilename() { return "dish.png"; }
+        });
+        var form = new HttpEntity<>(body, headers);
+        var uploaded = http.postForEntity(API + "/media", form, JsonNode.class);
+        assertThat(uploaded.getStatusCode().is2xxSuccessful()).isTrue();
+        long id = uploaded.getBody().at("/data/mediaId").asLong();
+        String path = "/media/" + id + "/content";
+        var dish = new java.util.HashMap<>(Map.of("type", "DISH", "name", owner, "campus", "粤海",
+                "cafeteria", "一食堂", "floor", "一楼", "locationDescription", "档口", "imageUrl", API + path));
+        var before = db.queryForObject("SELECT COUNT(*) FROM posts", Long.class);
+        assertThat(authenticated("/campus-entities", HttpMethod.POST, other, dish).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        var submitted = authenticated("/campus-entities", HttpMethod.POST, user, dish);
+        expect(submitted, HttpStatus.OK, "OK");
+        long entity = submitted.getBody().at("/data/id").asLong();
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM posts", Long.class)).isEqualTo(before);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM media WHERE id=? AND post_id IS NULL AND status='ACTIVE'", Long.class, id)).isOne();
+        assertThat(get(path, null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(get(path, other).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        headers = new HttpHeaders();
+        headers.setBearerAuth(reviewer);
+        assertThat(http.exchange(API + "/media/" + id + "/cover", HttpMethod.GET, new HttpEntity<>(headers), byte[].class)
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+        String review = "/admin/campus-entities/" + entity + "/review";
+        expect(authenticated(review, HttpMethod.POST, reviewer, Map.of("decision","REJECT","reason","请换图")), HttpStatus.OK, "OK");
+        assertThat(get(path, null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        long second = http.postForEntity(API + "/media", form, JsonNode.class).getBody().at("/data/mediaId").asLong();
+        dish.put("imageUrl", API + "/media/" + second + "/content");
+        expect(authenticated("/campus-entities/" + entity, HttpMethod.PUT, user, dish), HttpStatus.OK, "OK");
+        assertThat(db.queryForObject("SELECT status FROM media WHERE id=?", String.class, id)).isEqualTo("PENDING");
+        expect(authenticated(review, HttpMethod.POST, reviewer, Map.of("decision","APPROVE")), HttpStatus.OK, "OK");
+        assertThat(http.getForEntity(dish.get("imageUrl"), byte[].class).getBody()).isEqualTo(out.toByteArray());
+        var post = authenticated("/posts", HttpMethod.POST, user, Map.of("text", "一食堂", "mediaIds", java.util.List.of(), "tags", java.util.List.of()));
+        long postId = post.getBody().at("/data/id").asLong();
+        assertThat(authenticated("/posts/" + postId + "/campus-entities/" + entity, HttpMethod.PUT, user, null)
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        db.update("INSERT INTO campus_post_associations(post_id,entity_id) VALUES (?,?)", postId, entity);
+        for (int i = 0; i < 5; i++) {
+            String who = account();
+            register(who);
+            expect(authenticated("/campus-entities/" + entity + "/rating", HttpMethod.PUT, token(who), Map.of("score", 5)), HttpStatus.OK,"OK");
+        }
+        var score = get("/rankings/campus?type=DISH&direction=RED", null).getBody().at("/data/items/0");
+        assertThat(score.path("participantCount").asInt()).isEqualTo(5);
+        assertThat(score.path("contributionAverage").asDouble()).isEqualTo(0.8);
+    }
+
+    @Test
     void campusRankingsUseProductionVisibilityAndConfirmedAssociations() {
         assertThat(db.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE version='10' AND success",
             Integer.class)).isEqualTo(1);

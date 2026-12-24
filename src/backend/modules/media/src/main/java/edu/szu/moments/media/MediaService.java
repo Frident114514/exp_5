@@ -21,6 +21,8 @@ import org.springframework.web.multipart.MultipartFile;
 public class MediaService implements MediaPort {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private CommentMediaAccess commentAccess;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DishMediaAccess dishAccess;
     private final MediaRepository repository;
     private final MediaInspector inspector;
     private final MediaStorage storage;
@@ -448,8 +450,21 @@ public class MediaService implements MediaPort {
         } else if (entity.getPostId() != null) {
             postAccess.requireVisible(entity.getPostId());
         } else {
-            if (commentAccess == null) throw MediaFailure.notFound();
-            postAccess.requireVisible(commentAccess.visibleParent(mediaId));
+            Optional<Boolean> dish = dishAccess != null && entity.getType() == MediaType.IMAGE
+                ? dishAccess.approved(mediaId, entity.getUploadedBy()) : Optional.empty();
+            if (dish.isEmpty()) {
+                if (commentAccess == null) throw MediaFailure.notFound();
+                postAccess.requireVisible(commentAccess.visibleParent(mediaId));
+            } else if (!dish.get()) {
+                try {
+                    Actor actor = identity.requireActor();
+                    if (actor.role() != Role.ADMIN && actor.id() != entity.getUploadedBy()) {
+                        throw MediaFailure.notFound();
+                    }
+                } catch (PostFailure unauthenticated) {
+                    throw MediaFailure.notFound();
+                }
+            }
         }
         if (!storage.exists(entity.getStorageKey())) {
             throw MediaFailure.notFound();

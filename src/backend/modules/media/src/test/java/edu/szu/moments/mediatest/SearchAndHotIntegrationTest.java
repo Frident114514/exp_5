@@ -681,12 +681,9 @@ class SearchAndHotIntegrationTest {
                 .content("{\"text\":\"午饭吃了黄焖鸡米饭，下午听了张老师的软件工程课\"}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.autoSaved").value(false))
-            .andExpect(jsonPath("$.data.suggestions.length()").value(2))
-            .andExpect(jsonPath("$.data.suggestions[0].targetType").value("DISH"))
-            .andExpect(jsonPath("$.data.suggestions[0].entityId").value(201))
-            .andExpect(jsonPath("$.data.suggestions[0].name").value("黄焖鸡米饭"))
-            .andExpect(jsonPath("$.data.suggestions[1].targetType").value("TEACHER"))
-            .andExpect(jsonPath("$.data.suggestions[1].entityId").value(305));
+            .andExpect(jsonPath("$.data.suggestions.length()").value(1))
+            .andExpect(jsonPath("$.data.suggestions[0].targetType").value("TEACHER"))
+            .andExpect(jsonPath("$.data.suggestions[0].entityId").value(305));
 
         // 严格确认系统建议不自动写库
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM posts", Long.class)).isEqualTo(postsBefore);

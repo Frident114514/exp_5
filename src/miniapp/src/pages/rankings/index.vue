@@ -23,6 +23,7 @@
           </view>
           <text v-else class="head__sub">热度</text>
         </view>
+        <view v-if="tab === 'dish'" class="add-dish" role="button" @tap="submitEntry">＋ 新增菜品</view>
         <StatePanel v-if="loading" variant="loading" description="正在加载榜单…" />
         <StatePanel v-else-if="errorMessage" variant="error" :description="errorMessage" action-text="重新加载" @action="reload" />
 
@@ -73,7 +74,7 @@
             variant="empty"
             title="榜单暂无条目"
             description="本月有 5 位同学评分后，条目就能上榜"
-            action-text="提交条目"
+            :action-text="tab === 'teacher' ? '提交条目' : undefined"
             @action="submitEntry"
           />
           <view v-if="campusItems.length" class="list">
@@ -365,6 +366,7 @@ onLoad(() => {
 .rank-row:nth-child(-n+3) .score { color: $accent; }
 .fire { width: 15px; height: 15px; }
 .tip { display: block; margin: 18px 4px; color: $muted; font-size: $small; text-align: center; }
+.add-dish { margin: 0 0 14px; padding: 11px; text-align: center; color: var(--primary); background: var(--primary-soft); border-radius: 12px; font-size: 14px; font-weight: 600; }
 .more { padding: 14px 0; text-align: center; color: $teal; font-size: $body; }
 .below { margin-top: 18px; }
 .below__title { display: block; padding: 16px 16px 4px; font-weight: 650; font-size: 16px; }

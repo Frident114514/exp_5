@@ -5,7 +5,7 @@
  *   POST /search/natural            自然语言/关键词检索（公开，登录可选）
  *   GET  /search/natural?q=...      同上，便于分享与回退
  *   GET  /search/hot                滚动 7 天 Top 10 热搜（公开）
- *   POST /search/entity-suggestions 菜品/老师候选（登录 USER，只读不自动写入）
+ *   POST /search/entity-suggestions 老师候选（登录 USER，只读不自动写入）
  *
  * 模型不可用时服务端返回 engineMode=FALLBACK_KEYWORD 并继续返回真实检索结果，
  * 页面只展示 engineMode / fallbackReason 的提示，不自行重试模型。
@@ -113,7 +113,7 @@ export function suggestPostText(
   }, { timeout: POST_SUGGESTION_TIMEOUT })
 }
 
-/** 菜品/老师关联候选；必须由用户确认后随发帖/编辑提交，此处不做写入。 */
+/** 老师关联候选；必须由用户确认后随发帖/编辑提交，此处不做写入。 */
 export function suggestEntities(
   text: string,
   targetTypes: Array<'DISH' | 'TEACHER'> = ['DISH', 'TEACHER'],

@@ -58,6 +58,8 @@ public class CampusRankingService {
     private edu.szu.moments.posts.SensitiveWordPort words;
     private final IdentityPort identity;
     private final MediaPort media;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DishImages dishImages;
     private final PostAccess posts;
     private final CampusRankingPostPort postPort;
     private final Clock clock;
@@ -160,7 +162,7 @@ public class CampusRankingService {
         requireSchema();
         Actor actor = requireUser();
         identity.lockActiveActor(actor);
-        validateSubmissionImage(submission, actor.id());
+        updateDishImage(submission, actor.id(), null);
         Instant now = clock.instant();
         jdbc.update("INSERT INTO campus_entities(type,name,campus,cafeteria,floor,department,image_url,"
                 + "location_description,status,submitted_by,created_at,updated_at) "
@@ -186,7 +188,7 @@ public class CampusRankingService {
         if (existing.status() != Status.REJECTED) {
             throw PostFailure.conflict("只有被拒绝的条目可以修订");
         }
-        validateSubmissionImage(submission, actor.id());
+        updateDishImage(submission, actor.id(), existing);
         Instant now = clock.instant();
         jdbc.update("UPDATE campus_entities SET type=?,name=?,campus=?,cafeteria=?,floor=?,department=?,"
                 + "image_url=?,location_description=?,status='PENDING',reviewed_by=NULL,review_reason=NULL,"
@@ -566,7 +568,9 @@ public class CampusRankingService {
                 likedUsers.computeIfAbsent(entity, ignored -> new HashSet<>()).add(user);
             });
 
-        Map<Long, Set<Long>> associationAuthors = requirePostPort().publicAssociationAuthors(ids,
+        // liveScores 每批仅含同一类型，菜品不查动态，旧关联也不进入分母。
+        Map<Long, Set<Long>> associationAuthors = entities.getFirst().type() == Type.DISH
+            ? Map.of() : requirePostPort().publicAssociationAuthors(ids,
             month.atStartOfDay(BEIJING).toInstant(), month.plusMonths(1).atStartOfDay(BEIJING).toInstant());
         if (associationAuthors == null || !ids.containsAll(associationAuthors.keySet())) {
             throw PostFailure.dependency();
@@ -692,7 +696,13 @@ public class CampusRankingService {
             .orElseThrow(PostFailure::missing);
     }
 
-    private void validateSubmissionImage(Submission submission, long actorId) {
+    private void updateDishImage(Submission submission, long actorId, EntityRow previous) {
+        String oldUrl = previous == null ? null : previous.imageUrl();
+        if (oldUrl == null && submission.type() != Type.DISH) return;
+        if (dishImages == null) throw PostFailure.dependency();
+        if (oldUrl != null && !oldUrl.equals(submission.imageUrl())) {
+            dishImages.release(actorId, previous.id(), oldUrl, clock.instant());
+        }
         if (submission.type() != Type.DISH) return;
         String path = submission.imageUrl();
         String idText = path.substring("/api/v1/media/".length(), path.length() - "/content".length());
@@ -708,12 +718,10 @@ public class CampusRankingService {
             .orElseThrow(PostFailure::missing);
         if (candidate.uploadedBy() != actorId) throw PostFailure.forbidden("只能使用本人上传的菜品图片");
         if (candidate.type() != MediaType.IMAGE) throw PostFailure.invalid("菜品图片必须是图片媒体");
-        if (candidate.status() != MediaStatus.ACTIVE || candidate.postId() == null) {
-            throw PostFailure.missing();
-        }
-        if (!currentPublic(Set.of(candidate.postId())).contains(candidate.postId())) {
-            throw PostFailure.missing();
-        }
+        if (candidate.postId() != null) throw PostFailure.conflict("请上传独立的菜品图片");
+        if (path.equals(oldUrl) && candidate.status() == MediaStatus.ACTIVE) return;
+        if (candidate.status() != MediaStatus.PENDING) throw PostFailure.conflict("图片已被使用");
+        dishImages.claim(actorId, mediaId, clock.instant());
     }
 
     private Map<Long, Integer> snapshotPositions(LocalDate month, Direction direction) {

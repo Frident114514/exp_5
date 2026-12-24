@@ -25,13 +25,19 @@ def test_png():
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
-def upload_fixture(call, owner):
+def upload_image(call, owner):
     png = test_png()
     boundary = "m04-" + secrets.token_hex(10)
     part = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="fixture.png"\r\n'
             'Content-Type: image/png\r\n\r\n').encode()
     multipart = (f"multipart/form-data; boundary={boundary}", part + png + f"\r\n--{boundary}--\r\n".encode())
     media_id = call("POST", "/media", owner, media=multipart)["mediaId"]
+    return media_id
+
+
+def upload_fixture(call, owner):
+    media_id = upload_image(call, owner)
+    png = test_png()
     post_data = {"text": "M04 隔离环境生成的测试图片", "tags": ["联调"], "mediaIds": [media_id]}
     post_id = call("POST", "/posts", owner, post_data)["id"]
     image_path = f"/media/{media_id}/content"
@@ -84,7 +90,7 @@ def verify_week4(call, user, admin, owner, voters, approve):
             data = dict(type=kind, name="M04隔离" + name)
             if kind == "DISH":
                 data.update(campus="测试校区", cafeteria="测试食堂", floor=str(n + 1),
-                            imageUrl="/api/v1" + image, locationDescription="虚拟位置")
+                            imageUrl=f"/api/v1/media/{upload_image(call, owner)}/content", locationDescription="虚拟位置")
             else:
                 data.update(department=f"测试院系{n}")
             if n >= 10:
@@ -205,17 +211,19 @@ def main():
     teacher_ids = [approve(teacher) for teacher in teacher_rows]
     print(f"学校公开教师条目 {len(teacher_ids)} 个，完成提审、待审核隐藏、批准公开与零评分检查", flush=True)
 
-    post_id, image_path = upload_fixture(call, owner)
+    post_id, _ = upload_fixture(call, owner)
+    image_path = f"/media/{upload_image(call, owner)}/content"
     dish = approve({"type": "DISH", "campus": "隔离测试校区", "cafeteria": "测试食堂", "floor": "1",
                     "name": "媒体联调验收样例", "imageUrl": "/api/v1" + image_path,
                     "locationDescription": "虚构测试位置"})
-    print("生成 PNG 经真实上传、绑定发帖、公开读取、菜品提审及审核链路通过", flush=True)
+    assert call("GET", image_path) == test_png()
+    print("菜品独立上传、提审、审核与公开读取通过", flush=True)
 
     dish_path = f"/campus-entities/{dish}"
     for voter in voters:
         call("PUT", dish_path + "/rating", voter, {"score": 5})
     assoc = f"/posts/{post_id}/campus-entities/{dish}"
-    call("PUT", assoc, owner)
+    call("PUT", assoc, owner, expected=400)
     call("PUT", f"/posts/{post_id}/like", voters[0])
     ranks_path = "/rankings/campus?type=DISH&pageSize=50"
     assert any(row["entity"]["id"] == dish for row in call("GET", ranks_path)["items"])
@@ -247,9 +255,8 @@ def main():
     p95 = round(success[math.ceil(len(success) * .95) - 1], 2) if success else None
     print(json.dumps({"requests": args.requests, "workers": args.concurrency, "success": len(success),
                       "failures": dict(failures), "p95_ms": p95, "elapsed_s": round(elapsed, 2)}, ensure_ascii=False))
-    call("DELETE", assoc, owner)
     assert call("GET", dish_path)["rating"]["count"] == 5
-    print("负载后解除关联与对象详情读取成功，评分人数仍为 5", flush=True)
+    print("负载后对象详情读取成功，评分人数仍为 5", flush=True)
     if failures:
         raise SystemExit(1)
 

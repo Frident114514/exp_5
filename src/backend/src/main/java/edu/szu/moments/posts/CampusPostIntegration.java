@@ -91,9 +91,10 @@ public class CampusPostIntegration implements CampusRankingPostPort, CampusEntit
             return;
         }
         posts.publicKind(post);
-        List<Long> approved = jdbc.queryForList("SELECT id FROM campus_entities WHERE id=:entityId "
-            + "AND status='APPROVED' FOR SHARE", params, Long.class);
+        List<String> approved = jdbc.queryForList("SELECT type FROM campus_entities WHERE id=:entityId "
+            + "AND status='APPROVED' FOR SHARE", params, String.class);
         if (approved.isEmpty()) throw PostFailure.missing();
+        if (!"TEACHER".equals(approved.getFirst())) throw PostFailure.invalid("菜品无需关联动态");
         jdbc.update("INSERT INTO campus_post_associations(post_id,entity_id) VALUES (:postId,:entityId) "
             + "ON DUPLICATE KEY UPDATE entity_id=campus_post_associations.entity_id", params);
     }

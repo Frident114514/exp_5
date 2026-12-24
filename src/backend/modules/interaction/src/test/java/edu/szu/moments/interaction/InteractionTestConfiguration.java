@@ -28,7 +28,7 @@ public class InteractionTestConfiguration {
         return new InteractionTestPorts(jdbc);
     }
 
-    public static final class InteractionTestPorts implements IdentityPort, MediaPort, AdminAuditPort,
+    public static final class InteractionTestPorts implements IdentityPort, MediaPort, DishImages, AdminAuditPort,
             CampusRankingPostPort {
         private final JdbcTemplate jdbc;
         private final ThreadLocal<Actor> currentActor = new ThreadLocal<>();
@@ -82,9 +82,15 @@ public class InteractionTestConfiguration {
 
         @Override
         public List<MediaCandidate> lockAndInspect(List<Long> mediaIds) {
-            return mediaIds.stream().map(id -> new MediaCandidate(id, 22, 102L,
-                MediaType.IMAGE, MediaStatus.ACTIVE)).toList();
+            return mediaIds.stream().map(id -> new MediaCandidate(id, 22, null,
+                MediaType.IMAGE, MediaStatus.PENDING)).toList();
         }
+
+        @Override
+        public void claim(long actorId, long mediaId, Instant now) {}
+
+        @Override
+        public void release(long actorId, long entityId, String url, Instant now) {}
 
         @Override
         public void replaceBindings(long actorId, long postId, List<Long> mediaIds, Instant now) {}

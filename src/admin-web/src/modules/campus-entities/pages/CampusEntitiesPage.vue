@@ -54,13 +54,46 @@ const reason = ref('')
 const reasonError = ref('')
 const selected = shallowRef<CampusEntityRow | null>(null)
 const detail = shallowRef<CampusEntityRow | null>(null)
-const failedImages = ref(new Set<number>())
+// img 标签无法携带管理员身份。待审原图和缩略图仅从本站媒体接口加载。
+const reviewImages = ref<Record<string, string>>({})
 const list = usePagedQuery<CampusEntityRow, CampusEntityQuery>(
   buildQuery(),
   api.listCampusEntities,
   auth.version,
 )
 const { query, result, isLoading, error, errorStatus } = list
+watch([result, detail, auth.version], (_, __, cleanup) => {
+  reviewImages.value = {}
+  if (isDemo) return
+  const session = auth.getRequestSession()
+  if (!session) return
+  const controller = new AbortController()
+  const urls = new Set<string>()
+  cleanup(() => {
+    controller.abort()
+    urls.forEach((url) => URL.revokeObjectURL(url))
+  })
+  const paths = new Set<string>()
+  for (const row of result.value?.items ?? []) {
+    const cover = entityCoverUrl(row.imageUrl)
+    if (cover) paths.add(cover)
+  }
+  if (detail.value?.imageUrl && entityCoverUrl(detail.value.imageUrl)) paths.add(detail.value.imageUrl)
+  for (const path of paths) {
+    void fetch(path, {
+      headers: { Authorization: `Bearer ${session.accessToken}` },
+      signal: controller.signal,
+      redirect: 'error',
+    }).then(async (response) => {
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) return
+      const blob = await response.blob()
+      if (controller.signal.aborted) return
+      const url = URL.createObjectURL(blob)
+      urls.add(url)
+      reviewImages.value[path] = url
+    }).catch(() => { /* 失败时保留占位图 */ })
+  }
+})
 const action = useListAction({
   write: (id, signal) => api.reviewCampusEntity(id, decision.value, reason.value, signal),
   refresh: list.runQuery,
@@ -227,12 +260,11 @@ function submit(): void {
             <span class="post-thumb" :class="`type-${row.type === 'DISH' ? 'image' : 'text'}`">
               <img v-if="isDemo && row.imageUrl" :src="demoEntityImage(row.name)" alt="" />
               <img
-                v-else-if="!isDemo && !failedImages.has(row.id) && entityCoverUrl(row.imageUrl)"
-                :src="entityCoverUrl(row.imageUrl)"
+                v-else-if="!isDemo && reviewImages[entityCoverUrl(row.imageUrl) || '']"
+                :src="reviewImages[entityCoverUrl(row.imageUrl) || '']"
                 alt=""
                 loading="lazy"
                 decoding="async"
-                @error="failedImages.add(row.id)"
               />
               <span v-else-if="row.type === 'TEACHER'" class="table-avatar">{{
                 row.name.slice(0, 1)
@@ -371,7 +403,8 @@ function submit(): void {
           alt="样例图片"
         />
         <span v-else-if="!entityCoverUrl(detail.imageUrl)">{{ detail.imageUrl || '无' }}</span>
-        <img v-else class="entity-image" :src="detail.imageUrl || undefined" alt="条目图片" />
+        <img v-else-if="detail.imageUrl && reviewImages[detail.imageUrl]" class="entity-image" :src="reviewImages[detail.imageUrl]" alt="条目图片" />
+        <span v-else>暂无预览</span>
       </ElDescriptionsItem>
       <ElDescriptionsItem label="状态">{{ statusLabels[detail.status] }}</ElDescriptionsItem>
       <ElDescriptionsItem label="本月评分">

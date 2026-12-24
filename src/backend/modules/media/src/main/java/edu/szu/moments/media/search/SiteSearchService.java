@@ -236,15 +236,15 @@ public class SiteSearchService {
         }
         String text = request.text().trim();
         int max = request.maxSuggestions() == null ? 5 : Math.max(1, Math.min(10, request.maxSuggestions()));
-        Set<TargetType> allowed = (request.targetTypes() == null || request.targetTypes().isEmpty())
-            ? Set.of(TargetType.DISH, TargetType.TEACHER)
-            : new HashSet<>(request.targetTypes());
-
+        if (request.targetTypes() != null && !request.targetTypes().isEmpty()
+                && !request.targetTypes().contains(TargetType.TEACHER)) {
+            return new EntitySuggestionResponse(MODE_FALLBACK, "动态只支持关联老师", false, List.of());
+        }
         List<CampusEntityItem> catalog = entityCatalog.listActiveEntities().stream()
-            .filter(e -> allowed.contains(e.targetType()))
+            .filter(e -> e.targetType() == TargetType.TEACHER)
             .toList();
         if (catalog.isEmpty()) {
-            return new EntitySuggestionResponse(MODE_FALLBACK, "当前暂无可用菜品/教师目录，返回空建议", false, List.of());
+            return new EntitySuggestionResponse(MODE_FALLBACK, "当前暂无可用老师目录", false, List.of());
         }
 
         LlmOutcome<List<EntitySuggestionItem>> llmOutcome = llmClient.rankEntitySuggestions(

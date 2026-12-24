@@ -584,13 +584,13 @@ class InteractionHttpIntegrationTest {
             .andExpect(status().isOk());
         ports.as(22, Role.USER);
         mvc.perform(put("/api/v1/campus-entities/" + entityId + "/like")).andExpect(status().isOk());
-        ports.setAssociationAuthors(java.util.Map.of(entityId, java.util.Set.of(22L)));
+        ports.setAssociationAuthors(java.util.Map.of(entityId, java.util.Set.of(22L, 999L)));
 
         mvc.perform(get("/api/v1/rankings/campus").param("type", "DISH").param("direction", "RED"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
             .andExpect(jsonPath("$.data.items[0].ratingCount").value(5))
             .andExpect(jsonPath("$.data.items[0].participantCount").value(5))
-            .andExpect(jsonPath("$.data.items[0].contributionAverage").value(0.84));
+            .andExpect(jsonPath("$.data.items[0].contributionAverage").value(0.83));
 
         YearMonth previousMonth = YearMonth.now(testClock.withZone(ZoneId.of("Asia/Shanghai")));
         long secondDish = entityId + 1;

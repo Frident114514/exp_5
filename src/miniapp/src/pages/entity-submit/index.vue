@@ -1,8 +1,8 @@
 <template>
   <view class="sub">
     <view class="tabs">
-      <view class="tabs__item" :class="{ 'tabs__item--active': type === 'DISH' }" @tap="type = 'DISH'">菜品</view>
-      <view class="tabs__item" :class="{ 'tabs__item--active': type === 'TEACHER' }" @tap="type = 'TEACHER'">老师</view>
+      <view class="tabs__item" :class="{ 'tabs__item--active': type === 'DISH' }" @tap="switchType('DISH')">菜品</view>
+      <view class="tabs__item" :class="{ 'tabs__item--active': type === 'TEACHER' }" @tap="switchType('TEACHER')">老师</view>
     </view>
 
     <view class="form">
@@ -10,18 +10,18 @@
         <input v-model="campus" class="field" placeholder="校区，如 粤海校区" :maxlength="40" />
         <input v-model="cafeteria" class="field" placeholder="饭堂，如 南区食堂" :maxlength="40" />
         <input v-model="floor" class="field" placeholder="楼层，如 二楼" :maxlength="20" />
-        <input v-model="name" class="field" placeholder="菜名" :maxlength="40" />
+        <input v-model="dishName" class="field" placeholder="菜名" :maxlength="40" :disabled="submitting" />
         <view class="image-field">
-          <view v-if="dishImageUrl" class="image-preview">
-            <image class="image-preview__photo" :src="dishImageUrl" mode="aspectFill" @tap="previewDishImage" />
+          <view v-if="photo" class="image-preview">
+            <image class="image-preview__photo" :src="photo.preview" mode="aspectFill" @tap="previewDishImage" />
             <view class="image-preview__remove" @tap="removeDishImage">移除</view>
           </view>
           <view v-else class="image-picker" :class="{ 'image-picker--busy': imageUploading }" @tap="chooseDishImage">
             <text>{{ imageUploading ? '图片上传中…' : '＋ 上传菜品图片' }}</text>
           </view>
-          <text class="image-hint">请上传 JPG、PNG 或 WebP 菜品实拍图</text>
+          <text class="image-hint">支持 JPG、PNG、WebP。图片仅用于菜品，审核通过后公开。</text>
         </view>
-        <input v-model="location" class="field" placeholder="位置描述（可选）" :maxlength="80" />
+        <input v-model="location" class="field" placeholder="位置描述（默认使用校区、饭堂和楼层）" :maxlength="80" />
       </template>
       <template v-else>
         <input v-model="department" class="field" placeholder="院系/学院" :maxlength="40" />
@@ -29,12 +29,12 @@
       </template>
 
       <text class="hint">提交后进入审核，管理员通过后公开并参与榜单互动</text>
-      <view class="submit" :class="{ 'submit--busy': submitting }" @tap="submit">{{ submitting ? '提交中…' : '提交审核' }}</view>
+      <view class="submit" :class="{ 'submit--busy': submitting || imageUploading }" @tap="submit">{{ submitting ? '提交中…' : imageUploading ? '上传中…' : '提交审核' }}</view>
     </view>
 
     <view v-if="result" class="result">
       <text class="result__title">已提交</text>
-      <text class="result__text">ID {{ result.id }} · 状态 {{ result.status }}，审核通过后可在榜单中看到</text>
+      <text class="result__text">ID {{ result.id }} · 状态 {{ result.status }}，审核通过后可查看，满 5 人当月评分后入榜</text>
     </view>
   </view>
 </template>
@@ -56,7 +56,8 @@ const cafeteria = ref('')
 const floor = ref('')
 const name = ref('')
 const location = ref('')
-const dishImageUrl = ref('')
+const dishName = ref('')
+const photo = ref<{ preview: string; url: string } | null>(null)
 const imageUploading = ref(false)
 const department = ref('')
 const submitting = ref(false)
@@ -66,10 +67,16 @@ onLoad((query) => {
   if (query?.type === 'TEACHER') type.value = 'TEACHER'
 })
 
+function switchType(next: 'TEACHER' | 'DISH'): void {
+  if (submitting.value || imageUploading.value || type.value === next) return
+  type.value = next
+  result.value = null
+}
+
 async function submit(): Promise<void> {
-  if (submitting.value) return
+  if (submitting.value || imageUploading.value) return
   if (!requireLogin()) return
-  if (!name.value.trim()) {
+  if (!(type.value === 'DISH' ? dishName.value : name.value).trim()) {
     toastError('请填写名称')
     return
   }
@@ -79,8 +86,8 @@ async function submit(): Promise<void> {
       toastError('校区、饭堂、楼层必填')
       return
     }
-    if (!dishImageUrl.value) {
-      toastError(imageUploading.value ? '请等待图片上传完成' : '请先上传菜品图片')
+    if (!photo.value) {
+      toastError('请先上传菜品图片')
       return
     }
     payload = {
@@ -88,9 +95,9 @@ async function submit(): Promise<void> {
       campus: campus.value.trim(),
       cafeteria: cafeteria.value.trim(),
       floor: floor.value.trim(),
-      name: name.value.trim(),
-      imageUrl: dishImageUrl.value,
-      locationDescription: location.value.trim() || undefined,
+      name: dishName.value.trim(),
+      imageUrl: photo.value.url,
+      locationDescription: location.value.trim() || [campus.value.trim(), cafeteria.value.trim(), floor.value.trim()].join(' · '),
     }
   } else {
     if (!department.value.trim()) {
@@ -101,9 +108,15 @@ async function submit(): Promise<void> {
   }
 
   submitting.value = true
+  result.value = null
   try {
     const created = await submitCampusEntity(payload)
     result.value = created
+    if (payload.type === 'DISH') {
+      photo.value = null
+      dishName.value = ''
+      location.value = ''
+    }
     toastSuccess('已提交审核')
   } catch (error) {
     toastError(describeError(error))
@@ -113,22 +126,24 @@ async function submit(): Promise<void> {
 }
 
 function chooseDishImage(): void {
-  if (imageUploading.value || submitting.value) return
+  if (imageUploading.value || submitting.value || photo.value || !requireLogin()) return
   uni.chooseImage({
     count: 1,
     sizeType: ['compressed', 'original'],
     sourceType: ['album', 'camera'],
     success: async (result) => {
-      const filePath = result.tempFilePaths?.[0]
-      if (!filePath) return
+      const paths = result.tempFilePaths
+      const filePath = typeof paths === 'string' ? paths : paths?.[0]
+      if (!filePath || type.value !== 'DISH' || submitting.value || imageUploading.value || photo.value) return
+      const file = (Array.isArray(result.tempFiles) ? result.tempFiles[0] : result.tempFiles) as { name?: string } | undefined
       imageUploading.value = true
       try {
-        const uploaded = await uploadMedia(filePath)
-        if (uploaded.type !== 'IMAGE') {
+        const uploaded = await uploadMedia(filePath, undefined, file?.name)
+        if (uploaded.type !== 'IMAGE' || !uploaded.url || !uploaded.mediaId) {
           toastError('请选择图片文件')
           return
         }
-        dishImageUrl.value = uploaded.url
+        photo.value = { preview: filePath, url: uploaded.url }
         toastSuccess('图片已上传')
       } catch (error) {
         toastError(describeError(error))
@@ -141,12 +156,13 @@ function chooseDishImage(): void {
 
 function removeDishImage(): void {
   if (submitting.value) return
-  dishImageUrl.value = ''
+  photo.value = null
 }
 
 function previewDishImage(): void {
-  if (!dishImageUrl.value) return
-  uni.previewImage({ urls: [dishImageUrl.value], current: dishImageUrl.value })
+  if (!photo.value) return
+  const path = photo.value.preview
+  uni.previewImage({ urls: [path], current: path })
 }
 </script>
 
