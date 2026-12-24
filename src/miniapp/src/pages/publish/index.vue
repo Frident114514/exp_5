@@ -393,6 +393,7 @@ const retryingAppointment = ref(false)
 
 const status = ref<RequestStatus>('idle')
 const submitting = ref(false)
+let lastPublishAttempt: { payload: string; id: string } | undefined
 const createdPostId = ref<number | null>(null)
 const apiErrorMessage = ref('')
 const submitHint = ref('')
@@ -787,12 +788,20 @@ async function submit(): Promise<void> {
   apiErrorMessage.value = ''
   appointmentError.value = ''
   try {
-    const created = await getPostApi().create({
+    const draft = {
       text: validation.normalized,
       mediaIds,
       tags: tags.value,
       kind: kind.value,
-    })
+    }
+    const payload = JSON.stringify(draft)
+    if (lastPublishAttempt?.payload !== payload) {
+      lastPublishAttempt = {
+        payload,
+        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`,
+      }
+    }
+    const created = await getPostApi().create({ ...draft, clientRequestId: lastPublishAttempt.id })
     createdPostId.value = created.id
     if (needsAppointment.value) {
       try {
@@ -814,6 +823,7 @@ async function submit(): Promise<void> {
 }
 
 function finalizeSuccess(): void {
+  lastPublishAttempt = undefined
   status.value = 'success'
   text.value = ''
   tags.value = []

@@ -24,6 +24,78 @@ class WeekThreeFeedIntegrationTest {
     record User(long id, String token) {}
 
     @Test
+    void retriesReusePublishedPostAndRejectChangedPayload() throws Exception {
+        var author = user();
+        String tag = tag();
+        var headers = new HttpHeaders();
+        headers.setBearerAuth(author.token());
+        var body = Map.of("clientRequestId", tag, "text", "重试测试", "tags", List.of(tag));
+        var request = new HttpEntity<>(body, headers);
+        try (var callers = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            java.util.concurrent.Callable<ResponseEntity<JsonNode>> publish =
+                () -> http.postForEntity("/api/v1/posts", request, JsonNode.class);
+            var actions = callers.invokeAll(List.of(publish, publish));
+            var first = actions.get(0).get();
+            var second = actions.get(1).get();
+            assertThat(first.getStatusCode().value()).isEqualTo(200);
+            assertThat(second.getStatusCode().value()).isEqualTo(200);
+            assertThat(first.getBody().path("data").path("id").asLong())
+                .isPositive().isEqualTo(second.getBody().path("data").path("id").asLong());
+        }
+        var conflict = http.postForEntity("/api/v1/posts", new HttpEntity<>(
+            Map.of("clientRequestId", tag, "text", "不同的正文"), headers), JsonNode.class);
+        assertThat(conflict.getStatusCode().value()).isEqualTo(409);
+        assertThat(get("/posts?tag=" + tag, null, 200).path("total").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void firstInterestIsImmediateAndSubsequentEditsWaitForNextWeek() {
+        var viewer = user();
+        var photographer = user();
+        var coder = user();
+        String tag = tag();
+        long photo = publish(photographer, "NORMAL", tag, "摄影");
+        long code = publish(coder, "NORMAL", tag, "编程");
+        String route = "/posts?sort=RECOMMENDED&tag=" + tag;
+        assertThat(ids(get(route, viewer.token(), 200))).containsExactly(code, photo);
+        var headers = new HttpHeaders();
+        headers.setBearerAuth(viewer.token());
+        for (String interest : List.of("摄影摄像", "编程开发")) {
+            Long interestId = db.queryForObject("SELECT id FROM interest_catalog WHERE name=?", Long.class, interest);
+            var saved = http.exchange("/api/v1/users/me/interests", HttpMethod.PUT,
+                new HttpEntity<>(Map.of("tagIds", List.of(interestId)), headers), JsonNode.class);
+            assertThat(saved.getStatusCode().value()).isEqualTo(200);
+            assertThat(ids(get(route, viewer.token(), 200))).containsExactly(photo, code);
+        }
+        db.update("UPDATE post_feed_interest_snapshots SET week_start=DATE_SUB(week_start, INTERVAL 7 DAY) WHERE user_id=?",
+            viewer.id());
+        assertThat(ids(get(route, viewer.token(), 200))).containsExactly(code, photo);
+    }
+
+    @Test
+    void recommendationPaginatesBeyondTwoHundredAndReflectsDeletions() {
+        var author = user();
+        String tag = tag();
+        long first = post(author, tag, "NORMAL");
+        long tagId = db.queryForObject("SELECT id FROM tags WHERE name=?", Long.class, tag);
+        var batch = java.util.stream.IntStream.range(0, 204).mapToObj(i -> new Object[]{author.id(), tag}).toList();
+        db.batchUpdate("INSERT INTO posts(author_id,text,created_at,updated_at) VALUES (?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))", batch);
+        db.update("INSERT INTO post_tags(post_id,tag_id) SELECT id,? FROM posts WHERE author_id=? AND id<>?",
+            tagId, author.id(), first);
+        String feed = "/posts?sort=RECOMMENDED&tag=" + tag + "&pageSize=50&page=5";
+        var page = get(feed, null, 200);
+        assertThat(page.path("total").asInt()).isEqualTo(205);
+        assertThat(ids(page)).hasSize(5).last().isEqualTo(first);
+        var headers = new HttpHeaders();
+        headers.setBearerAuth(author.token());
+        assertThat(http.exchange("/api/v1/posts/" + first, HttpMethod.DELETE,
+            new HttpEntity<>(headers), JsonNode.class).getStatusCode().value()).isEqualTo(200);
+        var refreshed = get(feed, null, 200);
+        assertThat(refreshed.path("total").asInt()).isEqualTo(204);
+        assertThat(ids(refreshed)).hasSize(4).doesNotContain(first);
+    }
+
+    @Test
     void authorPageFiltersStatusBeforePaginationAndAdminDeletionIsImmediate() {
         var author = user();
         var other = user();

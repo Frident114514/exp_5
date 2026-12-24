@@ -18,7 +18,7 @@ public class PostController {
 
     @PostMapping("/posts")
     public ApiResponse<CreatedPost> create(@RequestBody JsonNode body) {
-        return ApiResponse.ok(service.create(parser.parse(body, false)));
+        return ApiResponse.ok(service.create(parser.parse(body, false), parser.clientRequestId(body)));
     }
 
     @PatchMapping("/posts/{postId}")

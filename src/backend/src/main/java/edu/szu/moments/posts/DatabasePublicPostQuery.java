@@ -36,7 +36,6 @@ public class DatabasePublicPostQuery implements PublicPostQuery {
              ELSE 'OPEN' END
         """;
     private static final String NEWEST = "p.created_at DESC,p.id DESC";
-    private static final int RECOMMEND_LIMIT = 200;
     private static final String HEAT = """
         ((SELECT COUNT(*) FROM ratings r JOIN users ru ON ru.id=r.user_id AND ru.status='ACTIVE'
           WHERE r.post_id=p.id AND r.updated_at >= :weekStart AND r.updated_at < :weekEnd) +
@@ -51,8 +50,12 @@ public class DatabasePublicPostQuery implements PublicPostQuery {
         """;
     private static final String MATCH = """
         EXISTS (SELECT 1 FROM post_tags pt JOIN tags t ON t.id=pt.tag_id WHERE pt.post_id=p.id AND
-          (EXISTS (SELECT 1 FROM user_interests ui JOIN interest_catalog i ON i.id=ui.interest_id
-             WHERE ui.user_id=:viewer AND (i.name=t.name OR
+          (EXISTS (SELECT 1 FROM interest_catalog i
+             WHERE COALESCE(
+               (SELECT JSON_CONTAINS(s.interest_ids, CAST(i.id AS JSON)) FROM post_feed_interest_snapshots s
+                WHERE s.user_id=:viewer AND s.week_start=:monday),
+               EXISTS (SELECT 1 FROM user_interests ui WHERE ui.user_id=:viewer AND ui.interest_id=i.id))
+               AND (i.name=t.name OR
                (i.name='摄影摄像' AND t.name IN ('摄影','拍照','摄像')) OR
                (i.name='编程开发' AND t.name IN ('编程','开发','代码')) OR
                (i.name='球类运动' AND t.name IN ('篮球','足球','羽毛球','乒乓球'))))
@@ -155,41 +158,29 @@ public class DatabasePublicPostQuery implements PublicPostQuery {
         if (options.friendsOnly()) where.append(" AND ").append(FRIEND);
 
         int offset = (filter.page()-1)*filter.pageSize();
-        String select = "SELECT p.id,p.author_id," + KIND + FROM + where + " ORDER BY ";
         boolean recommended = options.order() == Order.RECOMMENDED;
         String order = options.order() == Order.LATEST ? NEWEST : HEAT + " DESC," + NEWEST;
         if (options.order() != Order.LATEST) {
             var monday = now.atZone(BEIJING).toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
             params.addValue("weekStart", Timestamp.from(monday.atStartOfDay(BEIJING).toInstant()))
                 .addValue("weekEnd", Timestamp.from(monday.plusWeeks(1).atStartOfDay(BEIJING).toInstant()));
+            params.addValue("monday", monday);
         }
         if (recommended && options.viewer() != null) {
             order = MATCH + " DESC," + FRIEND + " DESC," + order;
         }
-        params.addValue("limit", recommended ? RECOMMEND_LIMIT : filter.pageSize())
-            .addValue("offset", recommended ? 0 : offset);
-        List<Item> rows = db.query(select + order + " LIMIT :limit OFFSET :offset", params, (rs, row) ->
-            new Item(rs.getLong(1), rs.getLong(2), PostEntity.Kind.valueOf(rs.getString(3))));
+        params.addValue("limit", filter.pageSize()).addValue("offset", offset);
+        String select = "SELECT p.id,p.author_id," + KIND + FROM + where + " ORDER BY " + order;
         if (recommended) {
-            var ordered = interleave(rows);
-            int start = Math.min(offset, ordered.size());
-            return new Result(ordered.subList(start, Math.min(start + filter.pageSize(), ordered.size())), ordered.size());
+            select = "SELECT id,author_id,kind FROM (SELECT p.id,p.author_id," + KIND + " AS kind,"
+                + " ROW_NUMBER() OVER (PARTITION BY p.author_id ORDER BY " + order + ") AS author_rank,"
+                + " ROW_NUMBER() OVER (ORDER BY " + order + ") AS feed_rank"
+                + FROM + where + ") ranked ORDER BY author_rank,feed_rank";
         }
+        List<Item> rows = db.query(select + " LIMIT :limit OFFSET :offset", params, (rs, row) ->
+            new Item(rs.getLong(1), rs.getLong(2), PostEntity.Kind.valueOf(rs.getString(3))));
         long total = db.queryForObject("SELECT COUNT(*)" + FROM + where, params, Long.class);
         return new Result(rows, total);
     }
 
-    static List<Item> interleave(List<Item> rows) {
-        var remaining = new ArrayList<>(rows);
-        var ordered = new ArrayList<Item>(rows.size());
-        while (!remaining.isEmpty()) {
-            int index = 0;
-            if (!ordered.isEmpty()) {
-                long previous = ordered.getLast().authorId();
-                while (index < remaining.size() && remaining.get(index).authorId() == previous) index++;
-            }
-            ordered.add(remaining.remove(index == remaining.size() ? 0 : index));
-        }
-        return ordered;
-    }
 }

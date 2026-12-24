@@ -29,6 +29,8 @@ public class PostService {
     private PublicPostQuery publicQuery;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private SensitiveWordPort words;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PostPublishRequests publishRequests;
     private final org.springframework.context.ApplicationEventPublisher events;
     /** M07 互助模块提供；M02 独立工程没有该 bean，只有创建互助动态时才需要。 */
     private PostMutualAidPort mutualAid;
@@ -57,8 +59,18 @@ public class PostService {
 
     @Transactional
     public CreatedPost create(PostChange change) {
+        return create(change, null);
+    }
+
+    @Transactional
+    public CreatedPost create(PostChange change, String requestId) {
         Actor actor = requireRole(Role.USER);
         identity.lockActiveActor(actor);
+        if (requestId != null) {
+            if (publishRequests == null) throw PostFailure.dependency();
+            Long existing = publishRequests.replay(actor.id(), requestId, change);
+            if (existing != null) return new CreatedPost(existing);
+        }
         if (words != null) words.requireClean(change.text());
         verifyMedia(actor.id(), null, change.text(), change.mediaIds());
         var now = clock.instant();
@@ -75,6 +87,7 @@ public class PostService {
             mutualAid.attach(post.getId(), actor.id(), kind, now);
         }
         events.publishEvent(new UserActivity(actor.id()));
+        if (requestId != null) publishRequests.record(actor.id(), requestId, post.getId(), change);
         return new CreatedPost(post.getId());
     }
 

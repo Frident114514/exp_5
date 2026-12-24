@@ -17,7 +17,7 @@ public class PostPayloadParser {
             throw PostFailure.invalid("请提交有效的动态对象");
         }
         body.fieldNames().forEachRemaining(name -> {
-            if (!FIELDS.contains(name)) {
+            if (!FIELDS.contains(name) && (patch || !name.equals("clientRequestId"))) {
                 throw PostFailure.invalid("不支持的字段：" + name);
             }
         });
@@ -26,6 +26,15 @@ public class PostPayloadParser {
         List<String> tags = body.has("tags") ? tags(body.get("tags")) : patch ? null : List.of();
         PostEntity.Kind kind = body.has("kind") ? kind(body.get("kind")) : patch ? null : PostEntity.Kind.NORMAL;
         return new PostChange(text, mediaIds, tags, kind);
+    }
+
+    public String clientRequestId(JsonNode body) {
+        if (!body.has("clientRequestId")) return null;
+        JsonNode id = body.get("clientRequestId");
+        if (!id.isTextual() || !id.textValue().matches("[A-Za-z0-9_-]{1,80}")) {
+            throw PostFailure.invalid("发布请求标识格式无效");
+        }
+        return id.textValue();
     }
 
     /** kind 只在创建时生效；PATCH 时若出现，校验后忽略（分类不可改，避免与业务记录不一致）。 */

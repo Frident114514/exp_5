@@ -56,6 +56,16 @@ class InterestService {
         var current=interests(actor);
         var sorted=ids.stream().sorted().toList();
         if(current.tagIds().equals(sorted)) return current;
+        if (!sorted.isEmpty() || current.firstNonemptyAt() != null) {
+            var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"));
+            var monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+            var snapshot = current.firstNonemptyAt() == null && current.tagIds().isEmpty()
+                ? sorted : current.tagIds();
+            db.update("""
+                INSERT INTO post_feed_interest_snapshots(user_id,week_start,interest_ids) VALUES (?,?,?)
+                ON DUPLICATE KEY UPDATE interest_ids=post_feed_interest_snapshots.interest_ids
+                """, actor.id(), monday, snapshot.toString());
+        }
         db.update("DELETE FROM user_interests WHERE user_id=?",actor.id());
         db.batchUpdate("INSERT INTO user_interests(user_id,interest_id) VALUES (?,?)",ids,12,
                 (ps,id)->{ps.setLong(1,actor.id());ps.setLong(2,id);});
