@@ -9,7 +9,7 @@ import {
   View,
 } from '@element-plus/icons-vue'
 import { ElDescriptions, ElDescriptionsItem, ElDialog, ElOption, ElSelect } from 'element-plus'
-import { onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
 
 import { api, auth, isDemo, operationLog } from '../../../app/services'
 import ListActionDialog from '../../../common/components/ListActionDialog.vue'
@@ -24,6 +24,7 @@ import type {
 } from '../../../common/data/models'
 import { formatTime } from '../../../common/logic/query'
 import { useListAction } from '../../../common/logic/useListAction'
+import { collectPending, approveBatch } from '../logic/batchReview'
 import { usePagedQuery } from '../../../common/logic/usePagedQuery'
 import {
   demoEntityImage,
@@ -67,31 +68,37 @@ watch([result, detail, auth.version], (_, __, cleanup) => {
   if (isDemo) return
   const session = auth.getRequestSession()
   if (!session) return
-  const controller = new AbortController()
+  const controller = new globalThis.AbortController()
   const urls = new Set<string>()
   cleanup(() => {
     controller.abort()
-    urls.forEach((url) => URL.revokeObjectURL(url))
+    urls.forEach((url) => globalThis.URL.revokeObjectURL(url))
   })
   const paths = new Set<string>()
   for (const row of result.value?.items ?? []) {
     const cover = entityCoverUrl(row.imageUrl)
     if (cover) paths.add(cover)
   }
-  if (detail.value?.imageUrl && entityCoverUrl(detail.value.imageUrl)) paths.add(detail.value.imageUrl)
+  if (detail.value?.imageUrl && entityCoverUrl(detail.value.imageUrl))
+    paths.add(detail.value.imageUrl)
   for (const path of paths) {
-    void fetch(path, {
-      headers: { Authorization: `Bearer ${session.accessToken}` },
-      signal: controller.signal,
-      redirect: 'error',
-    }).then(async (response) => {
-      if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) return
-      const blob = await response.blob()
-      if (controller.signal.aborted) return
-      const url = URL.createObjectURL(blob)
-      urls.add(url)
-      reviewImages.value[path] = url
-    }).catch(() => { /* 失败时保留占位图 */ })
+    void globalThis
+      .fetch(path, {
+        headers: { Authorization: `Bearer ${session.accessToken}` },
+        signal: controller.signal,
+        redirect: 'error',
+      })
+      .then(async (response) => {
+        if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) return
+        const blob = await response.blob()
+        if (controller.signal.aborted) return
+        const url = globalThis.URL.createObjectURL(blob)
+        urls.add(url)
+        reviewImages.value[path] = url
+      })
+      .catch(() => {
+        /* 失败时保留占位图 */
+      })
   }
 })
 const action = useListAction({
@@ -109,7 +116,85 @@ const action = useListAction({
     })
   },
 })
-const { target, submitting, feedback, canAct } = action
+const { target, submitting, feedback } = action
+const batchOptions = [
+  { scope: 'DISH', label: '一键通过菜品' },
+  { scope: 'TEACHER', label: '一键通过老师' },
+  { scope: 'ALL', label: '全部通过' },
+] as const
+type BatchScope = (typeof batchOptions)[number]['scope']
+const preparing = ref<BatchScope | null>(null)
+const batch = shallowRef<CampusEntityRow[]>([])
+const processing = ref(false)
+const completed = ref(0)
+const busy = computed(() => preparing.value !== null || batch.value.length > 0 || processing.value)
+const locked = computed(() => action.queryLocked.value || busy.value)
+const canAct = computed(() => action.canAct.value && !busy.value)
+const dishCount = computed(() => batch.value.filter((row) => row.type === 'DISH').length)
+let request: globalThis.AbortController | undefined
+
+function clearBatch() {
+  request?.abort()
+  request = undefined
+  preparing.value = null
+  processing.value = false
+  batch.value = []
+}
+watch(auth.version, clearBatch, { flush: 'sync' })
+onScopeDispose(clearBatch)
+
+async function prepareBatch(scope: BatchScope) {
+  if (!canAct.value) return
+  feedback.value = null
+  preparing.value = scope
+  request = new globalThis.AbortController()
+  const { signal } = request
+  try {
+    const rows = await collectPending(
+      api.listCampusEntities,
+      scope === 'ALL' ? undefined : scope,
+      signal,
+    )
+    if (signal.aborted) return
+    if (rows.length) batch.value = rows
+    else feedback.value = { type: 'info', message: '该范围内没有待审核条目' }
+  } catch (failure) {
+    if (!signal.aborted) feedback.value = { type: 'error', message: getErrorMessage(failure) }
+  } finally {
+    if (!signal.aborted) preparing.value = null
+  }
+}
+
+async function confirmBatch() {
+  if (!request || !batch.value.length || processing.value) return
+  const { signal } = request
+  processing.value = true
+  completed.value = 0
+  try {
+    const counts = await approveBatch(batch.value, api.reviewCampusEntity, signal, (done) => {
+      completed.value = done
+    })
+    if (signal.aborted) return
+    const { success, failed, uncertain, remaining } = counts
+    const summary =
+      '成功 ' +
+      success +
+      ' 条，失败 ' +
+      failed +
+      ' 条' +
+      (uncertain ? '，结果待核对 ' + uncertain + ' 条' : '') +
+      (remaining ? '，未处理 ' + remaining + ' 条' : '')
+    batch.value = []
+    if (success) operationLog.record({ action: 'APPROVE_ENTITY', target: '批量审核 · ' + summary })
+    feedback.value = {
+      type: failed || uncertain || remaining ? 'warning' : 'success',
+      message: (remaining ? '批量审核已停止，' : '批量审核完成，') + summary,
+    }
+    await list.runQuery()
+  } finally {
+    if (!signal.aborted) clearBatch()
+  }
+}
 const dialog = {
   APPROVE: {
     title: '通过条目',
@@ -141,7 +226,7 @@ function buildQuery(page = 1, pageSize = 10): CampusEntityQuery {
 实现：沿用用户选择的每页数量。
 */
 async function search(): Promise<void> {
-  if (action.queryLocked.value) return
+  if (locked.value) return
   await list.runQuery(buildQuery(1, query.value.pageSize))
 }
 
@@ -150,7 +235,7 @@ async function search(): Promise<void> {
 实现：清空类型后使用同一个查询入口。
 */
 async function reset(): Promise<void> {
-  if (action.queryLocked.value) return
+  if (locked.value) return
   type.value = ''
   status.value = 'PENDING'
   await search()
@@ -203,7 +288,7 @@ function submit(): void {
     <el-form
       label-position="left"
       class="entity-filter-form"
-      :disabled="action.queryLocked.value"
+      :disabled="locked"
       @submit.prevent="search"
     >
       <el-form-item label="类型">
@@ -244,15 +329,29 @@ function submit(): void {
     :total="result?.total || 0"
     :page="result?.page || query.page"
     :page-size="result?.pageSize || query.pageSize"
-    :locked="action.queryLocked.value"
+    :locked="locked"
     :action-feedback="feedback"
-    @retry="!action.queryLocked.value && list.runQuery()"
+    @retry="!locked && list.runQuery()"
     @refresh-after-action="action.retryRefresh"
-    @change-page="!action.queryLocked.value && $event !== query.page && list.changePage($event)"
-    @change-page-size="
-      !action.queryLocked.value && $event !== query.pageSize && list.changePageSize($event)
-    "
+    @change-page="!locked && $event !== query.page && list.changePage($event)"
+    @change-page-size="!locked && $event !== query.pageSize && list.changePageSize($event)"
   >
+    <template #toolbar>
+      <div class="batch-toolbar">
+        <span>批量审核覆盖所有分页的待审条目，不受上方筛选影响。</span>
+        <div class="batch-buttons">
+          <el-button
+            v-for="option in batchOptions"
+            :key="option.scope"
+            :type="option.scope === 'ALL' ? 'primary' : 'default'"
+            :loading="preparing === option.scope"
+            :disabled="!canAct"
+            @click="prepareBatch(option.scope)"
+            >{{ option.label }}</el-button
+          >
+        </div>
+      </div>
+    </template>
     <el-table :data="result?.items" row-key="id" class="management-table">
       <el-table-column label="条目" min-width="260">
         <template #default="{ row }">
@@ -345,6 +444,28 @@ function submit(): void {
     </el-table>
   </ListPanel>
   <ListActionDialog
+    v-if="batch.length"
+    :target="{ id: 0, label: '批量通过' }"
+    title="确认批量通过"
+    description="通过后将公开本批条目"
+    :confirm-label="'确认通过 ' + batch.length + ' 条'"
+    confirm-type="primary"
+    :submitting="processing"
+    @cancel="clearBatch"
+    @confirm="confirmBatch"
+  >
+    <strong>菜品 {{ dishCount }} 条，老师 {{ batch.length - dishCount }} 条</strong>
+    <p>通过后将向所有用户公开以下条目，包含其他分页。新提交的条目不会加入本批。</p>
+    <ul class="batch-list">
+      <li v-for="row in batch" :key="row.id">
+        {{ typeLabels[row.type] }} · {{ row.name }} · {{ entityDetail(row) }}
+      </li>
+    </ul>
+    <p v-if="processing" role="status">
+      已处理 {{ completed }} / {{ batch.length }} 条，请保持页面打开。
+    </p>
+  </ListActionDialog>
+  <ListActionDialog
     v-if="target && selected"
     :target="target"
     :title="dialog[decision].title"
@@ -403,7 +524,12 @@ function submit(): void {
           alt="样例图片"
         />
         <span v-else-if="!entityCoverUrl(detail.imageUrl)">{{ detail.imageUrl || '无' }}</span>
-        <img v-else-if="detail.imageUrl && reviewImages[detail.imageUrl]" class="entity-image" :src="reviewImages[detail.imageUrl]" alt="条目图片" />
+        <img
+          v-else-if="detail.imageUrl && reviewImages[detail.imageUrl]"
+          class="entity-image"
+          :src="reviewImages[detail.imageUrl]"
+          alt="条目图片"
+        />
         <span v-else>暂无预览</span>
       </ElDescriptionsItem>
       <ElDescriptionsItem label="状态">{{ statusLabels[detail.status] }}</ElDescriptionsItem>
@@ -446,6 +572,28 @@ function submit(): void {
 </template>
 
 <style scoped>
+.batch-toolbar,
+.batch-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.batch-toolbar {
+  justify-content: space-between;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+.batch-buttons .el-button {
+  margin: 0;
+}
+.batch-list {
+  max-height: 30vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding-left: 20px;
+  line-height: 1.8;
+}
 .entity-filter-form {
   display: flex;
   align-items: center;

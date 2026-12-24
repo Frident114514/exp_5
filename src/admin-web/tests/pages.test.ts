@@ -365,6 +365,41 @@ describe('后台页面与路由集成', () => {
     expect(rows.filter((row) => row.text().includes('已满'))).toHaveLength(2)
   })
 
+  it('批量审核按范围预览、可取消，确认全部后刷新并汇总', async () => {
+    await openApp()
+    await loginAdmin()
+    await appRouter.push('/campus-entities')
+    await vi.waitFor(() => expect(wrapper!.text()).toContain('2 条记录'), { timeout: 2000 })
+    const { api } = await import('../src/app/services')
+    const review = vi.spyOn(api, 'reviewCampusEntity').mockResolvedValue(undefined)
+    try {
+      const click = async (label: string) =>
+        wrapper!
+          .findAll('button')
+          .find((button) => button.text() === label)!
+          .trigger('click')
+      for (const [label, count] of [
+        ['一键通过菜品', '菜品 1 条，老师 0 条'],
+        ['一键通过老师', '菜品 0 条，老师 1 条'],
+        ['全部通过', '菜品 1 条，老师 1 条'],
+      ] as const) {
+        await click(label)
+        await vi.waitFor(() => expect(wrapper!.text()).toContain(count), { timeout: 2000 })
+        if (label !== '全部通过') await click('取消')
+      }
+      await click('确认通过 2 条')
+      await vi.waitFor(
+        () => {
+          expect(wrapper!.text()).toContain('成功 2 条，失败 0 条')
+          expect(review).toHaveBeenCalledTimes(2)
+        },
+        { timeout: 3000 },
+      )
+    } finally {
+      review.mockRestore()
+    }
+  })
+
   it('条目默认显示待审核，通过和拒绝后进入对应状态，拒绝必须填写理由', async () => {
     await openApp()
     await loginAdmin()

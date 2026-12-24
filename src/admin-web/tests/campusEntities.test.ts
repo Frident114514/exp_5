@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createAdminApi } from '../src/common/data/adminApi'
-import { createHttpClient } from '../src/common/data/http'
+import { approveBatch, collectPending } from '../src/modules/campus-entities/logic/batchReview'
+import { ApiError, createHttpClient } from '../src/common/data/http'
 import type { CampusEntityRow, PostRow } from '../src/common/data/models'
 import { buildPostQuery } from '../src/common/logic/query'
 import {
@@ -276,5 +277,62 @@ describe('条目审核逻辑', () => {
     expect(entityCoverUrl('/api/v1/media/601/content')).toBe('/api/v1/media/601/cover')
     expect(entityCoverUrl('https://evil.example/a.jpg')).toBeUndefined()
     expect(entityCoverUrl(null)).toBeUndefined()
+  })
+})
+
+describe('批量审核', () => {
+  const rows = Array.from({ length: 51 }, (_, i) => ({ ...entity, id: i + 1 }))
+  const signal = new AbortController().signal
+  it('按类型跨页取齐后提交，冲突计为失败并继续', async () => {
+    const list = vi
+      .fn()
+      .mockResolvedValueOnce({ total: 51, items: rows.slice(0, 50) })
+      .mockResolvedValueOnce({ total: 51, items: rows.slice(50) })
+    const batch = await collectPending(list, 'DISH', signal)
+    expect(list).toHaveBeenLastCalledWith(
+      { type: 'DISH', status: 'PENDING', page: 2, pageSize: 50 },
+      signal,
+    )
+    const review = vi.fn().mockRejectedValueOnce(new ApiError('已处理', 409))
+    expect(await approveBatch(batch, review, signal, vi.fn())).toEqual({
+      success: 50,
+      failed: 1,
+      uncertain: 0,
+      remaining: 0,
+    })
+    expect(review).toHaveBeenCalledTimes(51)
+    expect(review).toHaveBeenLastCalledWith(51, 'APPROVE', '', signal)
+  })
+  it('列表变化、跨类型或状态异常时不给出可提交列表', async () => {
+    for (const items of [
+      [entity, entity],
+      [{ ...entity, type: 'TEACHER' }],
+      [{ ...entity, status: 'APPROVED' }],
+    ]) {
+      await expect(
+        collectPending(vi.fn().mockResolvedValue({ total: items.length, items }), 'DISH', signal),
+      ).rejects.toThrow('列表已变化')
+    }
+    expect(
+      await collectPending(vi.fn().mockResolvedValue({ total: 0, items: [] }), undefined, signal),
+    ).toEqual([])
+  })
+  it('权限失效和断网均停止，区别失败和待核对', async () => {
+    for (const status of [403, 0]) {
+      const review = vi.fn().mockRejectedValue(new ApiError('错误', status))
+      expect(await approveBatch(rows, review, signal, vi.fn())).toEqual({
+        success: 0,
+        failed: status ? 1 : 0,
+        uncertain: status ? 0 : 1,
+        remaining: 50,
+      })
+      expect(review).toHaveBeenCalledTimes(1)
+    }
+  })
+  it('离开页面停止后续提交', async () => {
+    const request = new AbortController()
+    const review = vi.fn().mockImplementation(async () => request.abort())
+    await approveBatch(rows, review, request.signal, vi.fn())
+    expect(review).toHaveBeenCalledTimes(1)
   })
 })
