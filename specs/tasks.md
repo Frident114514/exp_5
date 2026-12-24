@@ -1,5 +1,7 @@
 # 八人三周任务与成员分工
 
+> **M01 2026-12-24** 推荐排除本人、首次保存兴趣刷新与 H5 子目录加载修复。隔离 MySQL 29 项、前端 203 项、类型检查、H5 手机视口首页及榜单通过。待云端部署与真机复验。
+
 > **M04 · 2026-12-23** [全组测试与六条演示矩阵](../tests/evidence/M04/week5-interaction/load-1223/matrix.md) · [隔离分档](../tests/evidence/M04/week5-interaction/load-1223/README.md) · [公网只读复验](../tests/evidence/M04/week5-interaction/load-1223/public.md)。双时区各 149 项通过，隔离混合负载 23400 次无失败。公开样本图片与视频可用。云端并发点赞 503 待组长确认版本与窗口后复测，未验收全系统容量。
 
 > **M05 12 月 22 日** [公网 Edge 验收及 M08 核对清单](../tests/evidence/M05/week5-device/README.md)与[产品功能设计](../deliverables/M05_第五周产品功能设计.md)已整理。重试成功仍显示旧上传错误，交组长复核。动态 90、91 待 M08 核对后清理。手机、视频及管理端未验。

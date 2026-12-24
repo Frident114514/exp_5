@@ -39,9 +39,14 @@ export function getMyInterests(): Promise<InterestSelection> {
   return get<InterestSelection>(INTEREST_ENDPOINTS.mine)
 }
 
+/** 让缓存的广场推荐页在保存成功后重新读取服务端本周结果。 */
+export let interestRevision = 0
+
 /** 整体替换本人兴趣；空数组表示清空。 */
-export function saveMyInterests(tagIds: number[]): Promise<InterestSelection> {
-  return put<InterestSelection>(INTEREST_ENDPOINTS.mine, { tagIds })
+export async function saveMyInterests(tagIds: number[]): Promise<InterestSelection> {
+  const result = await put<InterestSelection>(INTEREST_ENDPOINTS.mine, { tagIds })
+  interestRevision++
+  return result
 }
 
 /** 读取两个推荐开关；未设置时服务端默认均为 true。 */

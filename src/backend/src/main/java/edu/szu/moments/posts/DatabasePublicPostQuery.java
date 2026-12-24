@@ -159,6 +159,7 @@ public class DatabasePublicPostQuery implements PublicPostQuery {
 
         int offset = (filter.page()-1)*filter.pageSize();
         boolean recommended = options.order() == Order.RECOMMENDED;
+        if (recommended && options.viewer() != null) where.append(" AND p.author_id<>:viewer");
         String order = options.order() == Order.LATEST ? NEWEST : HEAT + " DESC," + NEWEST;
         if (options.order() != Order.LATEST) {
             var monday = now.atZone(BEIJING).toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));

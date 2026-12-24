@@ -146,6 +146,7 @@ import StatePanel from '@/components/StatePanel.vue'
 import { usePostList } from '@/composables/usePostList.ts'
 import { usePostInteractions } from '@/composables/usePostInteractions.ts'
 import { authStore } from '@/stores/auth.ts'
+import { interestRevision } from '@/api/interests.ts'
 import { openRoute, requireLogin } from '@/utils/navigate.ts'
 import type { PostListQuery } from '@/api/posts.ts'
 import type { FeedSort, PostKind, PostSummary } from '@/api/types.ts'
@@ -261,7 +262,12 @@ function buildQuery(): PostListQuery {
   }
 }
 
+let loadedViewer: number | undefined
+let loadedInterests = 0
+
 function reload(): void {
+  loadedViewer = authStore.user?.id
+  loadedInterests = interestRevision
   void loadFirstPage(buildQuery())
 }
 
@@ -317,9 +323,7 @@ const {
   openAuthor,
 } = usePostInteractions(findPost)
 
-onLoad(() => {
-  void loadFirstPage(buildQuery())
-})
+onLoad(reload)
 
 onShow(() => {
   today.value = formatDate(Date.now())
@@ -339,6 +343,10 @@ onShow(() => {
     }
   } catch {
     // 读取失败不影响广场正常浏览。
+  }
+  if (sort.value === 'RECOMMENDED' &&
+    (loadedViewer !== authStore.user?.id || loadedInterests !== interestRevision)) {
+    reload()
   }
 })
 

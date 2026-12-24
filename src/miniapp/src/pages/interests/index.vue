@@ -16,7 +16,7 @@
           <text class="section__title">已选主题</text>
           <text class="section__extra">{{ selected.length }}/{{ maxSelected }}</text>
         </view>
-        <text class="section__hint">选择你长期关注的方向，用于兴趣圈子与好友推荐的标签相似度；与动态自由标签分属两套目录</text>
+        <text class="section__hint">首次选好兴趣并保存后，立即为你推荐好友和动态。之后修改的兴趣从下周一开始用于推荐。</text>
 
         <view v-for="group in grouped" :key="group.category" class="group">
           <text class="group__title">{{ group.category }}</text>
@@ -170,6 +170,7 @@ import { describeError } from '@/api/errors.ts'
 import { sendFriendRequest } from '@/api/friends.ts'
 import { toastError, toastInfo, toastSuccess } from '@/utils/feedback.ts'
 import { requireLogin } from '@/utils/navigate.ts'
+import { authStore } from '@/stores/auth.ts'
 
 type LoadStatus = 'loading' | 'ready' | 'error'
 
@@ -192,6 +193,7 @@ const feedPosts = ref<PostSummary[]>([])
 const feedLoading = ref(false)
 const feedError = ref('')
 let feedSequence = 0
+let recsSequence = 0
 
 const maxSelected = computed(() => catalog.value?.maxSelected ?? 12)
 
@@ -227,7 +229,7 @@ async function load(): Promise<void> {
   }
 }
 
-/** 推荐动态按当前兴趣读取；保存兴趣成功后立即重新读取，不等待自然周。 */
+/** 首次保存后立即读取，后续由服务端按本周兴趣快照推荐。 */
 async function loadFeed(): Promise<void> {
   const sequence = ++feedSequence
   feedLoading.value = true
@@ -235,7 +237,9 @@ async function loadFeed(): Promise<void> {
   try {
     const result = await postsApi.list({ sort: 'RECOMMENDED', page: 1, pageSize: 5 })
     if (sequence !== feedSequence) return
-    feedPosts.value = Array.isArray(result.items) ? result.items : []
+    feedPosts.value = Array.isArray(result.items)
+      ? result.items.filter(post => post.author.id !== authStore.user?.id)
+      : []
   } catch {
     if (sequence !== feedSequence) return
     feedPosts.value = []
@@ -246,17 +250,21 @@ async function loadFeed(): Promise<void> {
 }
 
 async function loadRecommendations(): Promise<void> {
+  const sequence = ++recsSequence
   recsLoading.value = true
   recsError.value = ''
   try {
     const result = await getFriendRecommendations()
-    recs.value = result.items
+    if (sequence !== recsSequence) return
+    recs.value = result.items.filter(rec => rec.user.id !== authStore.user?.id)
     exhausted.value = !!result.exhausted
     recMessage.value = result.message ?? ''
   } catch (error) {
+    if (sequence !== recsSequence) return
+    recs.value = []
     recsError.value = describeError(error)
   } finally {
-    recsLoading.value = false
+    if (sequence === recsSequence) recsLoading.value = false
   }
 }
 

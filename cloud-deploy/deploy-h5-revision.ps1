@@ -16,6 +16,13 @@ $route = [regex]::new('(?m)(^[ \t]*handle_path[ \t]+/ui-preview/\*[ \t]*\{[ \t]*
 if ($route.Matches($original).Count -ne 1) { throw 'Expected one /ui-preview route with a static root on its next line.' }
 $asset = [regex]::Match((Get-Content "$source\index.html" -Raw), '/ui-preview/assets/index-[A-Za-z0-9_-]+\.js').Value
 if (!$asset -or !(Test-Path -LiteralPath (Join-Path $source $asset.Substring(12)))) { throw 'Missing prebuilt JS asset.' }
+# Rewriting only index.html leaves Vite's lazy imports pointing at /assets/.
+$entry = Get-Content -LiteralPath (Join-Path $source $asset.Substring(12)) -Raw -Encoding UTF8
+if (!$entry.Contains('BASE_URL:"/ui-preview/"') -or !$entry.Contains('return"/ui-preview/"+')) {
+    throw 'Wrong H5 lazy asset base. Run pnpm run build:h5:cloud.'
+}
+$lazyCss = [regex]::Match($entry, 'assets/CampusCover-[A-Za-z0-9_-]+\.css').Value
+if (!$lazyCss -or !(Test-Path -LiteralPath (Join-Path $source $lazyCss))) { throw 'Missing CampusCover stylesheet.' }
 Copy-Item -LiteralPath $source -Destination $release -Recurse
 $webRoot = $release.Replace('\','/')
 $next = $route.Replace($original, { param($m) $m.Groups[1].Value + '"' + $webRoot + '"' }, 1)
@@ -67,6 +74,8 @@ try {
     }
     $js = Invoke-WebRequest -UseBasicParsing -Uri ($base + $asset) -TimeoutSec 15
     if ($js.Headers['Content-Type'] -notmatch 'javascript') { throw 'H5 JavaScript was not served.' }
+    $css = Invoke-WebRequest -UseBasicParsing -Uri "$base/ui-preview/$lazyCss" -TimeoutSec 15
+    if ($css.Headers['Content-Type'] -notmatch 'text/css') { throw 'H5 lazy stylesheet was not served.' }
     $admin = Invoke-WebRequest -UseBasicParsing -Uri "$base/admin/" -TimeoutSec 15
     if ($admin.StatusCode -ne 200) { throw 'Admin entry check failed.' }
     $api = Invoke-RestMethod -Uri "$base/api/v1/posts?page=1&pageSize=1" -TimeoutSec 15

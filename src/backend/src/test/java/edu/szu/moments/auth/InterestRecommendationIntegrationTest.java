@@ -23,6 +23,7 @@ class InterestRecommendationIntegrationTest {
   assertThat(saved.path("updatedAt").isTextual()).isTrue();
   assertThat(saved.path("firstNonemptyAt").isTextual()).isTrue();
   var result=items(a);
+  assertThat(result).noneMatch(row->row.path("user").path("id").asLong()==a.id());
   assertThat(result).anySatisfy(row->{
    assertThat(row.path("user").path("id").asLong()).isEqualTo(b.id());
    assertThat(row.path("interestSimilarity").asDouble()).isEqualTo(1);

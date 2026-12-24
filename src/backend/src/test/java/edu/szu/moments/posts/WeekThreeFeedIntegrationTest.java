@@ -73,6 +73,24 @@ class WeekThreeFeedIntegrationTest {
     }
 
     @Test
+    void recommendedFeedExcludesViewerBeforeCountingAndPaging() {
+        var viewer = user();
+        String tag = tag();
+        long older = post(user(), tag, "NORMAL");
+        long newer = post(user(), tag, "NORMAL");
+        long own = post(viewer, tag, "NORMAL");
+        String query = "/posts?tag=" + tag;
+        String recommended = query + "&sort=RECOMMENDED&pageSize=1";
+        var first = get(recommended, viewer.token(), 200);
+        assertThat(first.path("total").asInt()).isEqualTo(2);
+        assertThat(ids(first)).containsExactly(newer);
+        assertThat(ids(get(recommended + "&page=2", viewer.token(), 200))).containsExactly(older);
+        assertThat(ids(get(recommended + "&page=3", viewer.token(), 200))).isEmpty();
+        assertThat(ids(get(query + "&sort=LATEST", viewer.token(), 200))).contains(own);
+        assertThat(ids(get(query + "&sort=RECOMMENDED", null, 200))).contains(own);
+    }
+
+    @Test
     void recommendationPaginatesBeyondTwoHundredAndReflectsDeletions() {
         var author = user();
         String tag = tag();

@@ -9,6 +9,7 @@
     "build:mp-weixin": "uni build -p mp-weixin",
     "dev:h5": "uni",
     "build:h5": "uni build",
+    "build:h5:cloud": "uni build --base /ui-preview/",
     "mock": "node mock/mock-server.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
