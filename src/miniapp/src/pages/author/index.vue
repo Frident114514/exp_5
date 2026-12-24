@@ -129,7 +129,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onLoad, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
+import { onLoad, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app'
 import Avatar from '@/components/Avatar.vue'
 import FeedPostCard from '@/components/FeedPostCard.vue'
 import PostActionSheet from '@/components/PostActionSheet.vue'
@@ -146,6 +146,7 @@ import { usePostInteractions } from '@/composables/usePostInteractions.ts'
 import { authStore } from '@/stores/auth.ts'
 import { toastError, toastSuccess } from '@/utils/feedback.ts'
 import { requireLogin } from '@/utils/navigate.ts'
+import { consumeDetailChanged } from '@/utils/detailRefresh.ts'
 import type { PostSummary, PublicProfile } from '@/api/types.ts'
 
 type PageStatus = 'loading' | 'ready' | 'error' | 'notfound'
@@ -355,6 +356,10 @@ onLoad((query) => {
   }
   userId.value = raw
   void reload()
+})
+
+onShow(() => {
+  if (consumeDetailChanged() && userId.value > 0) void reload()
 })
 
 onPullDownRefresh(async () => {
