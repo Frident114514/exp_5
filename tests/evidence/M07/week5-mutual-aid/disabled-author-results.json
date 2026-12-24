@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-12-21T15:23:21.473Z",
-  "result": "defect-found-fixed-locally",
+  "result": "fixed-and-verified-cloud",
   "runId": "M07W5_DIS_20261221",
   "tag": "M07W5_DIS_20261221",
   "author": {
@@ -30,9 +30,7 @@
     }
   ],
   "checks": [],
-  "blockers": [
-    "代码已修复并通过本地回归；云端仍是修复前版本，禁用作者后预约详情与两个批量状态接口仍返回 500，需重新部署后复验。"
-  ],
+  "blockers": [],
   "preDisable": {
     "helpDetail": {
       "status": 200,
@@ -225,7 +223,7 @@
       "statuses": []
     }
   },
-  "disabledVisibilityPass": false,
+  "disabledVisibilityPass": true,
   "adminEntries": {
     "helpHttp": 200,
     "helpTotal": 3,
@@ -265,7 +263,7 @@
     },
     "note": "作者已被管理员禁用，无法登录或自助删除；云端没有管理员动态删除接口，故本 runId 的 2 条动态、1 条预约和 1 条评论保留在禁用作者名下，公共入口全部不可见。"
   },
-  "cloudStatus": "云端仍为修复前版本：禁用后 appointment detail 与批量状态接口返回 500；需重新部署后复验",
+  "cloudStatus": "云端已重新部署并复验通过（2026-12-24 18:30 Asia/Shanghai）",
   "cloudPreFixDefects": [
     {
       "endpoint": "GET /api/v1/appointments/27",
@@ -378,6 +376,28 @@
       "totalErrors": 0,
       "note": "先运行新增测试复现 2 个失败（batch 500、appointment 500），修复后上述定向套件全部通过；未运行全工程其他模块测试。"
     },
-    "cloudReverification": "尚未完成：需要把本地修复重新部署到共享云端后，重复禁用作者负样例并更新本文件。"
-  }
+    "cloudReverification": "verified-pass：2026-12-24 复验 GET /appointments/27=404；POST /mutual-aid/posts/statuses=[74,75]=200 且 data=[]；GET /help-requests?postIds=74=200 且 data=[]；其余公共入口仍 404/0 条。"
+  },
+  "cloudReverification": {
+    "checkedAt": "2026-12-24T10:32:13.457Z",
+    "publicChecks": {
+      "helpDetail": 404,
+      "wantedDetail": 404,
+      "mutualHelp": 404,
+      "mutualWanted": 404,
+      "comments": 404,
+      "helpRequest": 404,
+      "appointment": 404,
+      "publicTagTotal": 0,
+      "authorPageTotal": 0,
+      "helpFilterTotal": 0,
+      "wantedFilterTotal": 0,
+      "batchStatuses": 200,
+      "batchReturned": 0,
+      "helpBatchStatus": 200,
+      "helpBatchReturned": 0
+    },
+    "note": "云端重新部署后，原禁用作者对象 74、75 与预约 27 的全部公共查询保持不可见；此前两个 500 已消失。"
+  },
+  "notesAfterFix": "postDisable 字段保留修复前的 500 快照；当前最终结果见 cloudReverification。"
 }

@@ -901,11 +901,11 @@
   "blockers": [],
   "adminEntries": "禁用作者负样例已执行：管理员 dev_admin 登录成功并禁用合成作者；管理员公共只读列表不含禁用作者对象，详见 disabled-author-results.json。",
   "cleanup": "待压测与截图完成后，按 runId 删除本脚本创建的动态；账号不可删除，保留为合成账号。",
-  "blockerResolution": "禁用作者负样例已用管理员账号执行；发现的两项 500 已本地修复并定向回归通过，云端复验待重新部署，详见 disabled-author-results.json。",
+  "blockerResolution": "禁用作者负样例已用管理员账号执行；两项 500 已修复、44 项定向回归通过，并于 2026-12-24 云端复验通过，详见 disabled-author-results.json。",
   "disabledAuthor": {
     "evidence": "disabled-author-results.json",
-    "cloudResult": "defect-found-fixed-locally",
+    "result": "fixed-and-verified-cloud",
     "localFix": "44 focused tests passed",
-    "cloudReverification": "pending-redeploy"
+    "cloudReverification": "passed 2026-12-24: appointment 404, batch 200 empty arrays"
   }
 }
