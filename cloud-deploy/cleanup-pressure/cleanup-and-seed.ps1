@@ -1,4 +1,4 @@
-param([string]$Cloud='C:\MomentsCloud',[switch]$Apply,[switch]$PreviewOnly)
+﻿param([string]$Cloud='C:\MomentsCloud',[switch]$Apply,[switch]$PreviewOnly)
 $ErrorActionPreference='Stop'
 if($Apply -and $PreviewOnly){throw 'Choose either -Apply or -PreviewOnly.'}
 if(!(Test-Path -LiteralPath "$Cloud\Caddyfile")){throw 'Run this on the Moments cloud server.'}
