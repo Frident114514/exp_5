@@ -1,6 +1,6 @@
 <template>
   <view class="sub">
-    <view class="tabs">
+    <view v-if="!fixedType" class="tabs">
       <view class="tabs__item" :class="{ 'tabs__item--active': type === 'DISH' }" @tap="switchType('DISH')">菜品</view>
       <view class="tabs__item" :class="{ 'tabs__item--active': type === 'TEACHER' }" @tap="switchType('TEACHER')">老师</view>
     </view>
@@ -51,6 +51,7 @@ import { requireLogin } from '@/utils/navigate.ts'
 import { toastError, toastSuccess } from '@/utils/feedback.ts'
 
 const type = ref<'DISH' | 'TEACHER'>('DISH')
+const fixedType = ref<'DISH' | 'TEACHER' | null>(null)
 const campus = ref('')
 const cafeteria = ref('')
 const floor = ref('')
@@ -64,7 +65,13 @@ const submitting = ref(false)
 const result = ref<{ id: number; status: string } | null>(null)
 
 onLoad((query) => {
-  if (query?.type === 'TEACHER') type.value = 'TEACHER'
+  if (query?.type === 'TEACHER') {
+    type.value = 'TEACHER'
+    fixedType.value = 'TEACHER'
+  } else if (query?.type === 'DISH') {
+    type.value = 'DISH'
+    fixedType.value = 'DISH'
+  }
 })
 
 function switchType(next: 'TEACHER' | 'DISH'): void {

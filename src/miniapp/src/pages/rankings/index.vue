@@ -23,7 +23,9 @@
           </view>
           <text v-else class="head__sub">热度</text>
         </view>
-        <view v-if="tab === 'dish'" class="add-dish" role="button" @tap="submitEntry">＋ 新增菜品</view>
+        <view v-if="tab === 'dish' || tab === 'teacher'" class="add-dish" role="button" @tap="submitEntry">
+          ＋ 新增{{ tab === 'dish' ? '菜品' : '老师' }}
+        </view>
         <StatePanel v-if="loading" variant="loading" description="正在加载榜单…" />
         <StatePanel v-else-if="errorMessage" variant="error" :description="errorMessage" action-text="重新加载" @action="reload" />
 
@@ -74,7 +76,7 @@
             variant="empty"
             title="榜单暂无条目"
             description="本月有 5 位同学评分后，条目就能上榜"
-            :action-text="tab === 'teacher' ? '提交条目' : undefined"
+            :action-text="tab === 'teacher' ? '提交老师' : undefined"
             @action="submitEntry"
           />
           <view v-if="campusItems.length" class="list">
