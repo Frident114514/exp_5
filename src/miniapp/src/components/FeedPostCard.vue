@@ -77,7 +77,7 @@ const ratingLabel = computed(() => {
   if (!rating || rating.average === null || rating.average === undefined || rating.count <= 0) {
     return '暂无评分'
   }
-  return `${Number(rating.average).toFixed(1)}分·${rating.count}人`
+  return '平均 ' + Number(rating.average).toFixed(1) + '分·' + rating.count + '人'
 })
 
 /** 业务状态徽标：求助按已解决/未解决，失物、缺人、预约按 businessStatus。 */

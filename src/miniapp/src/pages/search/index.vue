@@ -193,6 +193,7 @@ import { computed, ref } from 'vue'
 import { onMounted, onBeforeUnmount, type ComponentPublicInstance } from 'vue'
 // #endif
 import { onLoad, onResize, onShow } from '@dcloudio/uni-app'
+import { consumeDetailChanged } from '@/utils/detailRefresh.ts'
 import CampusCover from '@/components/CampusCover.vue'
 import { openRoute } from '@/utils/navigate.ts'
 import FeedPostCard from '@/components/FeedPostCard.vue'
@@ -659,6 +660,7 @@ function keepMascotInView(): void {
 
 onShow(() => {
   keepMascotInView()
+  if (consumeDetailChanged() && !showHot.value) void runSearch(searchedKeyword.value)
   // 从榜单/其他入口带过来的待搜索词（tab 页无法通过 query 传参）
   let pending = ''
   try {

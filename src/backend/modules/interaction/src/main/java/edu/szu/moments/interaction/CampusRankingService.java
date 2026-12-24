@@ -34,6 +34,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import edu.szu.moments.posts.IdentityPort;
+import edu.szu.moments.posts.RankingDemo;
 import edu.szu.moments.posts.MediaPort;
 import edu.szu.moments.posts.PostAccess;
 import edu.szu.moments.posts.PostFailure;
@@ -162,7 +163,7 @@ public class CampusRankingService {
         requireSchema();
         Actor actor = requireUser();
         identity.lockActiveActor(actor);
-        updateDishImage(submission, actor.id(), null);
+        updateEntryImage(submission, actor.id(), null);
         Instant now = clock.instant();
         jdbc.update("INSERT INTO campus_entities(type,name,campus,cafeteria,floor,department,image_url,"
                 + "location_description,status,submitted_by,created_at,updated_at) "
@@ -188,7 +189,7 @@ public class CampusRankingService {
         if (existing.status() != Status.REJECTED) {
             throw PostFailure.conflict("只有被拒绝的条目可以修订");
         }
-        updateDishImage(submission, actor.id(), existing);
+        updateEntryImage(submission, actor.id(), existing);
         Instant now = clock.instant();
         jdbc.update("UPDATE campus_entities SET type=?,name=?,campus=?,cafeteria=?,floor=?,department=?,"
                 + "image_url=?,location_description=?,status='PENDING',reviewed_by=NULL,review_reason=NULL,"
@@ -297,7 +298,7 @@ public class CampusRankingService {
                 + "ON DUPLICATE KEY UPDATE score=VALUES(score),updated_at=VALUES(updated_at)",
             id, actor.id(), score, Timestamp.from(now), monthOf(now));
         events.publishEvent(new edu.szu.moments.posts.UserActivity(actor.id(), now));
-        return new EntityRatingResult(score, ratingSummary(id, monthOf(now)));
+        return new EntityRatingResult(score, ratingSummary(id, monthOf(now), demo(monthOf(now)).dishes().get(id)));
     }
 
     @Transactional
@@ -361,7 +362,7 @@ public class CampusRankingService {
         requireSchema();
         pageOffset(page, pageSize);
         YearMonth currentMonth = YearMonth.from(LocalDate.now(clock.withZone(BEIJING)));
-        List<CampusRank> ranks = rank(liveScores(type, currentMonth.atDay(1)), direction);
+        List<CampusRank> ranks = rank(liveScores(type, currentMonth.atDay(1), demo(currentMonth.atDay(1))), direction);
         LocalDate previousMonth = currentMonth.minusMonths(1).atDay(1);
         Map<Long, Integer> prior = snapshotPositions(previousMonth, direction);
         List<CampusRank> withChange = ranks.stream().map(rank -> {
@@ -370,7 +371,11 @@ public class CampusRankingService {
             return new CampusRank(rank.rank(), rank.entity(), rank.contributionAverage(), rank.ratingAverage(),
                 rank.ratingCount(), rank.participantCount(), change);
         }).toList();
-        return page(withChange, page, pageSize);
+        var slice = page(withChange, page, pageSize);
+        var details = interactions(slice.items().stream().map(CampusRank::entity).toList(), currentMonth.atDay(1));
+        return new PageView<>(slice.items().stream().map(r -> new CampusRank(r.rank(), details.get(r.entity().id()),
+            r.contributionAverage(), r.ratingAverage(), r.ratingCount(), r.participantCount(), r.rankChange())).toList(),
+            page, pageSize, slice.total());
     }
 
     @Transactional
@@ -391,7 +396,7 @@ public class CampusRankingService {
             return;
         }
         for (Type type : Type.values()) {
-            List<CampusRank> scores = liveScores(type, monthStart);
+            List<CampusRank> scores = liveScores(type, monthStart, RankingDemo.OFF);
             for (Direction direction : Direction.values()) {
                 for (CampusRank rank : rank(scores, direction)) {
                     jdbc.update("INSERT INTO campus_ranking_items(month_start,direction,entity_id,position,"
@@ -525,7 +530,13 @@ public class CampusRankingService {
         return instant.atZone(BEIJING).toLocalDate().withDayOfMonth(1);
     }
 
-    private List<CampusRank> liveScores(Type type, LocalDate month) {
+    private RankingDemo demo(LocalDate month) {
+        LocalDate today = LocalDate.now(clock.withZone(BEIJING));
+        return today.withDayOfMonth(1).equals(month) ? RankingDemo.current(today) : RankingDemo.OFF;
+    }
+
+    private List<CampusRank> liveScores(Type type, LocalDate month, RankingDemo demo) {
+        int minimum = type == Type.DISH && !demo.dishes().isEmpty() ? 0 : MINIMUM_RATERS;
         List<CampusRank> ranked = new ArrayList<>();
         long afterId = 0;
         while (true) {
@@ -534,15 +545,15 @@ public class CampusRankingService {
                 WHERE e.status='APPROVED' AND e.type=? AND e.id>?
                   AND (SELECT COUNT(*) FROM campus_entity_ratings r WHERE r.entity_id=e.id AND r.month_start=?)>=?
                 ORDER BY e.id LIMIT ?
-                """, (rs, row) -> entityRow(rs), type.name(), afterId, month, MINIMUM_RATERS, CANDIDATE_BATCH);
+                """, (rs, row) -> entityRow(rs), type.name(), afterId, month, minimum, CANDIDATE_BATCH);
             if (batch.isEmpty()) return ranked;
-            ranked.addAll(scoreBatch(batch, month));
+            ranked.addAll(scoreBatch(batch, month, demo));
             afterId = batch.getLast().id();
             if (batch.size() < CANDIDATE_BATCH) return ranked;
         }
     }
 
-    private List<CampusRank> scoreBatch(List<EntityRow> entities, LocalDate month) {
+    private List<CampusRank> scoreBatch(List<EntityRow> entities, LocalDate month, RankingDemo demo) {
         Set<Long> ids = entities.stream().map(EntityRow::id).collect(java.util.stream.Collectors.toSet());
         Map<Long, Map<Long, Integer>> scores = new HashMap<>();
         Map<Long, Set<Long>> participants = new HashMap<>();
@@ -568,6 +579,18 @@ public class CampusRankingService {
                 likedUsers.computeIfAbsent(entity, ignored -> new HashSet<>()).add(user);
             });
 
+        if (entities.getFirst().type() == Type.DISH) {
+            for (long id : ids) {
+                Integer score = demo.dishes().get(id);
+                if (score == null) continue;
+                // Virtual participants are local to this calculation. Real user IDs are positive.
+                for (long i = 1; i <= RankingDemo.VOTES; i++) {
+                    scores.computeIfAbsent(id, ignored -> new HashMap<>()).put(-i, score);
+                    participants.computeIfAbsent(id, ignored -> new HashSet<>()).add(-i);
+                }
+            }
+        }
+
         // liveScores 每批仅含同一类型，菜品不查动态，旧关联也不进入分母。
         Map<Long, Set<Long>> associationAuthors = entities.getFirst().type() == Type.DISH
             ? Map.of() : requirePostPort().publicAssociationAuthors(ids,
@@ -578,6 +601,7 @@ public class CampusRankingService {
         List<CampusRank> ranks = new ArrayList<>();
         for (EntityRow entity : entities) {
             Map<Long, Integer> entityRatings = scores.getOrDefault(entity.id(), Map.of());
+            if (entityRatings.size() < MINIMUM_RATERS) continue;
             Set<Long> entityParticipants = participants.computeIfAbsent(entity.id(), ignored -> new HashSet<>());
             Set<Long> associatedAuthors = associationAuthors.getOrDefault(entity.id(), Set.of());
             if (associatedAuthors == null) throw PostFailure.dependency();
@@ -630,6 +654,16 @@ public class CampusRankingService {
         return postPort;
     }
 
+    private Long viewerId() {
+        try {
+            Actor actor = identity.requireActor();
+            return actor != null && actor.role() == Role.USER ? actor.id() : null;
+        } catch (PostFailure ex) {
+            if (ex.status() != 401) throw ex;
+            return null;
+        }
+    }
+
     private List<Entry> entries(List<EntityRow> rows) {
         Map<Long, Entry> result = entryMap(rows);
         return rows.stream().map(row -> result.get(row.id())).toList();
@@ -659,20 +693,59 @@ public class CampusRankingService {
                         rs.getLong("monthly_count")));
                 }
             });
+        var additions = demo(month).dishes();
         Map<Long, Entry> result = new HashMap<>();
         for (EntityRow row : rows) {
+            if (row.type() == Type.DISH && additions.containsKey(row.id())) {
+                monthly.put(row.id(), ratingSummary(row.id(), month, additions.get(row.id())));
+            }
             result.put(row.id(), entry(row, monthly.getOrDefault(row.id(), RatingSummary.empty()),
                 historical.getOrDefault(row.id(), RatingSummary.empty())));
         }
-        return result;
+        return interactions(result.values().stream().toList(), month);
     }
 
-    private RatingSummary ratingSummary(long id, LocalDate month) {
-        List<RatingSummary> values = jdbc.query("SELECT AVG(score) AS average,COUNT(*) AS count "
+    // Fetch interaction state only for the returned page, even when the full ranking is large.
+    private Map<Long, Entry> interactions(List<Entry> entries, LocalDate month) {
+        if (entries.isEmpty()) return Map.of();
+        var viewer = viewerId();
+        var params = Map.of("ids", entries.stream().map(Entry::id).toList(),
+            "month", month, "viewer", viewer == null ? 0L : viewer);
+        var queries = new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc);
+        var byId = new HashMap<Long, Entry>();
+        entries.forEach(e -> byId.put(e.id(), e));
+        queries.query("""
+            SELECT e.id, r.score,
+              (SELECT COUNT(*) FROM campus_entity_likes l
+               WHERE l.entity_id=e.id AND l.month_start=:month AND l.active) likes_total,
+              EXISTS(SELECT 1 FROM campus_entity_likes l
+               WHERE l.entity_id=e.id AND l.month_start=:month AND l.user_id=:viewer AND l.active) liked,
+              (SELECT COUNT(*) FROM campus_entity_comments c JOIN users u ON u.id=c.user_id
+               WHERE c.entity_id=e.id AND c.deleted_at IS NULL AND u.status='ACTIVE') comments_total
+            FROM campus_entities e LEFT JOIN campus_entity_ratings r
+              ON r.entity_id=e.id AND r.month_start=:month AND r.user_id=:viewer
+            WHERE e.id IN (:ids)
+            """, params, rs -> {
+                Entry e = byId.get(rs.getLong("id"));
+                byId.put(e.id(), new Entry(e.id(), e.type(), e.name(), e.campus(), e.cafeteria(), e.floor(),
+                    e.department(), e.imageUrl(), e.locationDescription(), e.status(), e.rating(), e.historicalRating(),
+                    rs.getLong("likes_total"), rs.getLong("comments_total"), rs.getBoolean("liked"),
+                    rs.getObject("score", Integer.class)));
+            });
+        return byId;
+    }
+
+    private RatingSummary ratingSummary(long id, LocalDate month, Integer sample) {
+        List<RatingSummary> values = jdbc.query("SELECT SUM(score) AS points,COUNT(*) AS count "
                 + "FROM campus_entity_ratings WHERE entity_id=? AND month_start=?", (rs, row) -> {
                     long count = rs.getLong("count");
-                    BigDecimal average = rs.getBigDecimal("average");
-                    return new RatingSummary(average == null ? null : average.setScale(1, RoundingMode.HALF_UP), count);
+                    long points = rs.getLong("points");
+                    if (sample != null) {
+                        points += sample * RankingDemo.VOTES;
+                        count += RankingDemo.VOTES;
+                    }
+                    return count == 0 ? RatingSummary.empty() : new RatingSummary(BigDecimal.valueOf(points)
+                        .divide(BigDecimal.valueOf(count), 1, RoundingMode.HALF_UP), count);
                 }, id, month);
         return values.getFirst();
     }
@@ -683,7 +756,7 @@ public class CampusRankingService {
 
     private static Entry entry(EntityRow row, RatingSummary rating, RatingSummary historical) {
         return new Entry(row.id(), row.type(), row.name(), row.campus(), row.cafeteria(), row.floor(),
-            row.department(), row.imageUrl(), row.locationDescription(), row.status(), rating, historical);
+            row.department(), row.imageUrl(), row.locationDescription(), row.status(), rating, historical, 0, 0, false, null);
     }
 
     private java.util.Optional<EntityRow> entity(long id, boolean lock) {
@@ -696,14 +769,14 @@ public class CampusRankingService {
             .orElseThrow(PostFailure::missing);
     }
 
-    private void updateDishImage(Submission submission, long actorId, EntityRow previous) {
+    private void updateEntryImage(Submission submission, long actorId, EntityRow previous) {
         String oldUrl = previous == null ? null : previous.imageUrl();
-        if (oldUrl == null && submission.type() != Type.DISH) return;
+        if (oldUrl == null && submission.imageUrl() == null) return;
         if (dishImages == null) throw PostFailure.dependency();
         if (oldUrl != null && !oldUrl.equals(submission.imageUrl())) {
             dishImages.release(actorId, previous.id(), oldUrl, clock.instant());
         }
-        if (submission.type() != Type.DISH) return;
+        if (submission.imageUrl() == null) return;
         String path = submission.imageUrl();
         String idText = path.substring("/api/v1/media/".length(), path.length() - "/content".length());
         long mediaId;
@@ -716,9 +789,9 @@ public class CampusRankingService {
         if (candidates == null) throw PostFailure.dependency();
         MediaCandidate candidate = candidates.stream().filter(item -> item.id() == mediaId).findFirst()
             .orElseThrow(PostFailure::missing);
-        if (candidate.uploadedBy() != actorId) throw PostFailure.forbidden("只能使用本人上传的菜品图片");
-        if (candidate.type() != MediaType.IMAGE) throw PostFailure.invalid("菜品图片必须是图片媒体");
-        if (candidate.postId() != null) throw PostFailure.conflict("请上传独立的菜品图片");
+        if (candidate.uploadedBy() != actorId) throw PostFailure.forbidden("只能使用本人上传的条目图片");
+        if (candidate.type() != MediaType.IMAGE) throw PostFailure.invalid("条目图片必须是图片媒体");
+        if (candidate.postId() != null) throw PostFailure.conflict("请上传独立的条目图片");
         if (path.equals(oldUrl) && candidate.status() == MediaStatus.ACTIVE) return;
         if (candidate.status() != MediaStatus.PENDING) throw PostFailure.conflict("图片已被使用");
         dishImages.claim(actorId, mediaId, clock.instant());

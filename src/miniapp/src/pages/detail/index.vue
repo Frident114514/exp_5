@@ -249,6 +249,7 @@ import { formatDateTime, formatRelativeTime } from '@/utils/format.ts'
 import { confirmAction, toastError, toastInfo, toastSuccess } from '@/utils/feedback.ts'
 import { openRoute, requireLogin } from '@/utils/navigate.ts'
 import { absoluteMediaUrl } from '@/config/env.ts'
+import { markDetailChanged } from '@/utils/detailRefresh.ts'
 import type {
   AppointmentView,
   Comment,
@@ -641,6 +642,7 @@ async function toggleLike(): Promise<void> {
         post.value.likeCount = Math.max(0, (post.value.likeCount ?? 0) + (result.active ? 1 : -1))
       }
     }
+    markDetailChanged()
   } catch (error) {
     toastError(describeError(error))
   } finally {
@@ -668,6 +670,7 @@ function onRatingUpdated(result: PostRatingResult): void {
   if (!post.value) return
   post.value.rating = result.rating
   post.value.myRating = result.score
+  markDetailChanged()
 }
 
 function onCommentCreated(comment: Comment): void {

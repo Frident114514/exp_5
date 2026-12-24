@@ -22,7 +22,7 @@ public class DishMediaBinding implements DishImages, DishMediaAccess {
         int changed = jdbc.update("""
             UPDATE media SET status='ACTIVE',updated_at=?
             WHERE id=? AND uploaded_by=? AND type='IMAGE' AND status='PENDING' AND post_id IS NULL
-            AND NOT EXISTS (SELECT 1 FROM campus_entities WHERE image_url=? AND type='DISH')
+            AND NOT EXISTS (SELECT 1 FROM campus_entities WHERE image_url=?)
             """, Timestamp.from(now), mediaId, actorId, path(mediaId));
         if (changed != 1) throw PostFailure.conflict("图片已被使用，请重新上传");
     }
@@ -44,7 +44,7 @@ public class DishMediaBinding implements DishImages, DishMediaAccess {
     public Optional<Boolean> approved(long mediaId, long uploadedBy) {
         return jdbc.queryForList("""
             SELECT status='APPROVED' FROM campus_entities
-            WHERE type='DISH' AND submitted_by=? AND image_url=?
+            WHERE submitted_by=? AND image_url=?
             AND NOT EXISTS (SELECT 1 FROM comment_images WHERE media_id=?)
             LIMIT 1
             """, Boolean.class, uploadedBy, path(mediaId), mediaId).stream().findFirst();

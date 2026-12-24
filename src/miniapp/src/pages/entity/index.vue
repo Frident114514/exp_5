@@ -5,13 +5,13 @@
 
     <template v-else-if="entity">
       <view class="card">
-        <image v-if="entity.imageUrl" class="card__img" :src="absoluteMediaUrl(entity.imageUrl)" mode="aspectFill" />
+        <image v-if="entity.imageUrl" class="card__img" :src="thumbnailUrl(entity.imageUrl)" mode="widthFix" @tap="previewEntityImage" />
         <view class="card__body">
           <text class="card__type">{{ entity.type === 'DISH' ? '菜品' : '老师' }}</text>
           <text class="card__name">{{ entity.name }}</text>
           <text class="card__sub">{{ subtitle }}</text>
           <view class="card__rating">
-            <text class="card__avg">{{ entity.rating?.average ?? '—' }}</text>
+            <text class="card__avg">{{ entity.rating?.average == null ? '—' : Number(entity.rating.average).toFixed(1) }}</text>
             <text class="card__count">{{ entity.ratingCount ?? entity.rating?.count ?? 0 }} 人评分</text>
             <text v-if="entity.rankingEligible === false" class="card__warn">评价人数不足，暂未入榜</text>
           </view>
@@ -19,7 +19,7 @@
       </view>
 
       <view class="actions">
-        <view class="btn" :class="{ 'btn--active': liked }" @tap="toggleLike">{{ liked ? '已赞' : '点赞' }}</view>
+        <view class="btn" :class="{ 'btn--active': liked }" @tap="toggleLike">{{ liked ? '已赞' : '点赞' }} · {{ entity.likeCount ?? 0 }}</view>
       </view>
 
       <view class="rate">
@@ -31,7 +31,7 @@
       </view>
 
       <view class="comments">
-        <text class="comments__title">评论</text>
+        <text class="comments__title">评论 · {{ entity.commentCount ?? comments.length }}</text>
         <StatePanel v-if="comments.length === 0 && !commentsLoading" variant="empty" title="还没有评论" description="说点什么吧" />
         <view v-for="c in comments" :key="c.id" class="comment">
           <text class="comment__author">{{ c.author?.nickname || '匿名' }}</text>
@@ -60,6 +60,7 @@ import { describeError } from '@/api/errors.ts'
 import { absoluteMediaUrl } from '@/config/env.ts'
 import { requireLogin } from '@/utils/navigate.ts'
 import { toastError, toastSuccess } from '@/utils/feedback.ts'
+import { markDetailChanged, thumbnailMediaUrl } from '@/utils/detailRefresh.ts'
 
 const entity = ref<CampusEntity | null>(null)
 const comments = ref<CampusComment[]>([])
@@ -78,12 +79,25 @@ const subtitle = computed(() => {
   return e.department || ''
 })
 
+function thumbnailUrl(path: string): string {
+  return absoluteMediaUrl(thumbnailMediaUrl(path))
+}
+
+function previewEntityImage(): void {
+  const path = entity.value?.imageUrl
+  if (!path) return
+  const current = absoluteMediaUrl(path)
+  uni.previewImage({ urls: [current], current })
+}
+
 async function load(): Promise<void> {
   if (!entityId) return
   loading.value = true
   errorMessage.value = ''
   try {
     entity.value = await getCampusEntity(entityId)
+    liked.value = !!entity.value.liked
+    myScore.value = entity.value.myRating ?? 0
     commentsLoading.value = true
     const page = await listEntityComments(entityId, { page: 1, pageSize: 20 })
     comments.value = page.items
@@ -100,8 +114,9 @@ async function toggleLike(): Promise<void> {
   try {
     const result = liked.value ? await unlikeEntity(entityId) : await likeEntity(entityId)
     liked.value = result.active
+    if (entity.value) entity.value.likeCount = Math.max(0, (entity.value.likeCount ?? 0) + (result.active ? 1 : -1))
+    markDetailChanged()
     toastSuccess(result.active ? '已点赞' : '已取消')
-    void load()
   } catch (error) {
     toastError(describeError(error))
   }
@@ -112,8 +127,13 @@ async function rate(score: number): Promise<void> {
   try {
     const result = await rateEntity(entityId, score)
     myScore.value = result.score
+    if (entity.value) {
+      entity.value.myRating = result.score
+      entity.value.rating = result.rating
+      entity.value.ratingCount = result.rating.count
+    }
+    markDetailChanged()
     toastSuccess('评分已更新')
-    void load()
   } catch (error) {
     toastError(describeError(error))
   }
@@ -149,7 +169,7 @@ onLoad((query) => {
 <style scoped>
 .ent { min-height: 100vh; padding: 32rpx 32rpx calc(72rpx + env(safe-area-inset-bottom)); background: var(--page-background); }
 .card { border-radius: 22rpx; background: #fff; overflow: hidden; box-shadow: 0 4rpx 18rpx rgba(27, 71, 71, 0.06); }
-.card__img { width: 100%; height: 320rpx; }
+.card__img { display: block; width: 100%; height: auto; }
 .card__body { padding: 26rpx; display: flex; flex-direction: column; }
 .card__type { font-size: 20rpx; color: var(--primary); }
 .card__name { margin-top: 6rpx; font-size: 38rpx; font-weight: 700; color: #15373a; }

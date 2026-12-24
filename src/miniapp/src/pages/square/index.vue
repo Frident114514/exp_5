@@ -138,6 +138,7 @@
  */
 import { computed, ref } from 'vue'
 import { onLoad, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app'
+import { consumeDetailChanged } from '@/utils/detailRefresh.ts'
 import CampusCover from '@/components/CampusCover.vue'
 import { formatDate } from '@/utils/format.ts'
 import FeedPostCard from '@/components/FeedPostCard.vue'
@@ -326,6 +327,7 @@ const {
 onLoad(reload)
 
 onShow(() => {
+  if (consumeDetailChanged()) reload()
   today.value = formatDate(Date.now())
   if (friendsOnly.value && !authStore.isLoggedIn) {
     friendsOnly.value = false

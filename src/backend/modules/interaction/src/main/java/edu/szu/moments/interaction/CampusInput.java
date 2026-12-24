@@ -23,9 +23,10 @@ final class CampusInput {
                     imageUrl(string(body, "imageUrl", 2048)), string(body, "locationDescription", 500));
             }
             case TEACHER -> {
-                fields(body, Set.of("type", "name", "department"));
+                fields(body, Set.of("type", "name", "department", "imageUrl"));
                 yield new Submission(type, identity(body, "name", 100), "", "", "",
-                    identity(body, "department", 100), null, null);
+                    identity(body, "department", 100),
+                    body.hasNonNull("imageUrl") ? imageUrl(string(body, "imageUrl", 2048)) : null, null);
             }
         };
     }

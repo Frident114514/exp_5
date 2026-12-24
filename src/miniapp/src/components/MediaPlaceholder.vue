@@ -37,7 +37,7 @@
         <image
           v-else-if="!failed(item.id) && fullSrc(item)"
           class="media__image"
-          :src="fullSrc(item)"
+          :src="coverSrc(item)"
           mode="aspectFit"
           @load="measure($event, item.id)"
           @tap="preview(index)"

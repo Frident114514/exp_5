@@ -143,6 +143,7 @@
  */
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
+import { consumeDetailChanged } from '@/utils/detailRefresh.ts'
 import AppButton from '@/components/AppButton.vue'
 import AppHeader from '@/components/AppHeader.vue'
 import Avatar from '@/components/Avatar.vue'
@@ -372,6 +373,7 @@ function openPost(id: number): void {
 }
 
 onShow(() => {
+  if (consumeDetailChanged()) void load()
   if (status.value === 'loading') {
     void load()
   }

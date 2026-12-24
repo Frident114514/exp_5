@@ -147,6 +147,20 @@ public class HotSearchStore {
             ? queryFromDatabase(weekStart, weekEnd)
             : queryFromFile(weekStart, weekEnd);
 
+        var demo = edu.szu.moments.posts.RankingDemo.current(today);
+        if (!demo.searches().isEmpty()) {
+            var blocked = listBlockedTerms().stream().map(BlockedHotTermItem::normalizedTerm).toList();
+            var combined = new HashMap<String, AggregatedTerm>();
+            rawRows.forEach(row -> combined.put(row.term(), row));
+            demo.searches().forEach((term, count) -> {
+                if (!term.equals(normalizeTerm(term)) || blocked.contains(term)) return;
+                combined.merge(term, new AggregatedTerm(term, term, count, weekStart.atStartOfDay(BEIJING).toInstant()),
+                    (actual, extra) -> new AggregatedTerm(term, actual.displayTerm(),
+                        Math.max(actual.heatCount(), extra.heatCount()), actual.lastSearchedAt()));
+            });
+            rawRows = new ArrayList<>(combined.values());
+        }
+
         List<AggregatedTerm> filtered = rawRows.stream()
             .filter(r -> isPublicHotTermAllowed(r.term()))
             .sorted(Comparator

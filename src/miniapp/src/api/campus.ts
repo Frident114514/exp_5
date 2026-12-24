@@ -44,6 +44,10 @@ export interface CampusEntity {
   rating?: RatingSummary | null
   ratingCount?: number
   rankingEligible?: boolean
+  likeCount?: number
+  commentCount?: number
+  liked?: boolean
+  myRating?: number | null
 }
 
 export interface CampusRankItem {

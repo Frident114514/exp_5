@@ -80,16 +80,35 @@
             @action="submitEntry"
           />
           <view v-if="campusItems.length" class="list">
-            <view v-for="item in campusItems" :key="item.entity.id" class="rank-row" hover-class="row--active" @tap="openEntity(item.entity.id)">
-              <text class="row__rank" :class="'place-' + item.rank">{{ item.rank }}</text>
-              <view class="row__body">
-                <text class="row__title">{{ item.entity.name }}</text>
-                <text class="row__meta">
-                  月度综合 {{ Number(item.contributionAverage).toFixed(2) }} · 评分 {{ item.ratingAverage ?? '—' }}（{{ item.ratingCount }} 人）
-                  <text v-if="item.rankChange"> · 名次 {{ item.rankChange > 0 ? '↑' : '↓' }}{{ Math.abs(item.rankChange) }}</text>
-                </text>
+            <view v-for="item in campusItems" :key="item.entity.id" class="entity-card">
+              <text class="entity-card__rank" :class="'place-' + item.rank">{{ item.rank }}</text>
+              <image v-if="item.entity.imageUrl" class="entity-card__image" :src="thumbnailMediaUrl(absoluteMediaUrl(item.entity.imageUrl))" mode="aspectFit" />
+              <view v-else class="entity-card__placeholder">{{ item.entity.type === 'DISH' ? '菜品' : '老师' }}</view>
+              <view class="entity-card__body">
+                <view class="entity-card__title" @tap="openEntity(item.entity.id)">
+                  <text class="row__title">{{ item.entity.name }}</text>
+                  <text class="row__meta">平均评分 {{ item.ratingAverage == null ? '暂无' : Number(item.ratingAverage).toFixed(1) }} · {{ item.ratingCount }} 人评分</text>
+                  <text class="row__meta">月度综合 {{ Number(item.contributionAverage).toFixed(2) }}</text>
+                </view>
+                <view class="entity-card__actions">
+                  <view class="entity-action" :class="{ 'entity-action--active': entityFor(item.entity.id)?.liked }" role="button" @tap.stop="toggleEntityLike(item.entity.id)">
+                    <image class="entity-action__icon" :src="entityFor(item.entity.id)?.liked ? '/static/campus/liked.png' : '/static/campus/heart.png'" />
+                    <text>{{ entityFor(item.entity.id)?.likeCount ?? 0 }}</text>
+                  </view>
+                  <view class="entity-action" role="button" @tap.stop="openEntity(item.entity.id)">
+                    <image class="entity-action__icon" src="/static/campus/comment.png" />
+                    <text>{{ entityFor(item.entity.id)?.commentCount ?? 0 }}</text>
+                  </view>
+                </view>
+                <view class="entity-card__rating">
+                  <text class="entity-card__rating-label">{{ entityFor(item.entity.id)?.myRating ? '我的评分' : '拖动评分' }}</text>
+                  <slider class="entity-card__slider" min="1" max="5" step="1" :value="entityFor(item.entity.id)?.myRating ?? 3"
+                    active-color="#eb6844" background-color="#dce8e6" block-color="#15373a" :block-size="18"
+                    @tap.stop @change="rateCampusEntity(item.entity.id, $event)" />
+                  <text class="entity-card__rating-value">{{ entityFor(item.entity.id)?.myRating ?? 3 }}分</text>
+                </view>
+                <view class="entity-card__detail" role="button" @tap.stop="openEntity(item.entity.id)">点击可看详情</view>
               </view>
-              <text class="row__arrow">›</text>
             </view>
           </view>
 
@@ -100,13 +119,34 @@
           <view v-if="belowThreshold.length" class="below">
             <text class="below__title">评价人数不足，暂未入榜</text>
             <text class="below__hint">仍可查看、点赞、评论与评分，达到 5 名评分用户后自动参榜</text>
-            <view v-for="entity in belowThreshold" :key="entity.id" class="rank-row" hover-class="row--active" @tap="openEntity(entity.id)">
-              <text class="row__rank row__rank--muted">—</text>
-              <view class="row__body">
-                <text class="row__title">{{ entity.name }}</text>
-                <text class="row__meta">{{ ratingCountOf(entity) }} 人评分 · 暂未入榜</text>
+            <view v-for="entity in belowThreshold" :key="entity.id" class="entity-card">
+              <text class="entity-card__rank entity-card__rank--muted">—</text>
+              <image v-if="entity.imageUrl" class="entity-card__image" :src="thumbnailMediaUrl(absoluteMediaUrl(entity.imageUrl))" mode="aspectFit" />
+              <view v-else class="entity-card__placeholder">{{ entity.type === 'DISH' ? '菜品' : '老师' }}</view>
+              <view class="entity-card__body">
+                <view class="entity-card__title" @tap="openEntity(entity.id)">
+                  <text class="row__title">{{ entity.name }}</text>
+                  <text class="row__meta">平均评分 {{ entity.rating?.average == null ? '暂无' : Number(entity.rating.average).toFixed(1) }} · {{ ratingCountOf(entity) }} 人评分 · 暂未入榜</text>
+                </view>
+                <view class="entity-card__actions">
+                  <view class="entity-action" :class="{ 'entity-action--active': entityFor(entity.id)?.liked }" role="button" @tap.stop="toggleEntityLike(entity.id)">
+                    <image class="entity-action__icon" :src="entityFor(entity.id)?.liked ? '/static/campus/liked.png' : '/static/campus/heart.png'" />
+                    <text>{{ entityFor(entity.id)?.likeCount ?? 0 }}</text>
+                  </view>
+                  <view class="entity-action" role="button" @tap.stop="openEntity(entity.id)">
+                    <image class="entity-action__icon" src="/static/campus/comment.png" />
+                    <text>{{ entity.commentCount ?? 0 }}</text>
+                  </view>
+                </view>
+                <view class="entity-card__rating">
+                  <text class="entity-card__rating-label">{{ entityFor(entity.id)?.myRating ? '我的评分' : '拖动评分' }}</text>
+                  <slider class="entity-card__slider" min="1" max="5" step="1" :value="entityFor(entity.id)?.myRating ?? 3"
+                    active-color="#eb6844" background-color="#dce8e6" block-color="#15373a" :block-size="18"
+                    @tap.stop @change="rateCampusEntity(entity.id, $event)" />
+                  <text class="entity-card__rating-value">{{ entityFor(entity.id)?.myRating ?? 3 }}分</text>
+                </view>
+                <view class="entity-card__detail" role="button" @tap.stop="openEntity(entity.id)">点击可看详情</view>
               </view>
-              <text class="row__arrow">›</text>
             </view>
           </view>
           <view v-if="catalogPager.next" class="more" role="button" @tap="loadCampusPage('catalog')">
@@ -128,7 +168,8 @@
  * 前端只展示服务端口径，不自行算分或调名次。
  */
 import { computed, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
+import { consumeDetailChanged, thumbnailMediaUrl } from '@/utils/detailRefresh.ts'
 import CampusCover from '@/components/CampusCover.vue'
 import { openRoute, requireLogin } from '@/utils/navigate.ts'
 import { buildRouteUrl } from '@/config/routes.ts'
@@ -142,6 +183,9 @@ import type { CampusDirection, CampusEntity, CampusEntityType, CampusRankItem, W
 import { getHotSearch } from '@/api/search.ts'
 import type { HotSearchResult } from '@/api/types.ts'
 import { describeError } from '@/api/errors.ts'
+import { absoluteMediaUrl } from '@/config/env.ts'
+import { likeEntity, rateEntity, unlikeEntity } from '@/api/campus.ts'
+import { toastError, toastSuccess } from '@/utils/feedback.ts'
 
 type Tab = 'weekly' | 'dish' | 'teacher' | 'hot'
 
@@ -174,6 +218,7 @@ const firstPage = () => ({ next: 1, loading: false, failed: false })
 const rankPager = ref(firstPage())
 const catalogPager = ref(firstPage())
 let requestId = 0
+const entityBusy = ref<number[]>([])
 
 const heading = computed(() => ({ weekly: '本周热帖', hot: '本周热搜', dish: '菜品月榜', teacher: '老师月榜' })[tab.value])
 const period = computed(() => {
@@ -201,6 +246,55 @@ function typeOf(): CampusEntityType {
 
 function ratingCountOf(entity: CampusEntity): number {
   return entity.rating?.count ?? entity.ratingCount ?? 0
+}
+
+function entityFor(id: number): CampusEntity | undefined {
+  return catalog.value.find(item => item.id === id) ?? campusItems.value.find(item => item.entity.id === id)?.entity
+}
+
+function updateEntity(id: number, update: Partial<CampusEntity>): void {
+  const ranked = campusItems.value.find(item => item.entity.id === id)
+  const listed = catalog.value.find(item => item.id === id)
+  if (ranked) Object.assign(ranked.entity, update)
+  if (listed) Object.assign(listed, update)
+  if (ranked && update.rating) {
+    ranked.ratingAverage = update.rating.average
+    ranked.ratingCount = update.rating.count
+  }
+}
+
+async function toggleEntityLike(id: number): Promise<void> {
+  if (!requireLogin() || entityBusy.value.includes(id)) return
+  entityBusy.value = [...entityBusy.value, id]
+  const wasLiked = !!entityFor(id)?.liked
+  try {
+    const result = wasLiked ? await unlikeEntity(id) : await likeEntity(id)
+    updateEntity(id, {
+      liked: result.active,
+      likeCount: Math.max(0, (entityFor(id)?.likeCount ?? 0) + (result.active === wasLiked ? 0 : result.active ? 1 : -1)),
+    })
+  } catch (error) {
+    toastError(describeError(error))
+  } finally {
+    entityBusy.value = entityBusy.value.filter(item => item !== id)
+  }
+}
+
+async function rateCampusEntity(id: number, event: Event): Promise<void> {
+  if (!requireLogin()) return
+  const detail = (event as unknown as { detail?: { value?: number } }).detail
+  const score = Math.round(Number(detail?.value))
+  if (score < 1 || score > 5 || entityBusy.value.includes(id)) return
+  entityBusy.value = [...entityBusy.value, id]
+  try {
+    const result = await rateEntity(id, score)
+    updateEntity(id, { myRating: result.score, rating: result.rating, ratingCount: result.rating.count })
+    toastSuccess('评分已更新')
+  } catch (error) {
+    toastError(describeError(error))
+  } finally {
+    entityBusy.value = entityBusy.value.filter(item => item !== id)
+  }
 }
 
 // 周榜只含 ID 和热度，先从热门列表一次补齐摘要，未命中时才按 ID 查详情。
@@ -285,8 +379,7 @@ async function load(): Promise<void> {
       catalog.value = []
       rankPager.value = firstPage()
       catalogPager.value = firstPage()
-      void loadCampusPage('catalog')
-      await loadCampusPage('rank')
+      await Promise.all([loadCampusPage('catalog'), loadCampusPage('rank')])
     }
   } catch (error) {
     if (id === requestId) errorMessage.value = describeError(error)
@@ -336,6 +429,10 @@ function openHotTerm(term: string): void {
 onLoad(() => {
   void load()
 })
+
+onShow(() => {
+  if (consumeDetailChanged()) void load()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -373,4 +470,22 @@ onLoad(() => {
 .below { margin-top: 18px; }
 .below__title { display: block; padding: 16px 16px 4px; font-weight: 650; font-size: 16px; }
 .below__hint { display: block; padding: 0 16px 12px; color: $muted; font-size: $small; }
+.entity-card { display: flex; align-items: stretch; gap: 9px; padding: 12px; }
+.entity-card + .entity-card { border-top: 1px solid $edge; }
+.entity-card__rank { flex: none; align-self: flex-start; width: 24px; text-align: center; font: italic 750 16px/24px Arial,sans-serif; color: #829495; }
+.entity-card__rank.place-1, .entity-card__rank.place-2, .entity-card__rank.place-3 { color: #fff; }
+.entity-card__rank--muted { color: #aab7b7; }
+.entity-card__image, .entity-card__placeholder { flex: 0 0 27%; width: 27%; min-height: 112px; max-height: 156px; border-radius: 9px; background: #edf4f2; }
+.entity-card__image { object-fit: contain; }
+.entity-card__placeholder { display: flex; align-items: center; justify-content: center; color: $muted; font-size: 13px; }
+.entity-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.entity-card__title { min-width: 0; }
+.entity-card__actions { display: flex; gap: 14px; margin-top: auto; padding-top: 9px; }
+.entity-action { display: flex; align-items: center; gap: 4px; min-height: 30px; color: $muted; font-size: 12px; }
+.entity-action--active { color: $accent; }
+.entity-action__icon { width: 16px; height: 16px; }
+.entity-card__rating { display: flex; align-items: center; gap: 4px; min-width: 0; padding-top: 5px; }
+.entity-card__rating-label, .entity-card__rating-value { flex: none; font-size: 10px; color: $muted; }
+.entity-card__slider { flex: 1; min-width: 60px; margin: 0; }
+.entity-card__detail { align-self: flex-start; margin-top: 5px; color: $teal; font-size: 12px; }
 </style>

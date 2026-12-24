@@ -24,7 +24,8 @@ public final class CampusModels {
     public record EntityState(long id, Status status) {}
     public record Entry(long id, Type type, String name, String campus, String cafeteria, String floor,
                         String department, String imageUrl, String locationDescription,
-                        Status status, RatingSummary rating, RatingSummary historicalRating) {
+                        Status status, RatingSummary rating, RatingSummary historicalRating,
+                        long likeCount, long commentCount, boolean liked, Integer myRating) {
         @com.fasterxml.jackson.annotation.JsonProperty("rankingHint")
         public String rankingHint() {
             return rankingEligible() ? null : "评价人数不足，暂未入榜";

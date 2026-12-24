@@ -118,12 +118,15 @@ public class MediaController {
     }
 
     @GetMapping({"/media/{mediaId}/thumbnail", "/media/{mediaId}/cover"})
-    public ResponseEntity<byte[]> thumbnail(@PathVariable long mediaId) {
+    public ResponseEntity<byte[]> thumbnail(@PathVariable long mediaId,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         ThumbnailResult thumb = service.readPublishedThumbnail(mediaId);
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType(thumb.mimeType()));
         headers.add(HttpHeaders.CONTENT_DISPOSITION, "inline");
-        headers.setCacheControl("private, no-store");
+        // Only anonymous requests for already published thumbnails may be reused briefly.
+        headers.setVary(java.util.List.of(HttpHeaders.AUTHORIZATION));
+        headers.setCacheControl(authorization == null ? "private, max-age=60" : "private, no-store");
         headers.setContentLength(thumb.content().length);
         return new ResponseEntity<>(thumb.content(), headers, HttpStatus.OK);
     }
@@ -175,7 +178,7 @@ public class MediaController {
         headers.add(HttpHeaders.ACCEPT_RANGES, "bytes");
         headers.add(HttpHeaders.CONTENT_DISPOSITION, "inline");
         headers.setETag(desc.etag());
-        headers.setCacheControl("private, no-store");
+        headers.setCacheControl("private, max-age=300");
         headers.setContentLength(desc.range().length());
         if (desc.partial()) {
             headers.add(HttpHeaders.CONTENT_RANGE, desc.range().contentRangeHeader());
