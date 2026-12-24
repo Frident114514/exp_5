@@ -11,6 +11,16 @@
         <input v-model="cafeteria" class="field" placeholder="饭堂，如 南区食堂" :maxlength="40" />
         <input v-model="floor" class="field" placeholder="楼层，如 二楼" :maxlength="20" />
         <input v-model="name" class="field" placeholder="菜名" :maxlength="40" />
+        <view class="image-field">
+          <view v-if="dishImageUrl" class="image-preview">
+            <image class="image-preview__photo" :src="dishImageUrl" mode="aspectFill" @tap="previewDishImage" />
+            <view class="image-preview__remove" @tap="removeDishImage">移除</view>
+          </view>
+          <view v-else class="image-picker" :class="{ 'image-picker--busy': imageUploading }" @tap="chooseDishImage">
+            <text>{{ imageUploading ? '图片上传中…' : '＋ 上传菜品图片' }}</text>
+          </view>
+          <text class="image-hint">请上传 JPG、PNG 或 WebP 菜品实拍图</text>
+        </view>
         <input v-model="location" class="field" placeholder="位置描述（可选）" :maxlength="80" />
       </template>
       <template v-else>
@@ -34,6 +44,7 @@
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { submitCampusEntity } from '@/api/campus.ts'
+import { uploadMedia } from '@/api/media.ts'
 import type { SubmitDishRequest, SubmitTeacherRequest } from '@/api/campus.ts'
 import { describeError } from '@/api/errors.ts'
 import { requireLogin } from '@/utils/navigate.ts'
@@ -45,6 +56,8 @@ const cafeteria = ref('')
 const floor = ref('')
 const name = ref('')
 const location = ref('')
+const dishImageUrl = ref('')
+const imageUploading = ref(false)
 const department = ref('')
 const submitting = ref(false)
 const result = ref<{ id: number; status: string } | null>(null)
@@ -66,12 +79,17 @@ async function submit(): Promise<void> {
       toastError('校区、饭堂、楼层必填')
       return
     }
+    if (!dishImageUrl.value) {
+      toastError(imageUploading.value ? '请等待图片上传完成' : '请先上传菜品图片')
+      return
+    }
     payload = {
       type: 'DISH',
       campus: campus.value.trim(),
       cafeteria: cafeteria.value.trim(),
       floor: floor.value.trim(),
       name: name.value.trim(),
+      imageUrl: dishImageUrl.value,
       locationDescription: location.value.trim() || undefined,
     }
   } else {
@@ -93,6 +111,43 @@ async function submit(): Promise<void> {
     submitting.value = false
   }
 }
+
+function chooseDishImage(): void {
+  if (imageUploading.value || submitting.value) return
+  uni.chooseImage({
+    count: 1,
+    sizeType: ['compressed', 'original'],
+    sourceType: ['album', 'camera'],
+    success: async (result) => {
+      const filePath = result.tempFilePaths?.[0]
+      if (!filePath) return
+      imageUploading.value = true
+      try {
+        const uploaded = await uploadMedia(filePath)
+        if (uploaded.type !== 'IMAGE') {
+          toastError('请选择图片文件')
+          return
+        }
+        dishImageUrl.value = uploaded.url
+        toastSuccess('图片已上传')
+      } catch (error) {
+        toastError(describeError(error))
+      } finally {
+        imageUploading.value = false
+      }
+    },
+  })
+}
+
+function removeDishImage(): void {
+  if (submitting.value) return
+  dishImageUrl.value = ''
+}
+
+function previewDishImage(): void {
+  if (!dishImageUrl.value) return
+  uni.previewImage({ urls: [dishImageUrl.value], current: dishImageUrl.value })
+}
 </script>
 
 <style scoped>
@@ -102,6 +157,13 @@ async function submit(): Promise<void> {
 .tabs__item--active { background: var(--brand-gradient); color: #fff; font-weight: 600; }
 .form { margin-top: 22rpx; padding: 26rpx; border-radius: 22rpx; background: #fff; display: flex; flex-direction: column; gap: 16rpx; }
 .field { height: 80rpx; padding: 0 22rpx; border-radius: 14rpx; background: #eef5f4; font-size: 26rpx; }
+.image-field { display: flex; flex-direction: column; gap: 10rpx; }
+.image-picker { height: 190rpx; display: flex; align-items: center; justify-content: center; border: 2rpx dashed #9ab8b5; border-radius: 14rpx; background: #f5f9f8; color: #397a73; font-size: 26rpx; }
+.image-picker--busy { opacity: 0.65; }
+.image-preview { position: relative; width: 100%; height: 300rpx; overflow: hidden; border-radius: 14rpx; }
+.image-preview__photo { width: 100%; height: 100%; }
+.image-preview__remove { position: absolute; top: 12rpx; right: 12rpx; padding: 8rpx 18rpx; border-radius: 999rpx; background: rgb(0 0 0 / 55%); color: #fff; font-size: 22rpx; }
+.image-hint { font-size: 20rpx; color: #718987; }
 .hint { font-size: 21rpx; color: #536e70; line-height: 1.6; }
 .submit { margin-top: 8rpx; padding: 24rpx 0; text-align: center; border-radius: 999rpx; background: var(--brand-gradient); color: #fff; font-size: 28rpx; font-weight: 600; }
 .submit--busy { opacity: 0.7; }
