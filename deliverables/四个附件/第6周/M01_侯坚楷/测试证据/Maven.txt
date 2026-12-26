@@ -1,0 +1,8 @@
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.018 s -- in edu.szu.moments.auth.AuthAdmissionTest
+[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 47.46 s -- in edu.szu.moments.auth.AuthIntegrationTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 32.92 s -- in edu.szu.moments.auth.InterestRecommendationIntegrationTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.453 s -- in edu.szu.moments.auth.ProfileIntegrationTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.511 s -- in edu.szu.moments.auth.SocialStatisticsIntegrationTest
+[INFO] Tests run: 67, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-26T12:05:42+08:00

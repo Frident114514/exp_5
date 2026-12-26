@@ -1,0 +1,243 @@
+[
+  {
+    "case": "BB01",
+    "method": "POST",
+    "url": "/auth/register",
+    "status": 201,
+    "code": "OK",
+    "result": "lake_3bfee3"
+  },
+  {
+    "case": "peer",
+    "method": "POST",
+    "url": "/auth/register",
+    "status": 201,
+    "code": "OK",
+    "result": "light_3bfee3"
+  },
+  {
+    "case": "BB02",
+    "method": "POST",
+    "url": "/auth/register",
+    "status": 409,
+    "code": "CONFLICT",
+    "result": null
+  },
+  {
+    "case": "BB03",
+    "method": "POST",
+    "url": "/auth/register",
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "result": null
+  },
+  {
+    "case": "BB04",
+    "method": "POST",
+    "url": "/auth/login",
+    "status": 401,
+    "code": "UNAUTHENTICATED",
+    "result": null
+  },
+  {
+    "case": "BB05",
+    "method": "POST",
+    "url": "/auth/login",
+    "status": 200,
+    "code": "OK",
+    "result": {
+      "account": "lake_3bfee3",
+      "ttlHours": 1
+    }
+  },
+  {
+    "case": "BB06",
+    "method": "GET",
+    "url": "/users/me",
+    "status": 200,
+    "code": "OK",
+    "result": "lake_3bfee3"
+  },
+  {
+    "case": "catalog",
+    "method": "GET",
+    "url": "/interests",
+    "status": 200,
+    "code": "OK",
+    "result": 12
+  },
+  {
+    "case": "peer selection",
+    "method": "PUT",
+    "url": "/users/me/interests",
+    "status": 200,
+    "code": "OK",
+    "result": {
+      "tagIds": [
+        21
+      ],
+      "version": 1,
+      "updatedAt": "2026-12-26T04:08:06.668554Z",
+      "firstNonemptyAt": "2026-12-26T04:08:06.668554Z"
+    }
+  },
+  {
+    "case": "BB07",
+    "method": "PUT",
+    "url": "/users/me/interests",
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "result": null
+  },
+  {
+    "case": "BB08",
+    "method": "PUT",
+    "url": "/users/me/interests",
+    "status": 200,
+    "code": "OK",
+    "result": {
+      "tagIds": [
+        21
+      ],
+      "version": 1,
+      "updatedAt": "2026-12-26T04:08:06.699620Z",
+      "firstNonemptyAt": "2026-12-26T04:08:06.699620Z"
+    }
+  },
+  {
+    "case": "BB09",
+    "method": "PUT",
+    "url": "/users/me/interests",
+    "status": 200,
+    "code": "OK",
+    "result": {
+      "tagIds": [
+        21
+      ],
+      "version": 1,
+      "updatedAt": "2026-12-26T04:08:06.699620Z",
+      "firstNonemptyAt": "2026-12-26T04:08:06.699620Z"
+    }
+  },
+  {
+    "case": "postA",
+    "method": "POST",
+    "url": "/posts",
+    "status": 200,
+    "code": "OK",
+    "result": 21
+  },
+  {
+    "case": "postB",
+    "method": "POST",
+    "url": "/posts",
+    "status": 200,
+    "code": "OK",
+    "result": 22
+  },
+  {
+    "case": "BB10",
+    "method": "GET",
+    "url": "/notifications/unread-count",
+    "status": 200,
+    "code": "OK",
+    "result": 2
+  },
+  {
+    "case": "BB11",
+    "method": "GET",
+    "url": "/friends/recommendations",
+    "status": 200,
+    "code": "OK",
+    "result": [
+      "南山漫游"
+    ]
+  },
+  {
+    "case": "BB12",
+    "method": "PUT",
+    "url": "/notifications/read-all",
+    "status": 200,
+    "code": "OK",
+    "result": 2
+  },
+  {
+    "case": "BB13",
+    "method": "GET",
+    "url": "/notifications/unread-count",
+    "status": 200,
+    "code": "OK",
+    "result": 0
+  },
+  {
+    "case": "BB14",
+    "method": "POST",
+    "url": "/friend-requests",
+    "status": 201,
+    "code": "OK",
+    "result": "PENDING"
+  },
+  {
+    "case": "BB15",
+    "method": "PUT",
+    "url": "/friend-requests/17",
+    "status": 200,
+    "code": "OK",
+    "result": "ACCEPTED"
+  },
+  {
+    "case": "BB16",
+    "method": "GET",
+    "url": "/users/205/relationship",
+    "status": 200,
+    "code": "OK",
+    "result": {
+      "userId": 205,
+      "relationship": "FRIEND",
+      "requestId": null
+    }
+  },
+  {
+    "case": "BB17",
+    "method": "GET",
+    "url": "/friends/recommendations",
+    "status": 200,
+    "code": "OK",
+    "result": []
+  },
+  {
+    "case": "BB18",
+    "method": "PUT",
+    "url": "/users/me/password",
+    "status": 200,
+    "code": "OK",
+    "result": null
+  },
+  {
+    "case": "BB19",
+    "method": "GET",
+    "url": "/users/me",
+    "status": 401,
+    "code": "UNAUTHENTICATED",
+    "result": null
+  },
+  {
+    "case": "BB20",
+    "method": "POST",
+    "url": "/auth/login",
+    "status": 401,
+    "code": "UNAUTHENTICATED",
+    "result": null
+  },
+  {
+    "case": "BB21",
+    "method": "POST",
+    "url": "/auth/login",
+    "status": 200,
+    "code": "OK",
+    "result": {
+      "account": "lake_3bfee3",
+      "ttlHours": 1
+    }
+  }
+]
