@@ -1,0 +1,183 @@
+{
+  "runId": "m06w5_1222063017_d954",
+  "generatedAt": "2026-12-22T06:30:27Z",
+  "environment": {
+    "baseUrl": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+    "sharedCloud": true,
+    "mode": "真实公网 /api/v1 小规模并发验证",
+    "mysql": "远端共享库（脚本不直连数据库）",
+    "loadGenerator": "成员电脑 Python 客户端并发"
+  },
+  "capacityScenarios": [
+    {
+      "runId": "m06w5_1222063017_d954-CAP-1",
+      "capacity": 1,
+      "postId": 81,
+      "appointmentId": 28,
+      "applicantCount": 6,
+      "signupSuccess": 6,
+      "signupExpectedReject": 0,
+      "signupP95Ms": 4273.97,
+      "approvalSuccess": 1,
+      "approvalExpectedConflict": 5,
+      "approvalP95Ms": 4505.7,
+      "approvedAfterRace": 1,
+      "remainingAfterRace": 0,
+      "businessStatusAfterRace": "FULL",
+      "duplicateRegistrationStatus": 409,
+      "duplicateApprovalStatus": 409,
+      "rejectedStatus": 200,
+      "itemInventoryBefore": 3,
+      "itemInventoryAfterReject": 3,
+      "itemInventoryLogsAfterReject": 1,
+      "negativeInventoryStatus": 409,
+      "itemInventoryAfterNegative": 3,
+      "remainingAfterReject": 0,
+      "cancelApprovedStatus": 200,
+      "remainingAfterCancel": 1,
+      "businessStatusAfterCancel": "OPEN",
+      "refillApprovedStatus": 200,
+      "finalApproved": 1,
+      "finalRemaining": 0,
+      "finalBusinessStatus": "FULL",
+      "finalStatusText": "已满员",
+      "invariantsOk": true
+    },
+    {
+      "runId": "m06w5_1222063017_d954-CAP-5",
+      "capacity": 5,
+      "postId": 82,
+      "appointmentId": 29,
+      "applicantCount": 10,
+      "signupSuccess": 10,
+      "signupExpectedReject": 0,
+      "signupP95Ms": 6041.68,
+      "approvalSuccess": 5,
+      "approvalExpectedConflict": 5,
+      "approvalP95Ms": 4714.8,
+      "approvedAfterRace": 5,
+      "remainingAfterRace": 0,
+      "businessStatusAfterRace": "FULL",
+      "duplicateRegistrationStatus": 409,
+      "duplicateApprovalStatus": 409,
+      "rejectedStatus": 200,
+      "itemInventoryBefore": 3,
+      "itemInventoryAfterReject": 3,
+      "itemInventoryLogsAfterReject": 1,
+      "negativeInventoryStatus": 409,
+      "itemInventoryAfterNegative": 3,
+      "remainingAfterReject": 0,
+      "cancelApprovedStatus": 200,
+      "remainingAfterCancel": 1,
+      "businessStatusAfterCancel": "OPEN",
+      "refillApprovedStatus": 200,
+      "finalApproved": 5,
+      "finalRemaining": 0,
+      "finalBusinessStatus": "FULL",
+      "finalStatusText": "已满员",
+      "invariantsOk": true
+    },
+    {
+      "runId": "m06w5_1222063017_d954-CAP-20",
+      "capacity": 20,
+      "postId": 83,
+      "appointmentId": 30,
+      "applicantCount": 25,
+      "signupSuccess": 25,
+      "signupExpectedReject": 0,
+      "signupP95Ms": 6182.53,
+      "approvalSuccess": 20,
+      "approvalExpectedConflict": 5,
+      "approvalP95Ms": 5764.19,
+      "approvedAfterRace": 20,
+      "remainingAfterRace": 0,
+      "businessStatusAfterRace": "FULL",
+      "duplicateRegistrationStatus": 409,
+      "duplicateApprovalStatus": 409,
+      "rejectedStatus": 200,
+      "itemInventoryBefore": 3,
+      "itemInventoryAfterReject": 3,
+      "itemInventoryLogsAfterReject": 1,
+      "negativeInventoryStatus": 409,
+      "itemInventoryAfterNegative": 3,
+      "remainingAfterReject": 0,
+      "cancelApprovedStatus": 200,
+      "remainingAfterCancel": 1,
+      "businessStatusAfterCancel": "OPEN",
+      "refillApprovedStatus": null,
+      "finalApproved": 19,
+      "finalRemaining": 1,
+      "finalBusinessStatus": "OPEN",
+      "finalStatusText": "招募中",
+      "invariantsOk": true
+    }
+  ],
+  "checks": {
+    "capacity1_5_20ConcurrentNoOversell": true,
+    "duplicateRegistrationRejected409": true,
+    "duplicateApprovalRejected409": true,
+    "rejectKeepsInventoryAndCapacity": true,
+    "negativeInventoryRejected409": true,
+    "deadlineBlocksRegistration409": true,
+    "conditionSnapshotsMatchVersion": true,
+    "adminFindsSameMainPostIds": true
+  },
+  "limitations": [
+    "未采集服务器 CPU/内存/数据库锁等待；仅记录客户端延迟和业务一致性。",
+    "3 条主活动帖暂时保留供小程序人工检查，检查后运行 --cleanup 清理。"
+  ],
+  "adminUsers": {
+    "total": 26,
+    "returned": 26
+  },
+  "deadline": {
+    "postId": 84,
+    "appointmentId": 31,
+    "registrationStatus": 409,
+    "businessStatus": "DEADLINE_PASSED",
+    "approvedCount": 0,
+    "remainingCount": 2
+  },
+  "conditionUpdateRace": {
+    "appointmentId": 32,
+    "registrations": 10,
+    "oldVersionSnapshots": 6,
+    "newVersionSnapshots": 4,
+    "mismatchedSnapshots": 0
+  },
+  "adminCrossCheck": {
+    "expectedPostIds": [
+      81,
+      82,
+      83
+    ],
+    "foundPostIds": [
+      81,
+      82,
+      83
+    ],
+    "matched": true
+  },
+  "keptMainPosts": [
+    {
+      "capacity": 1,
+      "postId": 81,
+      "appointmentId": 28
+    },
+    {
+      "capacity": 5,
+      "postId": 82,
+      "appointmentId": 29
+    },
+    {
+      "capacity": 20,
+      "postId": 83,
+      "appointmentId": 30
+    }
+  ],
+  "cleanup": {
+    "pendingUserInspection": true,
+    "cleanupFile": "cloud-cleanup.json",
+    "command": "python tests/scripts/m06_week5_cloud.py --cleanup"
+  }
+}
