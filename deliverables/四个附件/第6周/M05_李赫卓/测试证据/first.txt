@@ -1,0 +1,35 @@
+     → expected 'http://127.0.0.1:18165/api/v1/posts?p…' to be 'http://127.0.0.1:8080/api/v1/posts?pa…' // Object.is equality
+     → expected 'http://127.0.0.1:18165/api/v1/users/s…' to be 'http://127.0.0.1:8080/api/v1/users/se…' // Object.is equality
+     → expected 'http://127.0.0.1:18165/api/v1/friend-…' to be 'http://127.0.0.1:8080/api/v1/friend-r…' // Object.is equality
+     → expected 'http://127.0.0.1:18165/api/v1/friend-…' to be 'http://127.0.0.1:8080/api/v1/friend-r…' // Object.is equality
+     → expected 'http://127.0.0.1:18165/api/v1/friend-…' to be 'http://127.0.0.1:8080/api/v1/friend-r…' // Object.is equality
+     → expected 'http://127.0.0.1:18165/api/v1/friend-…' to be 'http://127.0.0.1:8080/api/v1/friend-r…' // Object.is equality
+     → expected 'http://127.0.0.1:18165/api/v1/friends…' to be 'http://127.0.0.1:8080/api/v1/friends?…' // Object.is equality
+     → expected 'http://127.0.0.1:18165/api/v1/friends…' to be 'http://127.0.0.1:8080/api/v1/friends/7' // Object.is equality
+     → expected 'http://127.0.0.1:18165/api/v1/users/7…' to be 'http://127.0.0.1:8080/api/v1/users/7/…' // Object.is equality
+     → expected 'http://127.0.0.1:18165/api/v1' to be 'http://127.0.0.1:8080/api/v1' // Object.is equality
+     → expected 'http://127.0.0.1:18165/api/v1/search/…' to be 'http://127.0.0.1:8080/api/v1/search/n…' // Object.is equality
+     → expected 'http://127.0.0.1:18165/api/v1/posts/5…' to be 'http://127.0.0.1:8080/api/v1/posts/5/…' // Object.is equality
+     → expected 'http://127.0.0.1:18165/api/v1/users/m…' to be 'http://127.0.0.1:8080/api/v1/users/me…' // Object.is equality
+ FAIL  tests/env.spec.ts > resolveApiBaseUrl / resolveMediaOrigin > 未配置 .env 时返回本机演示地址
+ FAIL  tests/friends.spec.ts > searchUsers > 按契约拼接 keyword 与分页参数，并去掉首尾空白
+ FAIL  tests/friends.spec.ts > sendFriendRequest > POST /friend-requests，请求体为 { userId }
+ FAIL  tests/friends.spec.ts > listFriendRequests > 默认查收到的待处理申请
+ FAIL  tests/friends.spec.ts > listFriendRequests > 可查发出的申请并带分页
+ FAIL  tests/friends.spec.ts > handleFriendRequest > PUT /friend-requests/{id}，body 为 { action }
+ FAIL  tests/friends.spec.ts > listFriends / removeFriend > GET /friends 带分页
+ FAIL  tests/friends.spec.ts > listFriends / removeFriend > DELETE /friends/{userId}，重复解除也按成功处理
+ FAIL  tests/friends.spec.ts > getAuthorRelationship > 登录后读取权威关系接口，保留收到申请的 requestId
+ FAIL  tests/http.spec.ts > request 成功路径 > 拼接基础地址与查询参数
+ FAIL  tests/interaction.spec.ts > addPostComment > 纯文字评论保持旧请求形状
+ FAIL  tests/interaction.spec.ts > getMyPostStats > GET /users/me/post-stats，仅读取本人聚合接口
+ FAIL  tests/rankings.spec.ts > 校园榜单 > 热帖缺少摘要也能通过 postId 打开动态详情
+ FAIL  tests/rankings.spec.ts > 校园榜单 > 菜品请求晚于老师榜返回，仍显示最后选择的老师榜
+ FAIL  tests/rankings.spec.ts > 校园榜单 > 正式榜与目录独立翻页，过滤已入榜条目，后续页失败可原页重试
+ FAIL  tests/rankings.spec.ts > 校园榜单 > 目录失败不误报空榜，重试后从老师榜提交时保留登录回跳类型
+ FAIL  tests/runtime.spec.ts > 作者接口默认读取 M05 登录态并携带同一令牌发送真实请求
+ FAIL  tests/search.spec.ts > searchNatural > 搜索专用超时为 25 秒，通用请求默认预算不受影响
+ Test Files  7 failed | 22 passed (29)
+      Tests  18 failed | 187 passed (205)
+   Start at  14:12:17
+   Duration  6.96s (transform 2.09s, setup 0ms, collect 7.01s, tests 1.98s, environment 52.84s, prepare 11.11s)

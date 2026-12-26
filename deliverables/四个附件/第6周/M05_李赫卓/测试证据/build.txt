@@ -1,0 +1,18 @@
+H5 / first
+[vite]: Rollup failed to resolve import "mediabunny" from "D:/project-softweare/exp_5/src/miniapp/src/utils/lightVideo.ts".
+
+H5 / temporary directory
+[vite:esbuild-transpile] remove [temporary file]: Access is denied.
+
+H5 / clean copy
+DONE  Build complete.
+
+mp-weixin
+DONE  Build complete.
+
+Maven / offline package
+[INFO] BUILD SUCCESS
+
+Flyway + Spring Boot
+Successfully applied 19 migrations to schema `moments_m01_test`, now at version v19 (execution time 00:01.096s)
+Started MomentsApplication in 5.826 seconds (process running for 6.157)

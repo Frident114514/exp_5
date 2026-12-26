@@ -1,0 +1,332 @@
+{
+  "commit": "0ba83a5",
+  "time": "2026-12-26T06:16:35.445Z",
+  "actions": [
+    {
+      "step": "setup",
+      "register": 201,
+      "code": "OK",
+      "user": 2
+    },
+    {
+      "step": "BB-M05-01",
+      "screen": "01-login",
+      "url": "/pages/login/index?redirect=%252Fpages%252Fpublish%252Findex"
+    },
+    {
+      "step": "BB-M05-01",
+      "screen": "01-back",
+      "url": "/pages/publish/index"
+    },
+    {
+      "step": "BB-M05-05",
+      "hint": "文字和媒体至少保留一项",
+      "posts": 0
+    },
+    {
+      "step": "BB-M05-05",
+      "screen": "02-05",
+      "url": "/pages/publish/index"
+    },
+    {
+      "step": "BB-M05-06",
+      "hint": "正文最多 10000 个字符，当前 10001 个",
+      "posts": 0
+    },
+    {
+      "step": "BB-M05-06",
+      "screen": "02-06",
+      "url": "/pages/publish/index"
+    },
+    {
+      "step": "BB-M05-02",
+      "input": 5,
+      "posts": 1
+    },
+    {
+      "step": "BB-M05-02",
+      "screen": "02-ok02",
+      "url": "/pages/publish/index"
+    },
+    {
+      "step": "BB-M05-03",
+      "input": 10000,
+      "posts": 2
+    },
+    {
+      "step": "BB-M05-03",
+      "screen": "02-ok03",
+      "url": "/pages/publish/index"
+    },
+    {
+      "step": "BB-M05-07",
+      "injection": "hold then abort upload"
+    },
+    {
+      "step": "BB-M05-07",
+      "posts": 2
+    },
+    {
+      "step": "BB-M05-07",
+      "screen": "03-wait",
+      "url": "/pages/publish/index"
+    },
+    {
+      "step": "BB-M05-08",
+      "posts": 2
+    },
+    {
+      "step": "BB-M05-08",
+      "screen": "03-error",
+      "url": "/pages/publish/index"
+    },
+    {
+      "step": "BB-M05-04",
+      "hint": [
+        "有媒体上传失败，请点击重试或删除后再发布"
+      ]
+    },
+    {
+      "step": "BB-M05-04",
+      "screen": "03-retry",
+      "url": "/pages/publish/index"
+    },
+    {
+      "step": "BB-M05-04",
+      "screen": "04-created",
+      "url": "/pages/publish/index"
+    },
+    {
+      "step": "BB-M05-09",
+      "injection": "abort own list"
+    },
+    {
+      "step": "BB-M05-09",
+      "screen": "04-error",
+      "url": "/pages/my-posts/index"
+    },
+    {
+      "step": "BB-M05-09",
+      "screen": "04-list",
+      "url": "/pages/my-posts/index"
+    },
+    {
+      "step": "BB-M05-09",
+      "posts": 3
+    },
+    {
+      "step": "BB-M05-10",
+      "screen": "04-reload",
+      "url": "/pages/my-posts/index"
+    },
+    {
+      "step": "BB-M05-10",
+      "page": "/pages/profile/index"
+    },
+    {
+      "step": "BB-M05-10",
+      "screen": "04-profile",
+      "url": "/pages/profile/index"
+    }
+  ],
+  "http": [
+    {
+      "step": "BB-M05-01",
+      "path": "/api/v1/posts",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-01",
+      "path": "/api/v1/auth/login",
+      "method": "POST",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-01",
+      "path": "/api/v1/notifications/unread-count",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-01",
+      "path": "/api/v1/friend-requests",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-01",
+      "path": "/api/v1/postcards/latest",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-02",
+      "path": "/api/v1/posts",
+      "method": "POST",
+      "status": 200,
+      "code": "OK",
+      "request": {
+        "textLength": 1,
+        "text": "春",
+        "mediaIds": [],
+        "tags": [],
+        "kind": "NORMAL",
+        "hasKey": true
+      },
+      "result": {
+        "id": 1
+      }
+    },
+    {
+      "step": "BB-M05-03",
+      "path": "/api/v1/posts",
+      "method": "POST",
+      "status": 200,
+      "code": "OK",
+      "request": {
+        "textLength": 10000,
+        "mediaIds": [],
+        "tags": [],
+        "kind": "NORMAL",
+        "hasKey": true
+      },
+      "result": {
+        "id": 2
+      }
+    },
+    {
+      "step": "BB-M05-04",
+      "path": "/api/v1/media",
+      "method": "POST",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "mediaId": 1,
+        "type": "IMAGE",
+        "url": "/api/v1/media/1/content",
+        "size": 102067
+      }
+    },
+    {
+      "step": "BB-M05-04",
+      "path": "/api/v1/posts",
+      "method": "POST",
+      "status": 200,
+      "code": "OK",
+      "request": {
+        "textLength": 12,
+        "text": "雨后，湖边的树有了倒影。",
+        "mediaIds": [
+          1
+        ],
+        "tags": [],
+        "kind": "NORMAL",
+        "hasKey": true
+      },
+      "result": {
+        "id": 3
+      }
+    },
+    {
+      "step": "BB-M05-09",
+      "path": "/api/v1/users/me/post-stats",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-09",
+      "path": "/api/v1/users/me/post-stats",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-09",
+      "path": "/api/v1/users/me/posts",
+      "method": "GET",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "total": 3,
+        "ids": [
+          3,
+          2,
+          1
+        ]
+      }
+    },
+    {
+      "step": "BB-M05-10",
+      "path": "/api/v1/notifications/unread-count",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-10",
+      "path": "/api/v1/friend-requests",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-10",
+      "path": "/api/v1/postcards/latest",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-10",
+      "path": "/api/v1/users/me/post-stats",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-10",
+      "path": "/api/v1/users/me/posts",
+      "method": "GET",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "total": 3,
+        "ids": [
+          3,
+          2,
+          1
+        ]
+      }
+    },
+    {
+      "step": "BB-M05-10",
+      "path": "/api/v1/users/me",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-10",
+      "path": "/api/v1/notifications/unread-count",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "step": "BB-M05-10",
+      "path": "/api/v1/friend-requests",
+      "method": "GET",
+      "status": 200,
+      "code": "OK"
+    }
+  ],
+  "browser": "159.0.4402.78",
+  "complete": true
+}

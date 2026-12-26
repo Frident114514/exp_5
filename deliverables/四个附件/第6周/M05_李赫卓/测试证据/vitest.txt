@@ -1,0 +1,38 @@
+ ✓ tests/validate.spec.ts  (14 tests) 4ms
+ ✓ tests/navigate.spec.ts  (14 tests) 8ms
+ ✓ tests/http.spec.ts  (13 tests) 7ms
+ ✓ tests/friends.spec.ts  (17 tests) 8ms
+ ✓ tests/routes.spec.ts  (14 tests) 6ms
+ ✓ tests/env.spec.ts  (12 tests) 5ms
+ ✓ tests/mockPostApi.test.ts  (8 tests) 4ms
+ ✓ tests/auth-store.spec.ts  (10 tests) 6ms
+ ✓ tests/auth-contract.spec.ts  (8 tests) 3ms
+ ✓ tests/mediaRules.spec.ts  (6 tests) 3ms
+ ✓ tests/search.spec.ts  (3 tests) 4ms
+ ✓ tests/runtime.spec.ts  (3 tests) 4ms
+ ✓ tests/interaction.spec.ts  (4 tests) 4ms
+ ✓ tests/mediaCompression.spec.ts  (4 tests) 3ms
+ ✓ tests/postcards.spec.ts  (3 tests) 4ms
+ ✓ tests/errors.spec.ts  (4 tests) 2ms
+ ✓ tests/captionSuggestion.spec.ts  (5 tests) 1ms
+ ✓ tests/postRules.test.ts  (4 tests) 2ms
+ ✓ tests/mediaUpload.spec.ts  (8 tests) 1518ms
+ ✓ tests/components/AppButton.spec.ts  (7 tests) 29ms
+ ✓ tests/components/FormField.spec.ts  (11 tests) 37ms
+ ✓ tests/components/StateView.spec.ts  (8 tests) 42ms
+ ✓ tests/entity-submit.spec.ts  (3 tests) 43ms
+ ✓ tests/mediaPlaceholder.spec.ts  (6 tests) 47ms
+ ✓ tests/components/PostActionSheet.spec.ts  (2 tests) 41ms
+ ❯ tests/rankings.spec.ts  (4 tests | 4 failed) 19ms
+ ✓ tests/interests.spec.ts  (1 test) 37ms
+ ✓ tests/components/PublishSuggestion.spec.ts  (4 tests) 66ms
+ ✓ tests/notifications.spec.ts  (5 tests) 39ms
+ FAIL  tests/rankings.spec.ts > 校园榜单 > 热帖缺少摘要也能通过 postId 打开动态详情
+ FAIL  tests/rankings.spec.ts > 校园榜单 > 菜品请求晚于老师榜返回，仍显示最后选择的老师榜
+ FAIL  tests/rankings.spec.ts > 校园榜单 > 正式榜与目录独立翻页，过滤已入榜条目，后续页失败可原页重试
+ FAIL  tests/rankings.spec.ts > 校园榜单 > 目录失败不误报空榜，重试后从老师榜提交时保留登录回跳类型
+Error: [vitest] No "onShow" export is defined on the "@dcloudio/uni-app" mock. Did you forget to return it from "vi.mock"?
+ Test Files  1 failed | 28 passed (29)
+      Tests  4 failed | 201 passed (205)
+   Start at  14:14:02
+   Duration  5.56s (transform 5.89s, setup 2ms, collect 17.73s, tests 2.00s, environment 30.83s, prepare 6.07s)
