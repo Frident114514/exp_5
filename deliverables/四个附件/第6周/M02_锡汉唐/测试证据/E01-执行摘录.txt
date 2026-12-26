@@ -1,0 +1,6 @@
+2026-12-26 / a2ead38 / JDK 21.0.10 / isolated MySQL 8.4
+python3 src/backend/scripts/verify_week3_feed.py -o -Dtest=WeekThreeFeedIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false
+Flyway: Successfully applied 19 migrations to schema `week3`, now at version v19 (execution time 00:00.193s)
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.460 s -- in edu.szu.moments.posts.WeekThreeFeedIntegrationTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

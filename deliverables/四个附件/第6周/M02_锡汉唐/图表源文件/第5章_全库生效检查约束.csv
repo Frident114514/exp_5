@@ -1,0 +1,59 @@
+﻿TABLE_NAME,CONSTRAINT_NAME,CHECK_CLAUSE
+activity_tracking,ck_activity_tracking_singleton,(`id` = 1)
+appointment_inventory_adjustments,chk_inventory_counts,((`remaining_before` >= 0) and (`remaining_after` >= 0))
+appointment_inventory_adjustments,chk_inventory_delta,((`delta` <> 0) and (`remaining_after` = (`remaining_before` + `delta`)))
+appointment_inventory_adjustments,chk_inventory_source,"(`source` in (_utf8mb4\'PENDING_HOLD\',_utf8mb4\'REVIEW_APPROVE\',_utf8mb4\'REVIEW_REJECT\',_utf8mb4\'CANCEL_PENDING\',_utf8mb4\'CANCEL_APPROVED\',_utf8mb4\'MANUAL_ADJUSTMENT\'))"
+appointment_item_inventories,chk_item_inventory_nonnegative,(`quantity` >= 0)
+appointment_item_inventory_adjustments,chk_item_inventory_log_counts,((`quantity_before` >= 0) and (`quantity_after` >= 0) and (`delta` <> 0) and (`quantity_after` = (`quantity_before` + `delta`)))
+appointment_registrations,chk_registration_applicant_note,((`applicant_note` is null) or (char_length(`applicant_note`) <= 1000))
+appointment_registrations,chk_registration_cancel_source,"((`cancel_source` is null) or (`cancel_source` in (_utf8mb4\'APPLICANT\',_utf8mb4\'AUTHOR\')))"
+appointment_registrations,chk_registration_close_reason,((`status` <> _utf8mb4\'CLOSED\') or ((`close_reason` is not null) and (char_length(`close_reason`) > 0)))
+appointment_registrations,chk_registration_condition_version,(`condition_version` >= 1)
+appointment_registrations,chk_registration_status,"(`status` in (_utf8mb4\'PENDING\',_utf8mb4\'APPROVED\',_utf8mb4\'REJECTED\',_utf8mb4\'CANCELLED\',_utf8mb4\'CLOSED\'))"
+appointments,chk_appointments_business,"(`business_status` in (_utf8mb4\'OPEN\',_utf8mb4\'FULL\',_utf8mb4\'DEADLINE_PASSED\',_utf8mb4\'CLOSED\',_utf8mb4\'RESOLVED\'))"
+appointments,chk_appointments_capacity,((`capacity` > 0) and (`approved_count` <= `capacity`) and (`remaining_count` <= `capacity`))
+appointments,chk_appointments_condition_version,(`condition_version` >= 1)
+appointments,chk_appointments_counts,((`approved_count` >= 0) and (`pending_count` >= 0) and (`remaining_count` >= 0))
+appointments,chk_appointments_kind,"(`kind` in (_utf8mb4\'HELP_WANTED\',_utf8mb4\'LOST_FOUND\'))"
+appointments,chk_appointments_visibility,"(`visibility_status` in (_utf8mb4\'SCHEDULED\',_utf8mb4\'PUBLIC\',_utf8mb4\'HIDDEN\'))"
+appointments,chk_appointments_window,(`deadline` > `publish_at`)
+campus_entities,ck_campus_entity_status,"(`status` in (_utf8mb4\'PENDING\',_utf8mb4\'APPROVED\',_utf8mb4\'REJECTED\'))"
+campus_entities,ck_campus_entity_type,"(`type` in (_utf8mb4\'DISH\',_utf8mb4\'TEACHER\'))"
+campus_entities,ck_campus_entry_fields,(((`type` = _utf8mb4\'DISH\') and (`campus` <> _utf8mb4\'\') and (`cafeteria` <> _utf8mb4\'\') and (`floor` <> _utf8mb4\'\') and (`department` = _utf8mb4\'\') and (`image_url` is not null) and (`location_description` is not null)) or ((`type` = _utf8mb4\'TEACHER\') and (`department` <> _utf8mb4\'\') and (`campus` = _utf8mb4\'\') and (`cafeteria` = _utf8mb4\'\') and (`floor` = _utf8mb4\'\') and (`location_description` is null)))
+campus_entity_comments,ck_campus_comment_length,(char_length(`content`) between 1 and 500)
+campus_entity_ratings,ck_campus_rating_score,(`score` between 1 and 5)
+campus_ranking_items,ck_campus_direction,"(`direction` in (_utf8mb4\'RED\',_utf8mb4\'BLACK\'))"
+campus_ranking_items,ck_campus_participant_count,(`participant_count` >= `rating_count`)
+campus_ranking_items,ck_campus_position,(`position` > 0)
+campus_ranking_items,ck_campus_rating_count,(`rating_count` >= 5)
+comment_images,comment_images_chk_1,(`position_no` between 0 and 2)
+comments,ck_comments_status,"(`status` in (_utf8mb4\'ACTIVE\',_utf8mb4\'DELETED\'))"
+friend_recommendation_pool,ck_pool_interest_similarity,(`interest_similarity` between 0 and 1)
+friend_recommendation_pool,friend_recommendation_pool_chk_1,"(`state` in (_utf8mb4\'WAITING\',_utf8mb4\'SHOWN\',_utf8mb4\'REJECTED\',_utf8mb4\'ACCEPTED\'))"
+friend_recommendation_pool,friend_recommendation_pool_chk_2,(`rank_no` between 1 and 1000)
+friend_recommendations,ck_recommendation_interest_similarity,(`interest_similarity` between 0 and 1)
+friend_recommendations,friend_recommendations_chk_1,(`rank_no` between 1 and 5)
+friend_recommendations,friend_recommendations_chk_2,(`mutual_count` >= 0)
+friend_recommendations,friend_recommendations_chk_3,(`tag_similarity` between 0 and 1)
+friend_requests,ck_friend_request_pair,((`user_low` < `user_high`) and (((`requester_id` = `user_low`) and (`recipient_id` = `user_high`)) or ((`requester_id` = `user_high`) and (`recipient_id` = `user_low`))))
+friend_requests,ck_friend_request_status,"(`status` in (_utf8mb4\'PENDING\',_utf8mb4\'ACCEPTED\',_utf8mb4\'REJECTED\',_utf8mb4\'CANCELLED\'))"
+friendships,ck_friend_pair,(`user_low` < `user_high`)
+help_requests,chk_help_requests_resolved,(((`status` = _utf8mb4\'UNRESOLVED\') and (`resolved_at` is null) and (`resolved_by` is null)) or ((`status` = _utf8mb4\'RESOLVED\') and (`resolved_at` is not null) and (`resolved_by` is not null)))
+help_requests,chk_help_requests_status,"(`status` in (_utf8mb4\'UNRESOLVED\',_utf8mb4\'RESOLVED\'))"
+media,ck_media_status,"(`status` in (_utf8mb4\'PENDING\',_utf8mb4\'ACTIVE\',_utf8mb4\'DELETED\'))"
+media,ck_media_type,"(`type` in (_utf8mb4\'IMAGE\',_utf8mb4\'VIDEO\'))"
+memory_postcards,ck_postcard_post_count,(`post_count` >= 0)
+memory_postcards,ck_postcard_status,"(`status` in (_utf8mb4\'GENERATING\',_utf8mb4\'READY\',_utf8mb4\'EMPTY\'))"
+mutual_aid_operation_logs,chk_aid_log_action,"(`action` in (_utf8mb4\'CREATE_HELP\',_utf8mb4\'RESOLVE_HELP\',_utf8mb4\'RESOLVE_LOST_FOUND\',_utf8mb4\'CLOSE_LOST_FOUND\',_utf8mb4\'MARK_ARRIVED\'))"
+post_rating_events,ck_post_rating_events_score,(`score` between 1 and 5)
+posts,chk_posts_aid_status,"((`aid_status` is null) or (`aid_status` in (_utf8mb4\'UNRESOLVED\',_utf8mb4\'RESOLVED\')))"
+posts,chk_posts_kind,"(`kind` in (_utf8mb4\'NORMAL\',_utf8mb4\'HELP\',_utf8mb4\'HELP_WANTED\',_utf8mb4\'LOST_FOUND\'))"
+posts,ck_posts_status,"(`status` in (_utf8mb4\'ACTIVE\',_utf8mb4\'DELETED\'))"
+ratings,ck_ratings_score,(`score` between 1 and 5)
+sensitive_words,ck_sensitive_words_word,(char_length(`word`) between 1 and 100)
+user_interest_state,user_interest_state_chk_1,(`version` >= 1)
+user_notifications,chk_notification_type,"(`notification_type` in (_utf8mb4\'POST_LIKE\',_utf8mb4\'POST_COMMENT\',_utf8mb4\'POST_RATING\',_utf8mb4\'REGISTRATION_SUBMITTED\',_utf8mb4\'REGISTRATION_APPROVED\',_utf8mb4\'REGISTRATION_REJECTED\',_utf8mb4\'REGISTRATION_CLOSED\',_utf8mb4\'REGISTRATION_CANCELLED\'))"
+users,ck_users_role,"(`role` in (_utf8mb4\'USER\',_utf8mb4\'ADMIN\'))"
+users,ck_users_status,"(`status` in (_utf8mb4\'ACTIVE\',_utf8mb4\'DISABLED\'))"
+users,ck_users_token_version,(`token_version` >= 0)
+weekly_post_ranking_items,ck_weekly_position,(`position` between 1 and 10)
