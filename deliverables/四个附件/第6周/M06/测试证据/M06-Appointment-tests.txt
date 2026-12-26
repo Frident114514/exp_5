@@ -1,0 +1,35 @@
+==== edu.szu.moments.appointments.AppointmentInvariantWhiteBoxTest.txt ====
+-------------------------------------------------------------------------------
+Test set: edu.szu.moments.appointments.AppointmentInvariantWhiteBoxTest
+-------------------------------------------------------------------------------
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.234 s -- in edu.szu.moments.appointments.AppointmentInvariantWhiteBoxTest
+
+==== edu.szu.moments.appointments.AppointmentMediaSearchRegressionTest.txt ====
+-------------------------------------------------------------------------------
+Test set: edu.szu.moments.appointments.AppointmentMediaSearchRegressionTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 44.06 s -- in edu.szu.moments.appointments.AppointmentMediaSearchRegressionTest
+
+==== edu.szu.moments.appointments.AppointmentMutualAidTest.txt ====
+-------------------------------------------------------------------------------
+Test set: edu.szu.moments.appointments.AppointmentMutualAidTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.536 s -- in edu.szu.moments.appointments.AppointmentMutualAidTest
+
+==== edu.szu.moments.appointments.AppointmentPersistenceIntegrationTest.txt ====
+-------------------------------------------------------------------------------
+Test set: edu.szu.moments.appointments.AppointmentPersistenceIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.297 s -- in edu.szu.moments.appointments.AppointmentPersistenceIntegrationTest
+
+==== edu.szu.moments.appointments.AppointmentServiceTest.txt ====
+-------------------------------------------------------------------------------
+Test set: edu.szu.moments.appointments.AppointmentServiceTest
+-------------------------------------------------------------------------------
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in edu.szu.moments.appointments.AppointmentServiceTest
+
+==== edu.szu.moments.appointments.AppointmentWorkflowTest.txt ====
+-------------------------------------------------------------------------------
+Test set: edu.szu.moments.appointments.AppointmentWorkflowTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in edu.szu.moments.appointments.AppointmentWorkflowTest
