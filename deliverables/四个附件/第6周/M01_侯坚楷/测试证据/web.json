@@ -5,7 +5,8 @@
     "url": "/auth/register",
     "status": 400,
     "code": "VALIDATION_ERROR",
-    "result": null
+    "result": null,
+    "inputAccount": null
   },
   {
     "case": "BB23",
@@ -13,7 +14,8 @@
     "url": "/auth/register",
     "status": 201,
     "code": "OK",
-    "result": "szv"
+    "result": "szv1",
+    "inputAccount": "  SZV1  "
   },
   {
     "case": "BB24",
@@ -21,7 +23,8 @@
     "url": "/auth/register",
     "status": 201,
     "code": "OK",
-    "result": "cccccccccccccccccccccccccccccccc"
+    "result": "cccccccccccccccccccc",
+    "inputAccount": "cccccccccccccccccccc"
   },
   {
     "case": "BB25",
@@ -29,7 +32,8 @@
     "url": "/auth/register",
     "status": 400,
     "code": "VALIDATION_ERROR",
-    "result": null
+    "result": null,
+    "inputAccount": "bbbbbbbbbbbbbbbbbbbbb"
   },
   {
     "case": "BB01",
@@ -61,7 +65,8 @@
     "url": "/auth/register",
     "status": 400,
     "code": "VALIDATION_ERROR",
-    "result": null
+    "result": null,
+    "inputAccount": "abc"
   },
   {
     "case": "BB04",
