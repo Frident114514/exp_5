@@ -9,10 +9,11 @@
  * 当前规则已写入 specs/contracts/miniapp-module.md，改动前先与 M01 对齐。
  */
 
-/** 账号：4–20 位字母、数字或下划线。 */
+/** 注册账号：4–20 位字母、数字或下划线。 */
 export const ACCOUNT_PATTERN = /^[A-Za-z0-9_]{4,20}$/
 export const ACCOUNT_MIN_LENGTH = 4
 export const ACCOUNT_MAX_LENGTH = 20
+export const LOGIN_ACCOUNT_MAX_LENGTH = 32
 
 /** 密码：8–32 位，且同时包含字母和数字。 */
 export const PASSWORD_MIN_LENGTH = 8
@@ -39,7 +40,8 @@ export function validateRequired(value: string, label: string): ValidationResult
   return null
 }
 
-export function validateAccount(value: string): ValidationResult {
+export function validateAccount(input: string): ValidationResult {
+  const value = input.trim()
   const required = validateRequired(value, '账号')
   if (required) {
     return required
@@ -51,6 +53,16 @@ export function validateAccount(value: string): ValidationResult {
     return '账号只能包含字母、数字和下划线'
   }
   return null
+}
+
+/** 兼容此前已注册的账号，注册表单仍使用 validateAccount。 */
+export function validateLoginAccount(input: string): ValidationResult {
+  const value = input.trim()
+  if (!value) return '请输入账号'
+  if (value.length < 3 || value.length > LOGIN_ACCOUNT_MAX_LENGTH) {
+    return `账号长度为 3–${LOGIN_ACCOUNT_MAX_LENGTH} 位`
+  }
+  return /^[A-Za-z0-9_]+$/.test(value) ? null : '账号只能包含字母、数字和下划线'
 }
 
 /** 登录时只做必填与长度校验，具体强度由服务端判定，避免旧账号被前端拦住。 */

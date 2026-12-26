@@ -16,7 +16,7 @@ import { ROUTES } from '@/config/routes'
 import { authStore } from '@/stores/auth'
 import { toastSuccess } from '@/utils/feedback'
 import { decodeRouteParam, navigateAfterLogin, openRoute } from '@/utils/navigate'
-import { validateAccount, validateLoginPassword } from '@/utils/validate'
+import { LOGIN_ACCOUNT_MAX_LENGTH, validateLoginAccount, validateLoginPassword } from '@/utils/validate'
 
 type FieldKey = 'account' | 'password'
 
@@ -32,7 +32,7 @@ onLoad((options) => {
 })
 
 function validateField(key: FieldKey): string {
-  return (key === 'account' ? validateAccount(form.account) : validateLoginPassword(form.password)) ?? ''
+  return (key === 'account' ? validateLoginAccount(form.account) : validateLoginPassword(form.password)) ?? ''
 }
 
 function handleBlur(key: FieldKey): void {
@@ -90,9 +90,9 @@ function browseWithoutLogin(): void {
         <FormField
           v-model="form.account"
           label="账号"
-          placeholder="4–20 位字母、数字或下划线"
+          placeholder="请输入账号"
           required
-          :maxlength="20"
+          :maxlength="LOGIN_ACCOUNT_MAX_LENGTH"
           :error="errors.account"
           @update:model-value="clearError('account')"
           @blur="handleBlur('account')"

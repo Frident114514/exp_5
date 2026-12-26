@@ -129,8 +129,9 @@ class AuthIntegrationTest {
     @Test
     void adminListsLiteralKeywordsWithPaginationAndNoSecrets() {
         String admin = account(); authService.initializeAdmin(admin, PASSWORD, "管理员");
-        String token = token(admin); String prefix = account();
-        register(prefix + "a"); register(prefix + "b");
+        String token = token(admin); String prefix = account().substring(0, 19);
+        expect(register(prefix + "a"), HttpStatus.CREATED, "OK");
+        expect(register(prefix + "b"), HttpStatus.CREATED, "OK");
         var result = get("/admin/users?keyword="+prefix+"&page=1&pageSize=1", token);
         expect(result, HttpStatus.OK, "OK");
         var data = result.getBody().path("data");
@@ -625,8 +626,31 @@ class AuthIntegrationTest {
         expect(get("/admin/users", token(account)), HttpStatus.FORBIDDEN, "FORBIDDEN");
     }
 
+    @Test
+    void registrationChecksNormalizedBoundsAndExistingAccountsCanStillSignIn() {
+        for (String invalid : java.util.List.of("  abc  ", "x".repeat(21), "bad!")) {
+            expect(register(invalid), HttpStatus.BAD_REQUEST, "VALIDATION_ERROR");
+        }
+        String shortest = account().substring(2, 6);
+        String longest = account();
+        for (String name : java.util.List.of(shortest, longest)) {
+            var created = register("  " + name.toUpperCase(Locale.ROOT) + "  ");
+            expect(created, HttpStatus.CREATED, "OK");
+            assertThat(created.getBody().path("data").path("account").asText()).isEqualTo(name);
+            expect(login(name, PASSWORD), HttpStatus.OK, "OK");
+        }
+        // Simulate pre-existing users at both historical length limits.
+        for (String legacy : java.util.List.of(account().substring(2, 5), "legacy_user_" + account())) {
+            String source = account();
+            expect(register(source), HttpStatus.CREATED, "OK");
+            assertThat(db.update("UPDATE users SET account=? WHERE account=?", legacy, source)).isOne();
+            expect(login(legacy, PASSWORD), HttpStatus.OK, "OK");
+            expect(login(legacy, "Wrong-password-01"), HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED");
+        }
+    }
+
     private static String account() {
-        return "t_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+        return "t_" + UUID.randomUUID().toString().replace("-", "").substring(0, 18);
     }
 
     private ResponseEntity<JsonNode> register(String account) {

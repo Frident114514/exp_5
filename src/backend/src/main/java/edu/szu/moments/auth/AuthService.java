@@ -22,7 +22,9 @@ import java.util.regex.Pattern;
 
 @Service
 class AuthService {
-    private static final Pattern ACCOUNT = Pattern.compile("[A-Za-z0-9_]{3,32}");
+    private static final Pattern REGISTRATION_ACCOUNT = Pattern.compile("[A-Za-z0-9_]{4,20}");
+    // Preserve sign-in and admin startup for accounts created before the registration limit.
+    private static final Pattern EXISTING_ACCOUNT = Pattern.compile("[A-Za-z0-9_]{3,32}");
     private static final Duration TOKEN_TTL = Duration.ofHours(12);
 
     private final UserRepository users;
@@ -41,9 +43,9 @@ class AuthService {
     }
 
     UserProfile register(AuthController.Registration request) {
-        String account = normalizeAccount(request.account());
+        String account = normalizeAccount(request.account(), REGISTRATION_ACCOUNT);
         if (account == null) {
-            throw invalid("账号须为 3–32 个英文字母、数字或下划线");
+            throw invalid("账号须为 4–20 个英文字母、数字或下划线");
         }
         if (!validPassword(request.password())) {
             throw invalid("密码至少 8 个字符，UTF-8 编码最长 72 字节，且不能全为空白");
@@ -68,7 +70,7 @@ class AuthService {
 
     @Transactional
     public AuthController.LoginResult login(AuthController.Credentials request) {
-        String account = normalizeAccount(request.account());
+        String account = normalizeAccount(request.account(), EXISTING_ACCOUNT);
         // Invalid credential shapes use the same response as unknown accounts and wrong passwords.
         if (account == null || !validPassword(request.password())) {
             throw badCredentials();
@@ -105,7 +107,7 @@ class AuthService {
 
     @Transactional
     public void initializeAdmin(String rawAccount, String password, String rawNickname) {
-        String account = normalizeAccount(rawAccount);
+        String account = normalizeAccount(rawAccount, EXISTING_ACCOUNT);
         if (account == null || !validPassword(password)) {
             throw new IllegalStateException("Invalid administrator account or password configuration");
         }
@@ -125,10 +127,10 @@ class AuthService {
         users.saveAndFlush(user);
     }
 
-    private static String normalizeAccount(String raw) {
+    private static String normalizeAccount(String raw, Pattern rule) {
         if (raw == null) return null;
         String account = raw.strip();
-        return ACCOUNT.matcher(account).matches() ? account.toLowerCase(Locale.ROOT) : null;
+        return rule.matcher(account).matches() ? account.toLowerCase(Locale.ROOT) : null;
     }
 
     private static boolean validPassword(String value) {

@@ -8,6 +8,7 @@ import {
   countChars,
   firstError,
   validateAccount,
+  validateLoginAccount,
   validateLoginPassword,
   validateNewPassword,
   validateNickname,
@@ -46,6 +47,23 @@ describe('validateAccount', () => {
     expect(validateAccount('中文账号')).toBe('账号只能包含字母、数字和下划线')
     expect(validateAccount('user name')).toBe('账号只能包含字母、数字和下划线')
     expect(validateAccount('user-01')).toBe('账号只能包含字母、数字和下划线')
+  })
+})
+
+describe('validateLoginAccount', () => {
+  it('兼容原有账号，注册仍限制为 4–20 位', () => {
+    for (const n of [3, 21, 32]) {
+      expect(validateLoginAccount('a'.repeat(n))).toBeNull()
+      expect(validateAccount('a'.repeat(n))).toContain('账号长度')
+    }
+    expect(validateAccount('  SZV1  ')).toBeNull()
+    expect(validateLoginAccount(' Ab_1 ')).toBeNull()
+  })
+
+  it('拒绝空白、超出历史范围及非法字符', () => {
+    for (const name of ['  ', 'ab', 'z'.repeat(33), 'a-b', 'a b']) {
+      expect(validateLoginAccount(name)).not.toBeNull()
+    }
   })
 })
 

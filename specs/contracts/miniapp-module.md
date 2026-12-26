@@ -113,7 +113,8 @@ Mixin：`card($padding)`、`ellipsis`、`ellipsis-lines($lines)`、`flex-center`
 
 | 字段 | 规则 | 函数 |
 | --- | --- | --- |
-| 账号 | 4–20 位字母、数字或下划线 | `validateAccount` |
+| 注册账号 | 4–20 位英文字母、数字或下划线 | `validateAccount` |
+| 登录账号 | 3–32 位，字符集同注册，兼容已有账号 | `validateLoginAccount` |
 | 登录密码 | 仅必填 + 不超过 32 位（不拦历史弱密码） | `validateLoginPassword` |
 | 注册/改密密码 | 8–32 位，含字母和数字，不含空白 | `validatePasswordStrength` |
 | 确认密码 | 与首次输入一致 | `validatePasswordConfirm` |
@@ -255,7 +256,7 @@ await createComment(post.id, { content: '拍得真好' })
 | 编号 | 事项 | 责任方 | 当前处理 |
 | --- | --- | --- | --- |
 | Q1 | 改密请求字段名是否为 `oldPassword` / `newPassword` | M01 | 按此实现，联调时确认；若改为其他名字只改 `api/types.ts` |
-| Q2 | 账号规则（4–20 位字母数字下划线）与密码规则（8–32 位含字母数字）服务端是否一致 | M01 | 前端预校验按此实现，服务端更严格时以服务端提示为准 |
+| Q2 | 密码规则（8–32 位含字母数字）服务端是否一致 | M01 | 前端预校验按此实现，服务端更严格时以服务端提示为准 |
 | Q3 | 登录响应 `user` 是否包含 `role`、`status` | M01 | 已按包含实现类型，缺失 `role` 时前端按 `USER` 处理并隐藏管理入口 |
 | Q4 | 注册成功后是否直接返回登录令牌 | M01 | 按 `api.md` 仅返回用户资料，注册成功后跳登录页 |
 | Q5 | 广场列表的卡片字段与评分摘要为空时的展示 | M02、M07 | M07 在实现时按 `rating: null` / `count: 0` 处理，不显示伪造的 0 分 |

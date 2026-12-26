@@ -7,6 +7,8 @@
 - [0003 M03 媒体模块组织与跨模块对接](0003-m03-media-storage-and-module.md)：媒体安全存储、Range 读取、异常清理及与 M02 端口直接联调的模块组织方案。
 - [0004 M05 小程序工程组织、公共层与状态管理](0004-m05-miniapp-engineering-and-shared-layer.md)：uni-app CLI 工程、轻量登录态 store、`uni.scss` 令牌与路由双重登记的选择及影响。
 
+- [0005 账号注册与登录](0005-account-length.md) 统一新注册范围，保留历史账号的登录能力。
+
 ## 记录方式
 
 重要技术或产品选择每项写一个 Markdown 文件，例如 `0001-tech-stack.md`。先记录问题、选项和原因，再将状态改为“已决定”。
