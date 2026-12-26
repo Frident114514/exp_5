@@ -1,0 +1,8 @@
+﻿场景,原始编号,用户故事,功能设计,架构设计,白盒用例,黑盒用例或补充检查,原始证据,适用范围与结论
+评分与修改,U05、实验六 16/17、H01,US-M04-01,FD-M04-01,AD-M04-01,WB-M04-01～06,BB-M04-01、02、05～10,http.jsonl B01～B09R；finish.jsonl X03；update.json；interaction.csv,接口与 H5 改分后人数不变，拒绝无效评分
+点赞与撤赞,H01、W3-M04-01,US-M04-02,FD-M04-02,AD-M04-02,未单列,L1～L5、K0～K1R1,http.jsonl、finish.jsonl、browser.json、测试证据/README.md 的 NET01,本机并发及 H5 通过。首轮公网 2 次 503，后续公网复测通过（M04 确认）
+图文评论,U05、实验六 18、H02/H03,US-M04-03,FD-M04-03,AD-M04-03,未单列,BB-M04-03、04、11、12,http.jsonl C01～C05、P1、P2；browser.json,接口去重和分页通过，H5 回看图文评论
+热帖周榜,W3-M04-01,US-M04-04,FD-M04-04,AD-M04-04,未单列,W01、X07,http.jsonl、finish.jsonl、browser.json,热度 6，删帖后当前周榜为空
+菜品与老师月榜,W3-M04-02/03,US-M04-05,FD-M04-05,AD-M04-05,未单列,D0、D4～D8、T0、T4～T8、X06,http.jsonl、finish.jsonl、browser.json,门槛和关联差异已验证，关联调用经 HTTP
+本人互动成就,H05,US-M04-06,FD-M04-06,AD-M04-06,未单列,S9～S12、X04,http.jsonl、finish.jsonl、browser.json,评论 9 至 10 触发称号，删帖后撤回
+创作足迹统计,H04、FD-M01-07,US-M01-07,FD-M04-07,AD-M04-07,未单列,FWEEK、FMONTH、FALL、FDAY、X05,http.jsonl、finish.jsonl、browser.json、stats.csv,三范围回读、拒绝 DAY、删帖回算及双时区复测

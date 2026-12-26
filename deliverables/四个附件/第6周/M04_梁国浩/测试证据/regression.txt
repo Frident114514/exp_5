@@ -1,0 +1,41 @@
+a2ead38　Spring Boot 主工程，临时独立 MySQL。所有轮次均从独立空库执行。
+sh ./mvnw -B -ntp verify
+首轮昵称不符合测试断言。复测按 verify_mysql.ps1 使用 Verification admin。
+
+TZ=Asia/Shanghai  首轮
+expected: "Verification admin"
+ but was: "审核员"
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in edu.szu.moments.interaction.PostStatsTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.832 s -- in edu.szu.moments.media.MediaMainAppIntegrationTest
+[ERROR]   AuthIntegrationTest.startupAdminUsesEnvironmentWithoutExposingCredentials:52 
+expected: "Verification admin"
+ but was: "审核员"
+[ERROR] Tests run: 155, Failures: 1, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+[INFO] Finished at: 2026-12-26T14:58:35+08:00
+
+TZ=UTC  首轮
+expected: "Verification admin"
+ but was: "审核员"
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in edu.szu.moments.interaction.PostStatsTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.491 s -- in edu.szu.moments.media.MediaMainAppIntegrationTest
+[ERROR]   AuthIntegrationTest.startupAdminUsesEnvironmentWithoutExposingCredentials:52 
+expected: "Verification admin"
+ but was: "审核员"
+[ERROR] Tests run: 155, Failures: 1, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+[INFO] Finished at: 2026-12-26T07:00:20Z
+
+TZ=Asia/Shanghai  复测
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in edu.szu.moments.interaction.PostStatsTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.466 s -- in edu.szu.moments.media.MediaMainAppIntegrationTest
+[INFO] Tests run: 155, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-26T15:02:05+08:00
+
+TZ=UTC  复测
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in edu.szu.moments.interaction.PostStatsTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.538 s -- in edu.szu.moments.media.MediaMainAppIntegrationTest
+[INFO] Tests run: 155, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-26T07:03:49Z
