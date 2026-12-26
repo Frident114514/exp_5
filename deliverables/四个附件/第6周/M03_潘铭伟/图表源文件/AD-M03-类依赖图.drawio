@@ -1,0 +1,54 @@
+<mxfile host="app.diagrams.net"><diagram id="ca16f42b" name="M03"><mxGraphModel dx="1400" dy="900" grid="0" page="1" pageScale="1" pageWidth="1120" pageHeight="650" background="#ffffff"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="c1" value="MediaController
+上传 / 内容读取" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="30" y="70" width="215" height="66" as="geometry"/></mxCell>
+    <mxCell id="c2" value="MediaInspector
+16 字节魔数校验" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="30" y="165" width="215" height="66" as="geometry"/></mxCell>
+    <mxCell id="c3" value="MediaService
+upload / 发布校验" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="30" y="260" width="215" height="66" as="geometry"/></mxCell>
+    <mxCell id="c4" value="MediaStorage
+FileChannel 有界流" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="30" y="355" width="215" height="66" as="geometry"/></mxCell>
+    <mxCell id="c5" value="MediaRepository
+media 表持久化" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="30" y="450" width="215" height="66" as="geometry"/></mxCell>
+    <mxCell id="t1" value="ThumbnailService
+480px 缩略图" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="290" y="355" width="200" height="66" as="geometry"/></mxCell>
+    <mxCell id="t2" value="VideoStreamService
+封面与 Range 播放" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="290" y="450" width="200" height="66" as="geometry"/></mxCell>
+    <mxCell id="t3" value="M02 PostAccess
+可见性校验" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="290" y="545" width="200" height="66" as="geometry"/></mxCell>
+    <mxCell id="s1" value="SiteSearchController
+搜索 / 热搜 / 建议" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="545" y="70" width="215" height="66" as="geometry"/></mxCell>
+    <mxCell id="s2" value="SiteSearchService
+检索与文案建议" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="545" y="165" width="215" height="66" as="geometry"/></mxCell>
+    <mxCell id="s3" value="SuggestionMediaResolver
+素材归属只读校验" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="545" y="260" width="215" height="66" as="geometry"/></mxCell>
+    <mxCell id="s4" value="LlmGatewayClient
+查询解析与建议" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="545" y="355" width="215" height="66" as="geometry"/></mxCell>
+    <mxCell id="s5" value="HotSearchStore
+时间窗与去重" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="545" y="450" width="215" height="66" as="geometry"/></mxCell>
+    <mxCell id="p1" value="PostcardController
+/latest · /postcards" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="840" y="70" width="230" height="66" as="geometry"/></mxCell>
+    <mxCell id="p2" value="PostcardService
+本周明信片生成" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="840" y="165" width="230" height="66" as="geometry"/></mxCell>
+    <mxCell id="p3" value="PostcardTextGenerator
+标题≤12 · 正文60~100" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="840" y="260" width="230" height="66" as="geometry"/></mxCell>
+    <mxCell id="p4" value="PostcardRepository
+GENERATING 占位" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="840" y="355" width="230" height="66" as="geometry"/></mxCell>
+    <mxCell id="db" value="MySQL 8.4
+media / memory_postcards" style="rounded=1;whiteSpace=wrap;html=1;fillColor=D5E8D4;strokeColor=6C8EBF;fontColor=2E6B32;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="840" y="545" width="230" height="66" as="geometry"/></mxCell>
+    <mxCell id="e0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="c1" target="c2"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e1" value="校验" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="c2" target="c3"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="c3" target="c4"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="c4" target="c5"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="c3" target="t1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="t1" target="t2"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="t2" target="t3"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="s1" target="s2"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="s2" target="s3"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="s3" target="s4"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="s4" target="s5"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="p1" target="p2"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="p2" target="p3"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="p3" target="p4"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="s5" target="db"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="p4" target="db"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>

@@ -1,0 +1,8 @@
+﻿功能,原编号,用户故事,产品设计,架构设计,白盒,黑盒,证据范围
+上传与归属绑定,U02/U03/T04,US-M03-01,FD-M03-01,AD-M03-01/02/05/06,WB-M03-01～08,BB-M03-01/06/07,2026-12-26 MediaInputAndRangeTest 17/17；云端 30/30 边界
+缩略图封面与视频读取,U02/X03/T04,US-M03-02,FD-M03-02,AD-M03-01/02/03/05/06,,BB-M03-02/03/08/09,week5-ffmpeg-retest 真实抽帧与 30/30 边界
+自然语言搜索与热搜,T05,US-M03-03,FD-M03-03,AD-M03-01/02/03/06,,BB-M03-04,SearchAndHotIntegrationTest 22/22
+文字与素材发布建议,第5周02/03,US-M03-04,FD-M03-04,AD-M03-01/02/03/06,,BB-M03-10,SuggestionBudget/MediaResolver；云端失败记录
+记忆明信片,第5周独立负责,US-M03-05,FD-M03-05,AD-M03-01/02/03/05/06,,BB-M03-05,PostcardIntegrationTest 14/14；MigrationUpgradeTest 1/1
+媒体存储运维,X03/T07,US-M03-06,FD-M03-06,AD-M03-01/02/04/06,,BB-M03-09,MediaIntegrationTest 12/12；cleanup-verify-final.json
+统一运行环境,N01,协作材料,,AD-M03-04,,,运行整改另开任务，按第6周指南06执行

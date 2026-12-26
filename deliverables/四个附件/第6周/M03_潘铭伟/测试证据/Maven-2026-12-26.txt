@@ -1,0 +1,23 @@
+执行日期：2026-12-26
+源码基线：GitHub main 326eaeee7d6abc3416a009e8bf3bc548f693f99f
+环境：Windows 11、JDK 21（C:/Program Files/Java/jdk-21）、Maven Wrapper 3.9.x、Spring Boot 3.5.16、Flyway + H2（MODE=MySQL）
+前置：cd src/backend/modules/posts && ../../mvnw.cmd -B -ntp -DskipTests install（BUILD SUCCESS）
+命令：cd src/backend/modules/media && JAVA_HOME="C:/Program Files/Java/jdk-21" ../../mvnw.cmd -B -ntp test
+
+结果：Tests run: 88, Failures: 0, Errors: 0, Skipped: 5 — BUILD SUCCESS（Total time 31.238 s）
+
+分类结果（surefire/ 下 XML 与 txt 一一对应）：
+LlmGatewayHttpTest                    4 run, 0 fail, 0 error, 0 skip
+MediaInnovationUnitTest               4 run, 0 fail, 0 error, 0 skip
+MediaInputAndRangeTest               17 run, 0 fail, 0 error, 0 skip
+MediaIntegrationTest                 12 run, 0 fail, 0 error, 0 skip
+PostcardIntegrationTest              14 run, 0 fail, 0 error, 0 skip
+PostcardMigrationUpgradeTest          1 run, 0 fail, 0 error, 0 skip
+SearchAndHotIntegrationTest          22 run, 0 fail, 0 error, 0 skip
+SuggestionBudgetTest                  3 run, 0 fail, 0 error, 0 skip
+SuggestionMediaResolverTest           6 run, 0 fail, 0 error, 0 skip
+RealFfmpegFrameExtractionTest         3 run, 0 fail, 0 error, 3 skip（条件实测默认跳过）
+RealGatewayMultimodalProbeTest        1 run, 0 fail, 0 error, 1 skip（条件实测默认跳过）
+RealServiceSampleSeriesTest           1 run, 0 fail, 0 error, 1 skip（条件实测默认跳过）
+
+适用范围：当前版本本机自动化，不等同真实 MySQL 8.4、Linux 多实例并发、云端网关稳定性或微信真机通过。

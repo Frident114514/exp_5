@@ -1,0 +1,37 @@
+<mxfile host="app.diagrams.net"><diagram id="130ae2f5" name="M03"><mxGraphModel dx="1400" dy="900" grid="0" page="1" pageScale="1" pageWidth="1100" pageHeight="640" background="#ffffff"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="a1" value="登录用户上传
+POST /api/v1/media" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="40" y="80" width="150" height="56" as="geometry"/></mxCell>
+    <mxCell id="d1" value="非空且
+体积合规？" style="rhombus;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="230" y="72" width="140" height="72" as="geometry"/></mxCell>
+    <mxCell id="x1" value="400 / 413
+无磁盘残留" style="rounded=1;whiteSpace=wrap;html=1;fillColor=F8CECC;strokeColor=6C8EBF;fontColor=7B2C26;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="230" y="195" width="150" height="56" as="geometry"/></mxCell>
+    <mxCell id="d2" value="魔数/MIME/扩展名
+一致且受支持？" style="rhombus;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="410" y="72" width="150" height="72" as="geometry"/></mxCell>
+    <mxCell id="x2" value="415
+拒绝伪装格式" style="rounded=1;whiteSpace=wrap;html=1;fillColor=F8CECC;strokeColor=6C8EBF;fontColor=7B2C26;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="410" y="195" width="150" height="56" as="geometry"/></mxCell>
+    <mxCell id="a2" value="生成 yyyy/MM/dd/
+{uuid}.{ext} 并写入" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="600" y="80" width="170" height="56" as="geometry"/></mxCell>
+    <mxCell id="a3" value="写 media 表
+status=PENDING" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="810" y="80" width="170" height="56" as="geometry"/></mxCell>
+    <mxCell id="a4" value="M02 PostService
+同事务绑定 ACTIVE" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="810" y="210" width="170" height="56" as="geometry"/></mxCell>
+    <mxCell id="d3" value="ACTIVE 且父动态/
+作者可见？" style="rhombus;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="600" y="320" width="160" height="72" as="geometry"/></mxCell>
+    <mxCell id="x3" value="404
+不泄露未发布媒体" style="rounded=1;whiteSpace=wrap;html=1;fillColor=F8CECC;strokeColor=6C8EBF;fontColor=7B2C26;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="390" y="370" width="150" height="56" as="geometry"/></mxCell>
+    <mxCell id="a5" value="200 / 206 有界流式返回
+缩略图 / HLS / ETag 304" style="rounded=1;whiteSpace=wrap;html=1;fillColor=D5E8D4;strokeColor=6C8EBF;fontColor=2E6B32;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="780" y="370" width="200" height="56" as="geometry"/></mxCell>
+    <mxCell id="a6" value="MediaCleanupTask
+24h 超时未绑定 PENDING 清理" style="rounded=1;whiteSpace=wrap;html=1;fillColor=DAE8FC;strokeColor=6C8EBF;fontColor=1A1A1A;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="450" y="510" width="250" height="60" as="geometry"/></mxCell>
+    <mxCell id="e0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="a1" target="d1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e1" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="d1" target="x1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e2" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="d1" target="d2"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e3" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="d2" target="x2"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e4" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="d2" target="a2"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="a2" target="a3"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e6" value="发布动态" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="a3" target="a4"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e7" value="GET /content" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="a4" target="d3"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e8" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="d3" target="x3"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e9" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="d3" target="a5"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e10" value="未绑定超 24h" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=333333;fontColor=1A1A1A;fontSize=14;" edge="1" parent="1" source="a3" target="a6"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>
