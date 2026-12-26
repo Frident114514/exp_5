@@ -1,0 +1,13 @@
+flowchart TD
+ S[开始：PostFilter.status kind,status] --> D1{status==null?}
+ D1 -- 是 --> R1[return StatusFilter parsedKind,null]
+ D1 -- 否 --> D2{status.isBlank()?}
+ D2 -- 是 --> R1
+ D2 -- 否 --> N3[byLabel=PostStatus.fromLabel status]
+ N3 --> D3{byLabel!=null?}
+ D3 -- 否 --> D5
+ D3 -- 是 --> D4{parsedKind==null?}
+ D4 -- 是 --> A4[parsedKind=byLabel.kind] --> D5
+ D4 -- 否 --> D5{parsedKind==NORMAL?}
+ D5 -- 是 --> R400[throw 400 VALIDATION_ERROR]
+ D5 -- 否 --> R2[return StatusFilter parsedKind, PostStatus.parse]

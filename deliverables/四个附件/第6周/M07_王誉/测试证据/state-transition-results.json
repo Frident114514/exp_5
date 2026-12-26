@@ -1,0 +1,525 @@
+{
+  "generatedAt": "2026-12-21T13:02:40.663Z",
+  "environment": {
+    "base": "https://iz6zu9k0toofjez.tail68f89b.ts.net",
+    "api": "https://iz6zu9k0toofjez.tail68f89b.ts.net/api/v1",
+    "runId": "m07w5_20261221",
+    "tag": "M07W5_20261221",
+    "author": {
+      "id": 6,
+      "account": "m07w5_a_20261221",
+      "nickname": "M07第5周作者",
+      "role": "USER",
+      "avatarUrl": null
+    },
+    "reader": {
+      "id": 7,
+      "account": "m07w5_r_20261221",
+      "nickname": "M07第5周读者",
+      "role": "USER",
+      "avatarUrl": null
+    },
+    "note": "共享云端公网入口；提交版本未由服务端暴露。实际观察：statusText、图片评论、post-stats 已可用。"
+  },
+  "steps": [
+    {
+      "name": "HELP 非作者 RESOLVE 被拒绝",
+      "request": {
+        "method": "PATCH",
+        "path": "/help-requests/27/status",
+        "body": {
+          "action": "RESOLVE"
+        }
+      },
+      "response": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "message": "只有作者可以标记求助已解决",
+        "data": null
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "HELP 非法动作 REOPEN 被拒绝",
+      "request": {
+        "method": "PATCH",
+        "path": "/help-requests/27/status",
+        "body": {
+          "action": "REOPEN"
+        }
+      },
+      "response": {
+        "status": 400,
+        "code": "VALIDATION_ERROR",
+        "message": "求助状态动作只支持 RESOLVE",
+        "data": null
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "HELP UNRESOLVED -> RESOLVED",
+      "request": {
+        "method": "PATCH",
+        "path": "/help-requests/27/status",
+        "body": {
+          "action": "RESOLVE"
+        }
+      },
+      "response": {
+        "status": 200,
+        "code": "OK",
+        "message": "",
+        "data": {
+          "postId": 27,
+          "status": "RESOLVED",
+          "resolvedAt": "2026-12-21T13:02:59.334028500Z",
+          "resolvedBy": 6,
+          "createdAt": "2026-12-21T13:02:35.761598Z",
+          "updatedAt": "2026-12-21T13:02:59.334028500Z",
+          "statusText": "已解决"
+        }
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "HELP 已解决后重复 RESOLVE 被拒绝",
+      "request": {
+        "method": "PATCH",
+        "path": "/help-requests/27/status",
+        "body": {
+          "action": "RESOLVE"
+        }
+      },
+      "response": {
+        "status": 409,
+        "code": "CONFLICT",
+        "message": "求助已解决，不能重新打开；请发布新动态",
+        "data": null
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "HELP 终态后详情与互斥状态",
+      "request": {
+        "method": "GET",
+        "path": "/help-requests/27",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "code": "OK",
+        "message": "",
+        "data": {
+          "postId": 27,
+          "status": "RESOLVED",
+          "resolvedAt": "2026-12-21T13:02:59.334029Z",
+          "resolvedBy": 6,
+          "createdAt": "2026-12-21T13:02:35.761598Z",
+          "updatedAt": "2026-12-21T13:02:59.334029Z",
+          "statusText": "已解决"
+        }
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "已解决求助（带图评论）仍为已解决",
+      "request": {
+        "method": "GET",
+        "path": "/posts/3",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "code": "OK",
+        "message": "",
+        "data": {
+          "id": 3,
+          "author": {
+            "id": 6,
+            "nickname": "M07第5周作者",
+            "avatarUrl": null
+          },
+          "text": "M07W5_20261221 探针求助",
+          "media": [
+            {
+              "id": 3,
+              "type": "IMAGE",
+              "url": "/api/v1/media/3/content",
+              "previewUrl": "/api/v1/media/3/thumbnail"
+            }
+          ],
+          "tags": [
+            "M07W5_20261221"
+          ],
+          "createdAt": "2026-12-21T12:51:49.299650Z",
+          "updatedAt": "2026-12-21T12:54:38.048762Z",
+          "rating": {
+            "average": null,
+            "count": 0
+          },
+          "likeCount": 0,
+          "commentCount": 1,
+          "liked": false,
+          "myRating": null,
+          "kind": "HELP",
+          "aidStatus": "RESOLVED",
+          "visibilityStatus": "PUBLIC",
+          "businessStatus": "RESOLVED",
+          "statusText": "已解决"
+        }
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "失物 非作者 RESOLVE 被拒绝",
+      "request": {
+        "method": "PATCH",
+        "path": "/mutual-aid/posts/44/status",
+        "body": {
+          "action": "RESOLVE"
+        }
+      },
+      "response": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "message": "只有作者可以变更失物状态",
+        "data": null
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "失物 非法动作 REOPEN 被拒绝",
+      "request": {
+        "method": "PATCH",
+        "path": "/mutual-aid/posts/44/status",
+        "body": {
+          "action": "REOPEN"
+        }
+      },
+      "response": {
+        "status": 400,
+        "code": "VALIDATION_ERROR",
+        "message": "失物状态动作只支持 RESOLVE 或 CLOSE",
+        "data": null
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "失物 寻找中 -> 已找回",
+      "request": {
+        "method": "PATCH",
+        "path": "/mutual-aid/posts/44/status",
+        "body": {
+          "action": "RESOLVE"
+        }
+      },
+      "response": {
+        "status": 200,
+        "code": "OK",
+        "message": "",
+        "data": {
+          "postId": 44,
+          "authorId": 6,
+          "kind": "LOST_FOUND",
+          "helpStatus": null,
+          "aidStatus": null,
+          "appointmentId": 16,
+          "businessStatus": "RESOLVED",
+          "capacity": 2,
+          "approvedCount": 0,
+          "arrivedCount": 0,
+          "registrationGap": 2,
+          "arrivalGap": 2,
+          "gapStatus": "RESOLVED",
+          "actions": [],
+          "statusText": "已找回"
+        }
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "失物 已找回后再次 CLOSE 被拒绝",
+      "request": {
+        "method": "PATCH",
+        "path": "/mutual-aid/posts/44/status",
+        "body": {
+          "action": "CLOSE"
+        }
+      },
+      "response": {
+        "status": 409,
+        "code": "CONFLICT",
+        "message": "已解决或已关闭的失物为终态，不能重开",
+        "data": null
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "失物 寻找中 -> 已关闭",
+      "request": {
+        "method": "PATCH",
+        "path": "/mutual-aid/posts/45/status",
+        "body": {
+          "action": "CLOSE"
+        }
+      },
+      "response": {
+        "status": 200,
+        "code": "OK",
+        "message": "",
+        "data": {
+          "postId": 45,
+          "authorId": 6,
+          "kind": "LOST_FOUND",
+          "helpStatus": null,
+          "aidStatus": null,
+          "appointmentId": 17,
+          "businessStatus": "CLOSED",
+          "capacity": 2,
+          "approvedCount": 0,
+          "arrivedCount": 0,
+          "registrationGap": 2,
+          "arrivalGap": 2,
+          "gapStatus": "CLOSED",
+          "actions": [],
+          "statusText": "已关闭"
+        }
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "失物 已关闭后再次 RESOLVE 被拒绝",
+      "request": {
+        "method": "PATCH",
+        "path": "/mutual-aid/posts/45/status",
+        "body": {
+          "action": "RESOLVE"
+        }
+      },
+      "response": {
+        "status": 409,
+        "code": "CONFLICT",
+        "message": "已解决或已关闭的失物为终态，不能重开",
+        "data": null
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "缺人 审核通过进入已满员",
+      "request": {
+        "method": "PATCH",
+        "path": "/appointments/12/registrations/1",
+        "body": {
+          "action": "APPROVE"
+        }
+      },
+      "response": {
+        "status": 200,
+        "code": "OK",
+        "message": "",
+        "data": {
+          "id": 1,
+          "appointmentId": 12,
+          "applicantId": 7,
+          "status": "APPROVED",
+          "cancelSource": null,
+          "createdAt": "2026-12-21T13:03:15.088761Z",
+          "reviewedAt": "2026-12-21T13:03:15.628228400Z",
+          "cancelledAt": null,
+          "updatedAt": "2026-12-21T13:03:15.628228400Z",
+          "conditionVersion": 1,
+          "submittedConditions": {
+            "allowedAccounts": [],
+            "allowedUserIds": [],
+            "conditionNote": null
+          },
+          "applicantNote": null,
+          "closeReason": null
+        }
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "缺人 OPEN 保持写（写负载使用）",
+      "request": {
+        "method": "PATCH",
+        "path": "/appointments/11/status",
+        "body": {
+          "status": "OPEN"
+        }
+      },
+      "response": {
+        "status": 200,
+        "code": "OK",
+        "message": "",
+        "data": {
+          "id": 11,
+          "postId": 39,
+          "authorId": 6,
+          "kind": "HELP_WANTED",
+          "publishAt": "2026-12-21T12:02:40.665Z",
+          "deadline": "2026-12-28T13:02:40.665Z",
+          "capacity": 2,
+          "approvedCount": 0,
+          "pendingCount": 0,
+          "remainingCount": 2,
+          "visibilityStatus": "PUBLIC",
+          "businessStatus": "OPEN",
+          "conditions": {
+            "allowedAccounts": [],
+            "allowedUserIds": [],
+            "conditionNote": null
+          },
+          "createdAt": "2026-12-21T13:02:50.457272Z",
+          "updatedAt": "2026-12-21T13:03:16.617278100Z",
+          "arrivedCount": 0,
+          "registrationGap": 2,
+          "arrivalGap": 2,
+          "gapStatus": "OPEN",
+          "conditionVersion": 1,
+          "itemInventory": 0,
+          "pendingHoldsSlot": false,
+          "slotPolicyNotice": "审核通过后才占名额",
+          "registrationNotice": "审核通过后才占名额",
+          "statusText": "招募中"
+        }
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "缺人 非作者改状态被拒绝",
+      "request": {
+        "method": "PATCH",
+        "path": "/appointments/13/status",
+        "body": {
+          "status": "CLOSED"
+        }
+      },
+      "response": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "message": "只能管理本人预约",
+        "data": null
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "缺人 招募中 -> 已结束",
+      "request": {
+        "method": "PATCH",
+        "path": "/appointments/13/status",
+        "body": {
+          "status": "CLOSED"
+        }
+      },
+      "response": {
+        "status": 200,
+        "code": "OK",
+        "message": "",
+        "data": {
+          "id": 13,
+          "postId": 41,
+          "authorId": 6,
+          "kind": "HELP_WANTED",
+          "publishAt": "2026-12-21T12:02:40.665Z",
+          "deadline": "2026-12-28T13:02:40.665Z",
+          "capacity": 2,
+          "approvedCount": 0,
+          "pendingCount": 0,
+          "remainingCount": 2,
+          "visibilityStatus": "PUBLIC",
+          "businessStatus": "CLOSED",
+          "conditions": {
+            "allowedAccounts": [],
+            "allowedUserIds": [],
+            "conditionNote": null
+          },
+          "createdAt": "2026-12-21T13:02:51.403816Z",
+          "updatedAt": "2026-12-21T13:03:17.565214100Z",
+          "arrivedCount": 0,
+          "registrationGap": 2,
+          "arrivalGap": 2,
+          "gapStatus": "CLOSED",
+          "conditionVersion": 1,
+          "itemInventory": 0,
+          "pendingHoldsSlot": false,
+          "slotPolicyNotice": "审核通过后才占名额",
+          "registrationNotice": "审核通过后才占名额",
+          "statusText": "已结束"
+        }
+      },
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "缺人 已结束不能重开",
+      "request": {
+        "method": "PATCH",
+        "path": "/appointments/13/status",
+        "body": {
+          "status": "OPEN"
+        }
+      },
+      "response": {
+        "status": 409,
+        "code": "CONFLICT",
+        "message": "已关闭或已解决的预约为终态，不能重新打开",
+        "data": null
+      },
+      "pass": true,
+      "detail": null
+    }
+  ],
+  "concurrent": [
+    {
+      "name": "HELP 并发 RESOLVE",
+      "postId": 28,
+      "statuses": [
+        200,
+        409
+      ],
+      "expected": "一个 200、一个 409",
+      "pass": true,
+      "final": "已解决"
+    },
+    {
+      "name": "失物 并发 RESOLVE",
+      "postId": 46,
+      "statuses": [
+        409,
+        200
+      ],
+      "expected": "一个 200、一个 409",
+      "pass": true,
+      "final": "已找回"
+    },
+    {
+      "name": "缺人 并发 CLOSED",
+      "postId": 42,
+      "appointmentId": 14,
+      "statuses": [
+        200,
+        409
+      ],
+      "expected": "一个 200、一个 409",
+      "pass": true,
+      "final": "已结束"
+    }
+  ],
+  "findings": []
+}

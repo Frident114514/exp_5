@@ -1,0 +1,742 @@
+{
+  "generatedAt": "2026-12-17T12:22:14.042Z",
+  "environment": {
+    "api": "http://10.168.72.228:8080/api/v1",
+    "host": "http://10.168.72.228:8080",
+    "tag": "M07状态回归",
+    "account": "m07_wangyu",
+    "commenterAccount": "m07_reg_reader",
+    "authorUser": {
+      "id": 7,
+      "account": "m07_wangyu",
+      "nickname": "王誉M07",
+      "role": "USER",
+      "avatarUrl": null
+    },
+    "commenterUser": {
+      "id": 12,
+      "account": "m07_reg_reader",
+      "nickname": "M07回归读者",
+      "role": "USER",
+      "avatarUrl": null
+    }
+  },
+  "samples": [
+    {
+      "key": "help_unresolved",
+      "postId": 11,
+      "appointmentId": null,
+      "kind": "HELP",
+      "mediaId": 4,
+      "mediaUrl": "/api/v1/media/4/content",
+      "text": "M07状态回归样例 图书馆三楼需要借一支笔，有空的同学请留言。",
+      "tags": [
+        "M07状态回归"
+      ],
+      "commentId": 4,
+      "commentText": "M07回归样评论：help_unresolved",
+      "terminalAction": null,
+      "terminalResponse": null,
+      "postDetail": {
+        "status": 200,
+        "code": "OK",
+        "kind": "HELP",
+        "aidStatus": "UNRESOLVED",
+        "businessStatus": "UNRESOLVED",
+        "statusText": "未解决",
+        "visibilityStatus": "PUBLIC",
+        "mediaCount": 1,
+        "commentCount": 1
+      },
+      "comments": {
+        "status": 200,
+        "code": "OK",
+        "count": 1,
+        "containsPreparedComment": true
+      },
+      "mediaContent": {
+        "status": 200,
+        "contentType": null
+      }
+    },
+    {
+      "key": "help_resolved",
+      "postId": 12,
+      "appointmentId": null,
+      "kind": "HELP",
+      "mediaId": 5,
+      "mediaUrl": "/api/v1/media/5/content",
+      "text": "M07状态回归样例 图书馆三楼需要借一支笔，有空的同学请留言。",
+      "tags": [
+        "M07状态回归"
+      ],
+      "commentId": 5,
+      "commentText": "M07回归样评论：help_resolved",
+      "terminalAction": "RESOLVE_HELP",
+      "terminalResponse": {
+        "status": 200,
+        "code": "OK",
+        "message": ""
+      },
+      "postDetail": {
+        "status": 200,
+        "code": "OK",
+        "kind": "HELP",
+        "aidStatus": "RESOLVED",
+        "businessStatus": "RESOLVED",
+        "statusText": "已解决",
+        "visibilityStatus": "PUBLIC",
+        "mediaCount": 1,
+        "commentCount": 1
+      },
+      "comments": {
+        "status": 200,
+        "code": "OK",
+        "count": 1,
+        "containsPreparedComment": true
+      },
+      "mediaContent": {
+        "status": 200,
+        "contentType": null
+      }
+    },
+    {
+      "key": "wanted_recruiting",
+      "postId": 13,
+      "appointmentId": 1,
+      "kind": "HELP_WANTED",
+      "mediaId": 6,
+      "mediaUrl": "/api/v1/media/6/content",
+      "text": "M07状态回归样例 周六下午南门需要两名同学帮忙发放材料。",
+      "tags": [
+        "M07状态回归"
+      ],
+      "commentId": 6,
+      "commentText": "M07回归样评论：wanted_recruiting",
+      "terminalAction": null,
+      "terminalResponse": null,
+      "postDetail": {
+        "status": 200,
+        "code": "OK",
+        "kind": "HELP_WANTED",
+        "aidStatus": null,
+        "businessStatus": "OPEN",
+        "statusText": "招募中",
+        "visibilityStatus": "PUBLIC",
+        "mediaCount": 1,
+        "commentCount": 1
+      },
+      "comments": {
+        "status": 200,
+        "code": "OK",
+        "count": 1,
+        "containsPreparedComment": true
+      },
+      "mediaContent": {
+        "status": 200,
+        "contentType": null
+      }
+    },
+    {
+      "key": "wanted_ended",
+      "postId": 14,
+      "appointmentId": 2,
+      "kind": "HELP_WANTED",
+      "mediaId": 7,
+      "mediaUrl": "/api/v1/media/7/content",
+      "text": "M07状态回归样例 周六下午南门需要两名同学帮忙发放材料。",
+      "tags": [
+        "M07状态回归"
+      ],
+      "commentId": 7,
+      "commentText": "M07回归样评论：wanted_ended",
+      "terminalAction": "CLOSE_WANTED",
+      "terminalResponse": {
+        "status": 200,
+        "code": "OK",
+        "message": ""
+      },
+      "postDetail": {
+        "status": 200,
+        "code": "OK",
+        "kind": "HELP_WANTED",
+        "aidStatus": null,
+        "businessStatus": "CLOSED",
+        "statusText": "已结束",
+        "visibilityStatus": "PUBLIC",
+        "mediaCount": 1,
+        "commentCount": 1
+      },
+      "comments": {
+        "status": 200,
+        "code": "OK",
+        "count": 1,
+        "containsPreparedComment": true
+      },
+      "mediaContent": {
+        "status": 200,
+        "contentType": null
+      }
+    },
+    {
+      "key": "lost_searching",
+      "postId": 15,
+      "appointmentId": 3,
+      "kind": "LOST_FOUND",
+      "mediaId": 8,
+      "mediaUrl": "/api/v1/media/8/content",
+      "text": "M07状态回归样例 图书馆二楼黑色雨伞一把，请失主留言联系。",
+      "tags": [
+        "M07状态回归"
+      ],
+      "commentId": 8,
+      "commentText": "M07回归样评论：lost_searching",
+      "terminalAction": null,
+      "terminalResponse": null,
+      "postDetail": {
+        "status": 200,
+        "code": "OK",
+        "kind": "LOST_FOUND",
+        "aidStatus": null,
+        "businessStatus": "OPEN",
+        "statusText": "寻找中",
+        "visibilityStatus": "PUBLIC",
+        "mediaCount": 1,
+        "commentCount": 1
+      },
+      "comments": {
+        "status": 200,
+        "code": "OK",
+        "count": 1,
+        "containsPreparedComment": true
+      },
+      "mediaContent": {
+        "status": 200,
+        "contentType": null
+      }
+    },
+    {
+      "key": "lost_found",
+      "postId": 16,
+      "appointmentId": 4,
+      "kind": "LOST_FOUND",
+      "mediaId": 9,
+      "mediaUrl": "/api/v1/media/9/content",
+      "text": "M07状态回归样例 图书馆二楼黑色雨伞一把，请失主留言联系。",
+      "tags": [
+        "M07状态回归"
+      ],
+      "commentId": 9,
+      "commentText": "M07回归样评论：lost_found",
+      "terminalAction": "RESOLVE_LOST",
+      "terminalResponse": {
+        "status": 200,
+        "code": "OK",
+        "message": ""
+      },
+      "postDetail": {
+        "status": 200,
+        "code": "OK",
+        "kind": "LOST_FOUND",
+        "aidStatus": null,
+        "businessStatus": "RESOLVED",
+        "statusText": "已找回",
+        "visibilityStatus": "PUBLIC",
+        "mediaCount": 1,
+        "commentCount": 1
+      },
+      "comments": {
+        "status": 200,
+        "code": "OK",
+        "count": 1,
+        "containsPreparedComment": true
+      },
+      "mediaContent": {
+        "status": 200,
+        "contentType": null
+      }
+    }
+  ],
+  "negativeSamples": [
+    {
+      "key": "deleted_normal",
+      "postId": 17,
+      "appointmentId": null,
+      "mediaId": 11,
+      "hidden": false,
+      "commentStatus": 200,
+      "actionStatus": 200,
+      "afterDeleteOrHide": {
+        "postStatus": 404,
+        "commentsStatus": 404,
+        "mediaStatus": 404
+      }
+    },
+    {
+      "key": "hidden_wanted",
+      "postId": 18,
+      "appointmentId": 5,
+      "mediaId": 12,
+      "hidden": true,
+      "commentStatus": 200,
+      "actionStatus": 200,
+      "afterDeleteOrHide": {
+        "postStatus": 404,
+        "commentsStatus": 404,
+        "mediaStatus": 404
+      }
+    }
+  ],
+  "directFilters": [
+    {
+      "kind": "HELP",
+      "status": "未解决",
+      "expectedIds": [
+        11
+      ],
+      "actualIds": [
+        11
+      ],
+      "statusCode": 200,
+      "total": 1,
+      "matchesExpected": true
+    },
+    {
+      "kind": "HELP",
+      "status": "已解决",
+      "expectedIds": [
+        12
+      ],
+      "actualIds": [
+        12
+      ],
+      "statusCode": 200,
+      "total": 1,
+      "matchesExpected": true
+    },
+    {
+      "kind": "HELP_WANTED",
+      "status": "招募中",
+      "expectedIds": [
+        13
+      ],
+      "actualIds": [
+        13
+      ],
+      "statusCode": 200,
+      "total": 1,
+      "matchesExpected": true
+    },
+    {
+      "kind": "HELP_WANTED",
+      "status": "已结束",
+      "expectedIds": [
+        14
+      ],
+      "actualIds": [
+        14
+      ],
+      "statusCode": 200,
+      "total": 1,
+      "matchesExpected": true
+    },
+    {
+      "kind": "LOST_FOUND",
+      "status": "寻找中",
+      "expectedIds": [
+        15
+      ],
+      "actualIds": [
+        15
+      ],
+      "statusCode": 200,
+      "total": 1,
+      "matchesExpected": true
+    },
+    {
+      "kind": "LOST_FOUND",
+      "status": "已找回",
+      "expectedIds": [
+        16
+      ],
+      "actualIds": [
+        16
+      ],
+      "statusCode": 200,
+      "total": 1,
+      "matchesExpected": true
+    }
+  ],
+  "terminalChecks": [
+    {
+      "key": "help_unresolved",
+      "postId": 11,
+      "terminal": null,
+      "postReadable": true,
+      "commentsReadable": true,
+      "mediaReadable": true,
+      "statusText": "未解决"
+    },
+    {
+      "key": "help_resolved",
+      "postId": 12,
+      "terminal": "RESOLVE_HELP",
+      "postReadable": true,
+      "commentsReadable": true,
+      "mediaReadable": true,
+      "statusText": "已解决"
+    },
+    {
+      "key": "wanted_recruiting",
+      "postId": 13,
+      "terminal": null,
+      "postReadable": true,
+      "commentsReadable": true,
+      "mediaReadable": true,
+      "statusText": "招募中"
+    },
+    {
+      "key": "wanted_ended",
+      "postId": 14,
+      "terminal": "CLOSE_WANTED",
+      "postReadable": true,
+      "commentsReadable": true,
+      "mediaReadable": true,
+      "statusText": "已结束"
+    },
+    {
+      "key": "lost_searching",
+      "postId": 15,
+      "terminal": null,
+      "postReadable": true,
+      "commentsReadable": true,
+      "mediaReadable": true,
+      "statusText": "寻找中"
+    },
+    {
+      "key": "lost_found",
+      "postId": 16,
+      "terminal": "RESOLVE_LOST",
+      "postReadable": true,
+      "commentsReadable": true,
+      "mediaReadable": true,
+      "statusText": "已找回"
+    }
+  ],
+  "commentImageProbe": {
+    "postId": 11,
+    "mediaId": 10,
+    "status": 400,
+    "code": "VALIDATION_ERROR",
+    "message": "不支持的字段：imageIds",
+    "response": null
+  },
+  "searchResults": [
+    {
+      "key": "base",
+      "query": "M07状态回归",
+      "expectedIds": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "httpStatus": 200,
+      "code": "OK",
+      "status": "TIMEOUT_FALLBACK",
+      "engineMode": "FALLBACK_KEYWORD",
+      "parsedIntent": {
+        "keyword": "M07状态回归",
+        "tag": null,
+        "dateFrom": null,
+        "dateTo": null,
+        "contentType": "ALL",
+        "targetTypes": [
+          "POST"
+        ],
+        "hotTerm": "M07状态回归",
+        "intentSummary": "普通关键词检索：M07状态回归"
+      },
+      "total": 6,
+      "itemIds": [
+        16,
+        15,
+        14,
+        13,
+        12,
+        11
+      ],
+      "expectedHit": true,
+      "unexpectedSampleIds": [],
+      "unexpectedNegativeIds": [],
+      "message": ""
+    },
+    {
+      "key": "help_unresolved",
+      "query": "M07状态回归 未解决的求助",
+      "expectedIds": [
+        11
+      ],
+      "httpStatus": 200,
+      "code": "OK",
+      "status": "TIMEOUT_FALLBACK",
+      "engineMode": "FALLBACK_KEYWORD",
+      "parsedIntent": {
+        "keyword": "M07状态回归 未解决 求助",
+        "tag": null,
+        "dateFrom": null,
+        "dateTo": null,
+        "contentType": "ALL",
+        "targetTypes": [
+          "POST"
+        ],
+        "hotTerm": "M07状态回归 未解决 求助",
+        "intentSummary": "普通关键词检索：M07状态回归 未解决 求助"
+      },
+      "total": 6,
+      "itemIds": [
+        16,
+        15,
+        14,
+        13,
+        12,
+        11
+      ],
+      "expectedHit": true,
+      "unexpectedSampleIds": [
+        16,
+        15,
+        14,
+        13,
+        12
+      ],
+      "unexpectedNegativeIds": [],
+      "message": ""
+    },
+    {
+      "key": "help_resolved",
+      "query": "M07状态回归 已解决的求助",
+      "expectedIds": [
+        12
+      ],
+      "httpStatus": 200,
+      "code": "OK",
+      "status": "TIMEOUT_FALLBACK",
+      "engineMode": "FALLBACK_KEYWORD",
+      "parsedIntent": {
+        "keyword": "M07状态回归 已解决 求助",
+        "tag": null,
+        "dateFrom": null,
+        "dateTo": null,
+        "contentType": "ALL",
+        "targetTypes": [
+          "POST"
+        ],
+        "hotTerm": "M07状态回归 已解决 求助",
+        "intentSummary": "普通关键词检索：M07状态回归 已解决 求助"
+      },
+      "total": 6,
+      "itemIds": [
+        16,
+        15,
+        14,
+        13,
+        12,
+        11
+      ],
+      "expectedHit": true,
+      "unexpectedSampleIds": [
+        16,
+        15,
+        14,
+        13,
+        11
+      ],
+      "unexpectedNegativeIds": [],
+      "message": ""
+    },
+    {
+      "key": "wanted_recruiting",
+      "query": "M07状态回归 招募中的缺人",
+      "expectedIds": [
+        13
+      ],
+      "httpStatus": 200,
+      "code": "OK",
+      "status": "TIMEOUT_FALLBACK",
+      "engineMode": "FALLBACK_KEYWORD",
+      "parsedIntent": {
+        "keyword": "M07状态回归 招募中 缺人",
+        "tag": null,
+        "dateFrom": null,
+        "dateTo": null,
+        "contentType": "ALL",
+        "targetTypes": [
+          "POST"
+        ],
+        "hotTerm": "M07状态回归 招募中 缺人",
+        "intentSummary": "普通关键词检索：M07状态回归 招募中 缺人"
+      },
+      "total": 6,
+      "itemIds": [
+        16,
+        15,
+        14,
+        13,
+        12,
+        11
+      ],
+      "expectedHit": true,
+      "unexpectedSampleIds": [
+        16,
+        15,
+        14,
+        12,
+        11
+      ],
+      "unexpectedNegativeIds": [],
+      "message": ""
+    },
+    {
+      "key": "wanted_ended",
+      "query": "M07状态回归 已结束的缺人",
+      "expectedIds": [
+        14
+      ],
+      "httpStatus": 200,
+      "code": "OK",
+      "status": "TIMEOUT_FALLBACK",
+      "engineMode": "FALLBACK_KEYWORD",
+      "parsedIntent": {
+        "keyword": "M07状态回归 已结束 缺人",
+        "tag": null,
+        "dateFrom": null,
+        "dateTo": null,
+        "contentType": "ALL",
+        "targetTypes": [
+          "POST"
+        ],
+        "hotTerm": "M07状态回归 已结束 缺人",
+        "intentSummary": "普通关键词检索：M07状态回归 已结束 缺人"
+      },
+      "total": 6,
+      "itemIds": [
+        16,
+        15,
+        14,
+        13,
+        12,
+        11
+      ],
+      "expectedHit": true,
+      "unexpectedSampleIds": [
+        16,
+        15,
+        13,
+        12,
+        11
+      ],
+      "unexpectedNegativeIds": [],
+      "message": ""
+    },
+    {
+      "key": "lost_searching",
+      "query": "M07状态回归 寻找中的失物",
+      "expectedIds": [
+        15
+      ],
+      "httpStatus": 200,
+      "code": "OK",
+      "status": "TIMEOUT_FALLBACK",
+      "engineMode": "FALLBACK_KEYWORD",
+      "parsedIntent": {
+        "keyword": "M07状态回归 寻找中 失物",
+        "tag": null,
+        "dateFrom": null,
+        "dateTo": null,
+        "contentType": "ALL",
+        "targetTypes": [
+          "POST"
+        ],
+        "hotTerm": "M07状态回归 寻找中 失物",
+        "intentSummary": "普通关键词检索：M07状态回归 寻找中 失物"
+      },
+      "total": 6,
+      "itemIds": [
+        16,
+        15,
+        14,
+        13,
+        12,
+        11
+      ],
+      "expectedHit": true,
+      "unexpectedSampleIds": [
+        16,
+        14,
+        13,
+        12,
+        11
+      ],
+      "unexpectedNegativeIds": [],
+      "message": ""
+    },
+    {
+      "key": "lost_found",
+      "query": "M07状态回归 已找回的失物",
+      "expectedIds": [
+        16
+      ],
+      "httpStatus": 200,
+      "code": "OK",
+      "status": "TIMEOUT_FALLBACK",
+      "engineMode": "FALLBACK_KEYWORD",
+      "parsedIntent": {
+        "keyword": "M07状态回归 已找回 失物",
+        "tag": null,
+        "dateFrom": null,
+        "dateTo": null,
+        "contentType": "ALL",
+        "targetTypes": [
+          "POST"
+        ],
+        "hotTerm": "M07状态回归 已找回 失物",
+        "intentSummary": "普通关键词检索：M07状态回归 已找回 失物"
+      },
+      "total": 6,
+      "itemIds": [
+        16,
+        15,
+        14,
+        13,
+        12,
+        11
+      ],
+      "expectedHit": true,
+      "unexpectedSampleIds": [
+        15,
+        14,
+        13,
+        12,
+        11
+      ],
+      "unexpectedNegativeIds": [],
+      "message": ""
+    }
+  ],
+  "findings": [
+    "M03 搜索未按状态收敛 help_unresolved: 期望 11，命中期望=true，样例内额外=16,15,14,13,12，parsedIntent={\"keyword\":\"M07状态回归 未解决 求助\",\"tag\":null,\"dateFrom\":null,\"dateTo\":null,\"contentType\":\"ALL\",\"targetTypes\":[\"POST\"],\"hotTerm\":\"M07状态回归 未解决 求助\",\"intentSummary\":\"普通关键词检索：M07状态回归 未解决 求助\"}",
+    "M03 搜索未按状态收敛 help_resolved: 期望 12，命中期望=true，样例内额外=16,15,14,13,11，parsedIntent={\"keyword\":\"M07状态回归 已解决 求助\",\"tag\":null,\"dateFrom\":null,\"dateTo\":null,\"contentType\":\"ALL\",\"targetTypes\":[\"POST\"],\"hotTerm\":\"M07状态回归 已解决 求助\",\"intentSummary\":\"普通关键词检索：M07状态回归 已解决 求助\"}",
+    "M03 搜索未按状态收敛 wanted_recruiting: 期望 13，命中期望=true，样例内额外=16,15,14,12,11，parsedIntent={\"keyword\":\"M07状态回归 招募中 缺人\",\"tag\":null,\"dateFrom\":null,\"dateTo\":null,\"contentType\":\"ALL\",\"targetTypes\":[\"POST\"],\"hotTerm\":\"M07状态回归 招募中 缺人\",\"intentSummary\":\"普通关键词检索：M07状态回归 招募中 缺人\"}",
+    "M03 搜索未按状态收敛 wanted_ended: 期望 14，命中期望=true，样例内额外=16,15,13,12,11，parsedIntent={\"keyword\":\"M07状态回归 已结束 缺人\",\"tag\":null,\"dateFrom\":null,\"dateTo\":null,\"contentType\":\"ALL\",\"targetTypes\":[\"POST\"],\"hotTerm\":\"M07状态回归 已结束 缺人\",\"intentSummary\":\"普通关键词检索：M07状态回归 已结束 缺人\"}",
+    "M03 搜索未按状态收敛 lost_searching: 期望 15，命中期望=true，样例内额外=16,14,13,12,11，parsedIntent={\"keyword\":\"M07状态回归 寻找中 失物\",\"tag\":null,\"dateFrom\":null,\"dateTo\":null,\"contentType\":\"ALL\",\"targetTypes\":[\"POST\"],\"hotTerm\":\"M07状态回归 寻找中 失物\",\"intentSummary\":\"普通关键词检索：M07状态回归 寻找中 失物\"}",
+    "M03 搜索未按状态收敛 lost_found: 期望 16，命中期望=true，样例内额外=15,14,13,12,11，parsedIntent={\"keyword\":\"M07状态回归 已找回 失物\",\"tag\":null,\"dateFrom\":null,\"dateTo\":null,\"contentType\":\"ALL\",\"targetTypes\":[\"POST\"],\"hotTerm\":\"M07状态回归 已找回 失物\",\"intentSummary\":\"普通关键词检索：M07状态回归 已找回 失物\"}"
+  ],
+  "blockers": [
+    "带图评论探测未通过: POST /posts/11/comments 携带 imageIds 返回 HTTP 400 不支持的字段：imageIds",
+    "作者禁用（禁用账号）负样例未执行：缺少管理员账号，无法在共享环境禁用测试作者。",
+    "带图评论依赖 M04 的评论图片接口；当前共享后端 POST /posts/{id}/comments 仍只接受 content（本次探测结果见 commentImageProbe）。"
+  ]
+}

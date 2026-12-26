@@ -1,0 +1,8 @@
+erDiagram
+ users ||--o{ posts : "author_id"
+ posts ||--o| help_requests : "post_id"
+ posts ||--o| appointments : "post_id"
+ appointments ||--o{ appointment_attendance : "appointment_id"
+ users ||--o{ appointment_attendance : "user_id"
+ posts ||--o{ mutual_aid_operation_logs : "post_id"
+ users ||--o{ mutual_aid_operation_logs : "actor_id"

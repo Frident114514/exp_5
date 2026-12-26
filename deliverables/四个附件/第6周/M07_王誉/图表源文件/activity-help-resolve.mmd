@@ -1,0 +1,17 @@
+flowchart TD
+ A[PATCH /help-requests/{postId}/status] --> B{action==RESOLVE?}
+ B -- 否 --> E400[400 VALIDATION_ERROR]
+ B -- 是 --> C{登录且用户有效?}
+ C -- 否 --> E401[401]
+ C -- 是 --> D{PostAccess.snapshot 可见?}
+ D -- 否 --> E404a[404]
+ D -- 是 --> F{kind==HELP?}
+ F -- 否 --> E400b[400]
+ F -- 是 --> G{作者?}
+ G -- 否 --> E403[403]
+ G -- 是 --> H{lockByPostId 存在?}
+ H -- 否 --> E404b[404]
+ H -- 是 --> I{status==RESOLVED?}
+ I -- 是 --> E409[409 终态不可重开]
+ I -- 否 --> J[entity.resolve; posts.aid_status=RESOLVED; RESOLVE_HELP 日志 同事务]
+ J --> K[200 HelpRequestView statusText=已解决]

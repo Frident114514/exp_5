@@ -1,0 +1,19 @@
+sequenceDiagram
+ participant C as HelpRequestController
+ participant S as HelpRequestService
+ participant A as ActorProvider
+ participant P as PostAccess
+ participant R as HelpRequestRepository
+ participant L as OperationLogger
+ C->>S: resolve(postId, action)
+ S->>S: action 规范化并校验
+ S->>A: requireUser()
+ S->>P: snapshot(postId)
+ S->>S: requireHelpKind + 作者校验
+ S->>R: lockByPostId(postId)
+ S->>S: status==RESOLVED? 是→409
+ S->>P: setAidStatus(postId, RESOLVED, now)
+ S->>R: save(entity)
+ S->>L: record(RESOLVE_HELP, UNRESOLVED→RESOLVED)
+ S-->>C: HelpRequestView(statusText=已解决)
+ C-->>C: 200 OK

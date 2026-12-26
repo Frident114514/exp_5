@@ -1,0 +1,17 @@
+flowchart TD
+ A[PATCH /mutual-aid/posts/{postId}/status] --> B{action 为 RESOLVE 或 CLOSE?}
+ B -- 否 --> E400[400]
+ B -- 是 --> C{requireUser 有效?}
+ C -- 否 --> E401[401]
+ C -- 是 --> D{snapshot 可见?}
+ D -- 否 --> E404[404]
+ D -- 是 --> F{kind==LOST_FOUND?}
+ F -- 否 --> E400b[400]
+ F -- 是 --> G{作者?}
+ G -- 否 --> E403[403]
+ G -- 是 --> H{appointment 存在且 kind 匹配?}
+ H -- 否 --> E404b[404/409]
+ H -- 是 --> I{isTerminal?}
+ I -- 是 --> E409[409]
+ I -- 否 --> J[AppointmentService.setStatus; 写日志 同事务]
+ J --> K[200 MutualAidPostView 已找回或已关闭]

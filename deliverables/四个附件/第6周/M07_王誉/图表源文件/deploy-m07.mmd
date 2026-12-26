@@ -1,0 +1,5 @@
+flowchart LR
+ U[H5/微信小程序] -->|HTTPS /api/v1| F[公网 Funnel 入口]
+ F --> B[Spring Boot 3.5.16 / Java 21 主工程 M07 模块]
+ B -->|JDBC| D[(MySQL 共享实例)]
+ T[Node HTTPS 压测客户端] -->|HTTPS 同源| F

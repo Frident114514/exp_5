@@ -1,0 +1,19 @@
+classDiagram
+  class HelpRequestService { +createForPost() +get() +batch() +resolve() }
+  class MutualAidQueryService { +view() +batch() +setLostFoundStatus() +adminList() +logs() }
+  class AppointmentArrivalService { +arrivedCount() +mark() }
+  HelpRequestService --> HelpRequestRepository
+  HelpRequestService --> PostAccess
+  HelpRequestService --> MutualAidActorProvider
+  HelpRequestService --> OperationLogger
+  MutualAidQueryService --> PostAccess
+  MutualAidQueryService --> AppointmentRepository
+  MutualAidQueryService --> AppointmentService
+  MutualAidQueryService --> HelpRequestRepository
+  MutualAidQueryService --> OperationLogger
+  MutualAidQueryService ..> PostFilter
+  MutualAidQueryService ..> PostStatus
+  MutualAidQueryService ..> AidStatusText
+  AppointmentArrivalService ..|> ArrivalRegistry
+  AppointmentArrivalService --> AttendanceRepository
+  AppointmentArrivalService --> OperationLogger
