@@ -1,0 +1,55 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="AD-M08 管理后台组件与依赖" id="AD-M08-组件依赖图">
+    <mxGraphModel page="1" pageWidth="1050" pageHeight="390" grid="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="AD-M08 管理后台组件与依赖" style="text;strokeColor=none;fillColor=none;align=left;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=28;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="28" y="19" width="994" height="35" />
+        </mxCell>
+        <mxCell id="e0" value="绑定" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="u" target="c">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e1" value="事件" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="d" target="u">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e2" value="刷新" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c" target="q">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e3" value="写入" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c" target="api">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e4" value="读取" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="q" target="api">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1020" y="287" />
+              <mxPoint x="1020" y="149" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="获取会话" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="auth" target="api">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="u" value="UsersPage / PostsPage&#10;列表与确认" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="45" y="112" width="265" height="74" />
+        </mxCell>
+        <mxCell id="d" value="ListActionDialog&#10;确认 / 取消事件" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="45" y="250" width="265" height="74" />
+        </mxCell>
+        <mxCell id="c" value="useListAction&#10;提交状态与恢复" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="400" y="110" width="240" height="74" />
+        </mxCell>
+        <mxCell id="q" value="usePagedQuery&#10;列表查询" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="400" y="250" width="240" height="74" />
+        </mxCell>
+        <mxCell id="api" value="AdminApi / HTTP&#10;契约、Bearer、响应校验" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="720" y="112" width="283" height="74" />
+        </mxCell>
+        <mxCell id="auth" value="authState&#10;会话版本与失效处理" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="720" y="250" width="283" height="74" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

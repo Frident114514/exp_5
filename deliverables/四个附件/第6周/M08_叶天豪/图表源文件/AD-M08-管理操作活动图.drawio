@@ -1,0 +1,58 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="AD-M08 管理操作与恢复" id="AD-M08-管理操作活动图">
+    <mxGraphModel page="1" pageWidth="1080" pageHeight="498" grid="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="AD-M08 管理操作与恢复" style="text;strokeColor=none;fillColor=none;align=left;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=28;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="28" y="19" width="1024" height="35" />
+        </mxCell>
+        <mxCell id="e0" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="a" target="b">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e1" value="是" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="b" target="c">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e2" value="否" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="b" target="x">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e3" value="无法确认" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c" target="w">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e4" value="明确拒绝" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c" target="e">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="455" y="310" />
+              <mxPoint x="455" y="417" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="服务确认成功" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c" target="d">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="a" value="选择目标并确认" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="96" y="102" width="270" height="55" />
+        </mxCell>
+        <mxCell id="b" value="允许提交？" style="rounded=1;arcSize=22;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="96" y="188" width="270" height="55" />
+        </mxCell>
+        <mxCell id="c" value="发送一次写请求" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="96" y="282" width="270" height="55" />
+        </mxCell>
+        <mxCell id="x" value="退出：无写请求" style="rounded=1;arcSize=30;fillColor=#D8EBE8;strokeColor=#24527A;fillColor=#D8EBE8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="514" y="188" width="347" height="55" />
+        </mxCell>
+        <mxCell id="w" value="结果未知：提示查询核对" style="rounded=1;arcSize=30;fillColor=#D8EBE8;strokeColor=#24527A;fillColor=#D8EBE8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="514" y="282" width="358" height="55" />
+        </mxCell>
+        <mxCell id="e" value="明确拒绝：显示原因" style="rounded=1;arcSize=30;fillColor=#D8EBE8;strokeColor=#24527A;fillColor=#D8EBE8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="514" y="390" width="358" height="55" />
+        </mxCell>
+        <mxCell id="d" value="成功：重新读取列表&#10;查失败则提示只读恢复" style="rounded=1;arcSize=30;fillColor=#D8EBE8;strokeColor=#24527A;fillColor=#D8EBE8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="56" y="390" width="350" height="68" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

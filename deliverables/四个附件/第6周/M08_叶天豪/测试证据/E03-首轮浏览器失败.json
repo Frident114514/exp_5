@@ -1,0 +1,42 @@
+{
+  "runId": "m08w6ui01",
+  "authorId": 5,
+  "authorAccount": "m08w6ui01a",
+  "writerId": 6,
+  "observerId": 7,
+  "mediaId": 1,
+  "hidePostId": 6,
+  "deletePostId": 7,
+  "keepPostId": 8,
+  "status": "failed",
+  "failedStep": "H5 真登录并查看个人页",
+  "error": "TimeoutError: locator.fill: Timeout 25000ms exceeded.",
+  "checks": [
+    {
+      "case": "E03 媒体同 ID",
+      "media": 1,
+      "h5Original": 200,
+      "adminCover": 200,
+      "bytes": 6135
+    },
+    {
+      "case": "BB01 管理员读到同一用户",
+      "id": 5
+    },
+    {
+      "case": "BB02 管理端查询同一动态",
+      "adminIds": [
+        8,
+        7,
+        6
+      ],
+      "mediaId": 1
+    },
+    {
+      "case": "BB03 取消不写、确认删除、H5 刷新不可见",
+      "id": 7,
+      "deletes": 1
+    }
+  ],
+  "chromium": "151.0.7922.34"
+}

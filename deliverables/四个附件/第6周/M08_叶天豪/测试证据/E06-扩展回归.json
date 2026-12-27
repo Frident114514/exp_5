@@ -1,0 +1,139 @@
+{
+  "date": "2026-12-27",
+  "source": "66afe28",
+  "cases": [
+    {
+      "label": "批量复跑前读取待审合成数据",
+      "path": "/admin/campus-entities?type=TEACHER&status=PENDING&page=1&pageSize=50",
+      "method": "GET",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "label": "待审批条目公开详情不可见",
+      "path": "/campus-entities/11",
+      "method": "GET",
+      "http": 404,
+      "code": "NOT_FOUND"
+    },
+    {
+      "label": "普通用户不能审核",
+      "path": "/admin/campus-entities/11/review",
+      "method": "POST",
+      "http": 403,
+      "code": "FORBIDDEN"
+    },
+    {
+      "label": "统计读取成功",
+      "path": "/admin/statistics",
+      "method": "GET",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "label": "用户分页大小 0 拒绝",
+      "path": "/admin/users?page=1&pageSize=0",
+      "method": "GET",
+      "http": 400,
+      "code": "VALIDATION_ERROR"
+    },
+    {
+      "label": "用户分页大小 51 拒绝",
+      "path": "/admin/users?page=1&pageSize=51",
+      "method": "GET",
+      "http": 400,
+      "code": "VALIDATION_ERROR"
+    },
+    {
+      "label": "用户分页大小 50 可用",
+      "path": "/admin/users?page=1&pageSize=50",
+      "method": "GET",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "label": "关键词搜索",
+      "path": "/search/natural?q=%E5%8D%97%E5%8C%BA%E5%9B%BE%E4%B9%A6%E9%A6%86&mode=KEYWORD",
+      "method": "GET",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "label": "公开热搜读取",
+      "path": "/search/hot",
+      "method": "GET",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "label": "屏蔽词条",
+      "path": "/admin/search/hot/block",
+      "method": "POST",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "label": "公开热搜读取",
+      "path": "/search/hot",
+      "method": "GET",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "label": "后台屏蔽清单含原因",
+      "path": "/admin/search/hot/blocked",
+      "method": "GET",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "label": "关键词搜索",
+      "path": "/search/natural?q=%E5%8D%97%E5%8C%BA%E5%9B%BE%E4%B9%A6%E9%A6%86&mode=KEYWORD",
+      "method": "GET",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "label": "恢复词条",
+      "path": "/admin/search/hot/block",
+      "method": "POST",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "label": "公开热搜读取",
+      "path": "/search/hot",
+      "method": "GET",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "label": "普通端公开回读已通过条目",
+      "path": "/campus-entities?type=TEACHER&page=1&pageSize=50",
+      "method": "GET",
+      "http": 200,
+      "code": "OK"
+    }
+  ],
+  "entityIds": [
+    11,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1
+  ],
+  "hotTerm": "南区图书馆",
+  "batch": {
+    "preview": 11,
+    "cancelWrites": 0,
+    "confirmWrites": 11,
+    "publicRead": 11
+  },
+  "status": "passed"
+}

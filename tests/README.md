@@ -56,3 +56,7 @@ python3 src/backend/modules/posts/scripts/run_mysql_tests.py
 ## 第四周 M04 回归与共享环境验收
 
 [原验收台账第四周记录](evidence/M04/acceptance-ledger.md#第四周联调)包含跨模块测试、A–F 状态和待复验项。[运行摘要](evidence/M04/week4/results.log)收录隔离库及共享环境的脱敏结果。
+
+## M08 第六周管理端白盒黑盒测试
+
+[个人测试章节](../deliverables/四个附件/第6周/M08_叶天豪/04_白盒黑盒测试_M08.docx) · [图源与证据索引](../deliverables/四个附件/第6周/M08_叶天豪/测试证据/README.md)。2026-12-27 基于 `66afe28`：86 项 Vitest、47 项隔离库真实 HTTP、Chromium 的管理端/H5 同库读写、跨页审核和热搜复验通过。第五周公网历史结果单列。

@@ -1,0 +1,440 @@
+{
+  "runId": "m08w6http",
+  "origin": "http://127.0.0.1:38586",
+  "mode": "functional",
+  "startedAt": "2026-12-27T05:41:02.096Z",
+  "sourceRevision": "66afe2832155cbe1a2dedc72d341289941204dd7",
+  "auditExpected": [
+    {
+      "adminId": 1,
+      "action": "DELETE_POST",
+      "targetType": "POST",
+      "targetId": 1
+    },
+    {
+      "adminId": 1,
+      "action": "DISABLE_USER",
+      "targetType": "USER",
+      "targetId": 3
+    }
+  ],
+  "sensitiveWordId": 1,
+  "status": "passed",
+  "finishedAt": "2026-12-27T05:41:02.923Z",
+  "cases": [
+    {
+      "label": "administrator login",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 136.01
+    },
+    {
+      "label": "administrator identity",
+      "method": "GET",
+      "path": "/users/me",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 9
+    },
+    {
+      "label": "register author",
+      "method": "POST",
+      "path": "/auth/register",
+      "status": 201,
+      "code": "OK",
+      "latencyMs": 58.02
+    },
+    {
+      "label": "login author",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 58.32
+    },
+    {
+      "label": "register disabled",
+      "method": "POST",
+      "path": "/auth/register",
+      "status": 201,
+      "code": "OK",
+      "latencyMs": 57.18
+    },
+    {
+      "label": "login disabled",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 57.98
+    },
+    {
+      "label": "register observer",
+      "method": "POST",
+      "path": "/auth/register",
+      "status": 201,
+      "code": "OK",
+      "latencyMs": 56.85
+    },
+    {
+      "label": "login observer",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 57.6
+    },
+    {
+      "label": "publish delete",
+      "method": "POST",
+      "path": "/posts",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 33.6
+    },
+    {
+      "label": "publish hide",
+      "method": "POST",
+      "path": "/posts",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 8.24
+    },
+    {
+      "label": "publish keep1",
+      "method": "POST",
+      "path": "/posts",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 7.72
+    },
+    {
+      "label": "publish keep2",
+      "method": "POST",
+      "path": "/posts",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 7.38
+    },
+    {
+      "label": "anonymous users",
+      "method": "GET",
+      "path": "/admin/users?keyword=m08w6http&page=1&pageSize=1",
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "latencyMs": 2.66
+    },
+    {
+      "label": "ordinary user users",
+      "method": "GET",
+      "path": "/admin/users?keyword=m08w6http&page=1&pageSize=1",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "latencyMs": 1.58
+    },
+    {
+      "label": "anonymous posts",
+      "method": "GET",
+      "path": "/admin/posts?keyword=m08w6http&page=1&pageSize=1",
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "latencyMs": 2.4
+    },
+    {
+      "label": "ordinary user posts",
+      "method": "GET",
+      "path": "/admin/posts?keyword=m08w6http&page=1&pageSize=1",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "latencyMs": 1.49
+    },
+    {
+      "label": "anonymous statistics",
+      "method": "GET",
+      "path": "/admin/statistics",
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "latencyMs": 1.99
+    },
+    {
+      "label": "ordinary user statistics",
+      "method": "GET",
+      "path": "/admin/statistics",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "latencyMs": 2.56
+    },
+    {
+      "label": "anonymous disable",
+      "method": "DELETE",
+      "path": "/admin/users/3",
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "latencyMs": 2.08
+    },
+    {
+      "label": "ordinary user disable",
+      "method": "DELETE",
+      "path": "/admin/users/3",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "latencyMs": 2.93
+    },
+    {
+      "label": "anonymous delete post",
+      "method": "DELETE",
+      "path": "/admin/posts/1",
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "latencyMs": 2.01
+    },
+    {
+      "label": "ordinary user delete post",
+      "method": "DELETE",
+      "path": "/admin/posts/1",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "latencyMs": 2.53
+    },
+    {
+      "label": "admin user pagination",
+      "method": "GET",
+      "path": "/admin/users?keyword=m08w6http&page=1&pageSize=1",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 15.6
+    },
+    {
+      "label": "admin user pagination",
+      "method": "GET",
+      "path": "/admin/users?keyword=m08w6http&page=2&pageSize=1",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 5.24
+    },
+    {
+      "label": "admin user pagination",
+      "method": "GET",
+      "path": "/admin/users?keyword=m08w6http&page=3&pageSize=1",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 4.36
+    },
+    {
+      "label": "admin posts before",
+      "method": "GET",
+      "path": "/admin/posts?keyword=m08w6http&page=1&pageSize=10",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 28.56
+    },
+    {
+      "label": "H5 feed before",
+      "method": "GET",
+      "path": "/posts?sort=LATEST&page=1&pageSize=10&tag=m08w6http",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 9.98
+    },
+    {
+      "label": "H5 detail before",
+      "method": "GET",
+      "path": "/posts/1",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 11.24
+    },
+    {
+      "label": "H5 detail before",
+      "method": "GET",
+      "path": "/posts/2",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 8.79
+    },
+    {
+      "label": "admin delete",
+      "method": "DELETE",
+      "path": "/admin/posts/1",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 11.1
+    },
+    {
+      "label": "delete again",
+      "method": "DELETE",
+      "path": "/admin/posts/1",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "latencyMs": 6.02
+    },
+    {
+      "label": "admin disable",
+      "method": "DELETE",
+      "path": "/admin/users/3",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 14.96
+    },
+    {
+      "label": "disable again",
+      "method": "DELETE",
+      "path": "/admin/users/3",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 4.6
+    },
+    {
+      "label": "read disabled status",
+      "method": "GET",
+      "path": "/admin/users?keyword=m08w6http_disabled",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 4.28
+    },
+    {
+      "label": "disabled old token",
+      "method": "GET",
+      "path": "/users/me",
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "latencyMs": 4.9
+    },
+    {
+      "label": "disabled new login",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "latencyMs": 57.74
+    },
+    {
+      "label": "H5 detail after",
+      "method": "GET",
+      "path": "/posts/1",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "latencyMs": 3.9
+    },
+    {
+      "label": "H5 detail after",
+      "method": "GET",
+      "path": "/posts/2",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "latencyMs": 3.26
+    },
+    {
+      "label": "admin posts after",
+      "method": "GET",
+      "path": "/admin/posts?keyword=m08w6http&page=1&pageSize=10",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 8.7
+    },
+    {
+      "label": "H5 feed after",
+      "method": "GET",
+      "path": "/posts?sort=LATEST&page=1&pageSize=10&tag=m08w6http",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 7.78
+    },
+    {
+      "label": "create word",
+      "method": "POST",
+      "path": "/admin/sensitive-words",
+      "status": 201,
+      "code": "OK",
+      "latencyMs": 6.8
+    },
+    {
+      "label": "enabled word blocks publish",
+      "method": "POST",
+      "path": "/posts",
+      "status": 400,
+      "code": "VALIDATION_ERROR",
+      "latencyMs": 5.43
+    },
+    {
+      "label": "disable word",
+      "method": "PATCH",
+      "path": "/admin/sensitive-words/1/status",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 6.42
+    },
+    {
+      "label": "disabled word permits publish",
+      "method": "POST",
+      "path": "/posts",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 6.1
+    },
+    {
+      "label": "restore word",
+      "method": "PATCH",
+      "path": "/admin/sensitive-words/1/status",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 4.57
+    },
+    {
+      "label": "remove probe by author",
+      "method": "DELETE",
+      "path": "/posts/5",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 5.76
+    },
+    {
+      "label": "remove word",
+      "method": "DELETE",
+      "path": "/admin/sensitive-words/1",
+      "status": 200,
+      "code": "OK",
+      "latencyMs": 8.03
+    }
+  ],
+  "fixtures": {
+    "users": [
+      {
+        "username": "m08w6http_author",
+        "id": 2
+      },
+      {
+        "username": "m08w6http_disabled",
+        "id": 3
+      },
+      {
+        "username": "m08w6http_observer",
+        "id": 4
+      }
+    ],
+    "posts": [
+      {
+        "id": 1,
+        "authorId": 2,
+        "text": "m08w6http delete"
+      },
+      {
+        "id": 2,
+        "authorId": 3,
+        "text": "m08w6http hide"
+      },
+      {
+        "id": 3,
+        "authorId": 4,
+        "text": "m08w6http keep1"
+      },
+      {
+        "id": 4,
+        "authorId": 4,
+        "text": "m08w6http keep2"
+      }
+    ]
+  }
+}
