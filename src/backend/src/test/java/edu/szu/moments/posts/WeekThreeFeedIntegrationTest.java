@@ -1,5 +1,6 @@
 package edu.szu.moments.posts;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -10,16 +11,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {"moments.search.llm-enabled=false", "moments.auth.requests-per-second=1000", "moments.auth.burst=1000"})
 class WeekThreeFeedIntegrationTest {
     @Autowired TestRestTemplate http;
     @Autowired JdbcTemplate db;
+    @Autowired DatabasePostPublishRequests publishRequests;
+    @Autowired TransactionTemplate transactions;
 
     record User(long id, String token) {}
 
@@ -46,6 +52,38 @@ class WeekThreeFeedIntegrationTest {
             Map.of("clientRequestId", tag, "text", "不同的正文"), headers), JsonNode.class);
         assertThat(conflict.getStatusCode().value()).isEqualTo(409);
         assertThat(get("/posts?tag=" + tag, null, 200).path("total").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void replayRejectsStoredJsonWithIncompatibleFieldType() {
+        var author = user();
+        String requestId = tag();
+        long postId = post(author, requestId, "NORMAL");
+        var change = new PostChange("JSON 异常路径", List.of(), List.of(), PostEntity.Kind.NORMAL);
+        String incompatiblePayload = """
+            {"text":"JSON 异常路径","mediaIds":{"unexpected":1},"tags":[],"kind":"NORMAL"}
+            """;
+        assertThat(db.update("""
+            INSERT INTO post_publish_requests(author_id,request_id,post_id,payload)
+            VALUES (?,?,?,?)
+            """, author.id(), requestId, postId, incompatiblePayload)).isEqualTo(1);
+
+        assertThatThrownBy(() -> transactions.execute(
+            status -> publishRequests.replay(author.id(), requestId, change)))
+            .isInstanceOf(InvalidDataAccessApiUsageException.class)
+            .satisfies(failure -> assertThat(failure.getCause())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Invalid stored post publish request")
+                .hasCauseInstanceOf(JsonProcessingException.class));
+
+        assertThat(db.queryForMap("""
+            SELECT post_id AS postId, JSON_TYPE(JSON_EXTRACT(payload, '$.mediaIds')) AS mediaIdsType
+            FROM post_publish_requests WHERE author_id=? AND request_id=?
+            """, author.id(), requestId))
+            .containsEntry("postId", postId)
+            .containsEntry("mediaIdsType", "OBJECT");
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM posts WHERE author_id=?", Long.class, author.id()))
+            .isEqualTo(1L);
     }
 
     @Test
