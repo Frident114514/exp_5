@@ -1,4 +1,4 @@
-# M03 测试证据索引（2026-12-26）
+# M03 测试证据索引（2026-12-26 / 12-27）
 
 - 成员与模块：M03 潘铭伟；上传、缩略图、视频读取、搜索与模型、发布建议、明信片生成。
 - 源码基线：GitHub main `326eaeee7d6abc3416a009e8bf3bc548f693f99f`（`docs(m02): submit week six deliverables and test evidence`，2026-12-26）。
@@ -9,7 +9,8 @@
 | 文件 | 内容 |
 |---|---|
 | [Maven-2026-12-26.txt](Maven-2026-12-26.txt) | 当前版本全量常规测试命令、前置与分类汇总：88 项执行、0 失败、0 错误、5 项条件实测默认跳过 |
-| [surefire/](surefire/) | 12 个测试类的 24 份当前版本 Surefire XML 与 txt 报告，含 `MediaInputAndRangeTest` 17 项逐条结果 |
+| [Maven-MediaInputAndRangeTest-2026-12-27.txt](Maven-MediaInputAndRangeTest-2026-12-27.txt) | 定向复跑 `-Dtest=MediaInputAndRangeTest test` 的完整 Maven 输出：17 项通过、0 失败、0 错误、0 跳过，对应 04 稿图 4-4 |
+| [surefire/](surefire/) | 12 个测试类的 24 份 2026-12-26 Surefire XML 与 txt 报告，含 `MediaInputAndRangeTest` 17 项逐条结果 |
 
 ## 仓库相对路径证据（按 main 326eaee 查看）
 
