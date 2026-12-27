@@ -1,0 +1,14 @@
+[INFO] Running edu.szu.moments.appointments.AppointmentAccessReviewTest
+S03 13a PATCH /api/v1/appointments/1/registrations/1 401 UNAUTHENTICATED SQL unchanged
+S03 13a PATCH /api/v1/appointments/1 401 UNAUTHENTICATED SQL unchanged
+S03 13a DELETE /api/v1/appointments/1/registrations/1 401 UNAUTHENTICATED SQL unchanged
+S03 13c PATCH /api/v1/appointments/2 403 FORBIDDEN SQL unchanged
+S03 13d DELETE /api/v1/appointments/3/registrations/3 403 FORBIDDEN SQL unchanged
+S03 13e DELETE /api/v1/appointments/4/registrations/4 attempt=1 200 OK CANCELLED approved=0 remaining=1 releaseRows=1
+S03 13e DELETE /api/v1/appointments/4/registrations/4 attempt=2 200 OK CANCELLED approved=0 remaining=1 releaseRows=1
+S03 13b PATCH /api/v1/appointments/5/registrations/5 403 FORBIDDEN SQL unchanged
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.276 s -- in edu.szu.moments.appointments.AppointmentAccessReviewTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  7.217 s
+[INFO] Finished at: 2026-12-27T15:35:01+08:00

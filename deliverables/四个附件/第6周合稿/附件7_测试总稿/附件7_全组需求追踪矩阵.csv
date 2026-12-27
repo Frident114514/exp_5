@@ -28,12 +28,12 @@ M05,登录回跳,U01、M05-C02/C04,US-M05-01,FD-M05-01,AD-M05-01,—,BB-M05-01,w
 M05,正文与媒体校验,U02、第五周 02,US-M05-02,FD-M05-02,AD-M05-02,WB-M05-01～04,BB-M05-02、03、05、06,wb.txt、web.json、vitest.txt,deliverables/四个附件/第6周/M05_李赫卓,0ba83a5
 M05,上传失败重试,U02、第五周 03,US-M05-03,FD-M05-03,AD-M05-03,—,BB-M05-04、07、08,wb.txt、web.json、vitest.txt,deliverables/四个附件/第6周/M05_李赫卓,0ba83a5
 M05,回看与预览,U03、U02、M05-C06,US-M05-04,FD-M05-04,AD-M05-04,—,BB-M05-09～11,wb.txt、web.json、vitest.txt,deliverables/四个附件/第6周/M05_李赫卓,0ba83a5
-M06,预约公开与名额,T10、预约模块,US-M06-01,FD-M06-01,AD-M06-01,—,BB-M06-01、02、11、12,week4 + cloud-results,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试
+M06,预约公开与名额,T10、预约模块,US-M06-01,FD-M06-01,AD-M06-01,—,BB-M06-01、02、11、12,appointment-race-results.json、week5-cloud-results.json、AppointmentMediaSearchRegressionTest,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试
 M06,我的预约与参与,T10、预约模块,US-M06-02,FD-M06-02,AD-M06-01,—,—,AppointmentController / listMyRegistrations,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试
-M06,报名与审核,T10、预约模块,US-M06-03,FD-M06-03,AD-M06-01/02,WB-M06-01～04,BB-M06-01、02、07、08、09、13（鉴权说明）,31 项 Appointment*Test + cloud-results,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试
-M06,容量与条件修改,T10、预约模块,US-M06-04,FD-M06-04,AD-M06-01/03,—,BB-M06-05、10,cloud-results / AppointmentServiceTest,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试
-M06,取消与截止,T10、预约模块,US-M06-05,FD-M06-05,AD-M06-01/02,—,BB-M06-04、09,cloud-results / AppointmentWorkflowTest,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试
-M06,独立物品库存,T10、预约模块,US-M06-06,FD-M06-06,AD-M06-01/03,—,BB-M06-03、06、11,AppointmentWorkflowTest / cloud-results,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试
+M06,报名与审核,T10、预约模块,US-M06-03,FD-M06-03,AD-M06-01/02,WB-M06-01～04,BB-M06-01、02、07、08、09a、13a、13b,appointment-race-results.json、week5-cloud-results.json、S03-regression.txt,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试；S03 4434e46
+M06,容量与条件修改,T10、预约模块,US-M06-04,FD-M06-04,AD-M06-01/03,—,BB-M06-05、10、13a、13c,week5-cloud-results.json / AppointmentServiceTest、S03-regression.txt,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试；S03 4434e46
+M06,取消与截止,T10、预约模块,US-M06-05,FD-M06-05,AD-M06-01/02,—,BB-M06-04、09b、13a、13d、13e,截止审核看 appointment-race-results.json 的 deadline；云端报名看 week5-cloud-results.json；取消看 S03-regression.txt,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试；S03 4434e46
+M06,独立物品库存,T10、预约模块,US-M06-06,FD-M06-06,AD-M06-01/03,—,BB-M06-03、06、11,AppointmentWorkflowTest / week5-cloud-results.json,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试
 M07,求助解决与终态,互助模块（无原 TAPD 主键）,US-M07-01,FD-M07-01,AD-M07-01,WB-M07-01～06,BB-M07-01、07、08、09,state-transition 求助段；17步中的 HELP 段,deliverables/四个附件/第6周/M07_王誉,2184335
 M07,缺人满员 / 结束,互助模块（无原 TAPD 主键）,US-M07-02,FD-M07-02,AD-M07-02（复用）,—,BB-M07-04、06、11,state-transition 第13–17步,deliverables/四个附件/第6周/M07_王誉,2184335
 M07,失物找回 / 关闭,互助模块（无原 TAPD 主键）,US-M07-03,FD-M07-03,AD-M07-02,—,BB-M07-02、03、10,state-transition 第7–12步,deliverables/四个附件/第6周/M07_王誉,2184335
