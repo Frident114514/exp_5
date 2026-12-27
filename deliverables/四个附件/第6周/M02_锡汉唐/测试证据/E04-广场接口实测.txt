@@ -1,0 +1,53 @@
+E04｜2026-12-27｜main 80f074a｜隔离 MySQL 8.4，Flyway V1–V19
+通过真实 HTTP 注册并登录合成用户、发布日常动态，固定创建时间为
+2026-12-26T01:00:00Z（北京时间 09:00），标签 m02sample。以下两次公开
+查询均不携带认证信息。响应体使用测试合成数据；未记录账号口令或令牌。
+GET /api/v1/posts?kind=NORMAL&tag=m02sample&from=2026-12-26&to=2026-12-26&page=1&pageSize=1
+HTTP 200
+{
+  "code": "OK",
+  "data": {
+    "items": [
+      {
+        "id": 1,
+        "author": {
+          "id": 1,
+          "nickname": "M02演示账号",
+          "avatarUrl": null
+        },
+        "text": "M02 广场组合筛选演示",
+        "media": [],
+        "tags": [
+          "m02sample"
+        ],
+        "createdAt": "2026-12-26T01:00:00Z",
+        "updatedAt": "2026-12-27T03:01:32.459684Z",
+        "rating": {
+          "average": null,
+          "count": 0
+        },
+        "likeCount": 0,
+        "commentCount": 0,
+        "liked": false,
+        "myRating": null,
+        "kind": "NORMAL",
+        "aidStatus": null,
+        "visibilityStatus": "PUBLIC",
+        "businessStatus": null,
+        "statusText": null
+      }
+    ],
+    "page": 1,
+    "pageSize": 1,
+    "total": 1
+  },
+  "message": ""
+}
+
+GET /api/v1/posts?kind=NORMAL&businessStatus=FULL
+HTTP 400
+{
+  "code": "VALIDATION_ERROR",
+  "data": null,
+  "message": "业务状态不适用于所选动态类型"
+}
