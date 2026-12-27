@@ -1,0 +1,434 @@
+{
+  "date": "2026-12-27",
+  "source": "66afe28",
+  "addedGuardCases": 2,
+  "node": "22.23.1",
+  "framework": "Vitest 5.1.1",
+  "files": 13,
+  "passed": 86,
+  "failed": 0,
+  "suites": [
+    {
+      "file": "auth.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "成功改密只清除当前会话，并保留首尾空白",
+          "status": "passed"
+        },
+        {
+          "name": "旧改密响应晚到时不清除新建立的会话",
+          "status": "passed"
+        },
+        {
+          "name": "明确限流可重试；断网后清除会话并提示核对结果",
+          "status": "passed"
+        },
+        {
+          "name": "管理员可登录，密码按原输入提交且不持久保存",
+          "status": "passed"
+        },
+        {
+          "name": "普通用户登录成功也不能建立后台会话",
+          "status": "passed"
+        },
+        {
+          "name": "禁用账号与过期凭证都无法进入管理页面",
+          "status": "passed"
+        },
+        {
+          "name": "刷新恢复时共享一次身份验证，网络失败后可主动重试",
+          "status": "passed"
+        },
+        {
+          "name": "退出期间晚到的身份响应不能恢复会话",
+          "status": "passed"
+        },
+        {
+          "name": "旧请求的 401 不撤销新登录会话",
+          "status": "passed"
+        },
+        {
+          "name": "损坏的本地会话被移除",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "campusEntities.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "管理列表读取后端平铺预约字段，部分缺失不能被误当成无预约",
+          "status": "passed"
+        },
+        {
+          "name": "周榜保留后端给出的分数，菜品与老师红黑榜按服务端分页查询",
+          "status": "passed"
+        },
+        {
+          "name": "动态列表接受类型、求助状态和预约字段，剩余库存超过名额时拒绝",
+          "status": "passed"
+        },
+        {
+          "name": "预约详情按动态解析预约 ID，区分物品库存和报名名额，拒绝串帖响应",
+          "status": "passed"
+        },
+        {
+          "name": "求助状态只在类型为求助时发送",
+          "status": "passed"
+        },
+        {
+          "name": "条目列表解析嵌套的条目和审核信息，审核人与时间不配对时拒绝",
+          "status": "passed"
+        },
+        {
+          "name": "通过时不发送理由，拒绝时携带理由，返回状态不一致时报告错误",
+          "status": "passed"
+        },
+        {
+          "name": "拒绝理由为 1 至 500 个字符",
+          "status": "passed"
+        },
+        {
+          "name": "菜品按校区、饭堂和楼层区分，老师按院系区分",
+          "status": "passed"
+        },
+        {
+          "name": "条目图片只接受项目媒体地址，并改用封面",
+          "status": "passed"
+        },
+        {
+          "name": "按类型跨页取齐后提交，冲突计为失败并继续",
+          "status": "passed"
+        },
+        {
+          "name": "列表变化、跨类型或状态异常时不给出可提交列表",
+          "status": "passed"
+        },
+        {
+          "name": "权限失效和断网均停止，区别失败和待核对",
+          "status": "passed"
+        },
+        {
+          "name": "离开页面停止后续提交",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "componentRegistration.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "模板中使用的每个 Element Plus 组件都已全局注册或在页面内导入",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "deploymentPath.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "从 /admin/posts 深链接打开管理端时，登录跳转及返回链接都保留部署路径",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "hotSearches.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "读取热搜榜和已屏蔽词，名次必须从 1 连续排列",
+          "status": "passed"
+        },
+        {
+          "name": "屏蔽和恢复都明确提交 blocked，返回状态不一致时报告错误",
+          "status": "passed"
+        },
+        {
+          "name": "屏蔽原因不能为空且不超过上限",
+          "status": "passed"
+        },
+        {
+          "name": "两个列表并行读取，其中一个失败不影响另一个，切换会话后清空",
+          "status": "passed"
+        },
+        {
+          "name": "列表缩略图使用封面地址，并且只在媒体地址符合约定时生成",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "http.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "本地会话缺失时不向管理接口发送无凭证请求",
+          "status": "passed"
+        },
+        {
+          "name": "发送 Bearer 和编码参数，公开登录不附加令牌",
+          "status": "passed"
+        },
+        {
+          "name": "非 JSON 的 401 仍通知认证失效",
+          "status": "passed"
+        },
+        {
+          "name": "改密传输原始密码，401 按会话版本传递专用提示",
+          "status": "passed"
+        },
+        {
+          "name": "业务错误和缺少字段都不能被当作成功",
+          "status": "passed"
+        },
+        {
+          "name": "disableUser 向管理端点发送带令牌的无请求体 DELETE",
+          "status": "passed"
+        },
+        {
+          "name": "deletePost 向管理端点发送带令牌的无请求体 DELETE",
+          "status": "passed"
+        },
+        {
+          "name": "管理写入只接受 200 和空数据（收到 201）",
+          "status": "passed"
+        },
+        {
+          "name": "管理写入只接受 200 和空数据（收到 200）",
+          "status": "passed"
+        },
+        {
+          "name": "分页响应必须与请求页一致，缺失用户字段明确失败",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "listAction.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "取消不写入，快速重复确认只写一次",
+          "status": "passed"
+        },
+        {
+          "name": "列表开始加载后即使已打开确认框也不写入",
+          "status": "passed"
+        },
+        {
+          "name": "列表查询失败后即使已打开确认框也不写入",
+          "status": "passed"
+        },
+        {
+          "name": "已写成功但刷新失败时锁定旧行，恢复只查列表",
+          "status": "passed"
+        },
+        {
+          "name": "写入响应丢失时不自动重发，刷新也不宣称操作成功",
+          "status": "passed"
+        },
+        {
+          "name": "切换会话后忽略写入的迟到响应",
+          "status": "passed"
+        },
+        {
+          "name": "离开页面后忽略写入的迟到响应",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "pages.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "登录后先进入总览，指标来自真实统计响应，并可切换趋势天数",
+          "status": "passed"
+        },
+        {
+          "name": "未登录直接输入管理 URL 时显示登录页",
+          "status": "passed"
+        },
+        {
+          "name": "普通用户与错误密码均留在登录页",
+          "status": "passed"
+        },
+        {
+          "name": "管理员查询和分页可操作，空结果与失败显示不同反馈",
+          "status": "passed"
+        },
+        {
+          "name": "动态组合筛选与退出流程可操作",
+          "status": "passed"
+        },
+        {
+          "name": "演示模式可以禁用虚构用户并重新读取该状态",
+          "status": "passed"
+        },
+        {
+          "name": "状态页签只在当前页内筛选用户",
+          "status": "passed"
+        },
+        {
+          "name": "演示模式可预览样例正文，改密入口提示使用真实后台",
+          "status": "passed"
+        },
+        {
+          "name": "敏感词在侧边表单新增和编辑，批量停用逐条提交",
+          "status": "passed"
+        },
+        {
+          "name": "校园榜单切换条目类型和榜色，月榜空结果时仍显示周榜",
+          "status": "passed"
+        },
+        {
+          "name": "动态列表可按业务类型筛选，并显示预约时间、名额和剩余库存",
+          "status": "passed"
+        },
+        {
+          "name": "批量审核按范围预览、可取消，确认全部后刷新并汇总",
+          "status": "passed"
+        },
+        {
+          "name": "条目默认显示待审核，通过和拒绝后进入对应状态，拒绝必须填写理由",
+          "status": "passed"
+        },
+        {
+          "name": "热搜词必须填写原因才能屏蔽，屏蔽后从榜单移到已屏蔽列表，恢复后回到榜单",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "password.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "码点与字节分别校验，首尾空白也参与比较",
+          "status": "passed"
+        },
+        {
+          "name": "拒绝全空白、与原密码相同或无效的原密码",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "query.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "保留北京时间日期且按 Unicode 码点校验关键词",
+          "status": "passed"
+        },
+        {
+          "name": "拒绝无效作者或自然日 -1  ",
+          "status": "passed"
+        },
+        {
+          "name": "拒绝无效作者或自然日 1.5  ",
+          "status": "passed"
+        },
+        {
+          "name": "拒绝无效作者或自然日  2026-02-30 ",
+          "status": "passed"
+        },
+        {
+          "name": "拒绝无效作者或自然日  2026-11-25 2026-11-20",
+          "status": "passed"
+        },
+        {
+          "name": "较早请求晚返回时只保留最新条件的结果",
+          "status": "passed"
+        },
+        {
+          "name": "翻页保留已提交条件，修改页大小回第一页",
+          "status": "passed"
+        },
+        {
+          "name": "删空末页时保留筛选和页大小，补查有效页后再更新结果",
+          "status": "passed"
+        },
+        {
+          "name": "全部记录删空时恢复到第一页",
+          "status": "passed"
+        },
+        {
+          "name": "网络失败保留旧结果，403 清除管理数据",
+          "status": "passed"
+        },
+        {
+          "name": "注销会话后取消查询并忽略其返回",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "sensitiveWords.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "空白和超过 100 码点被拒绝，合法词条保留展示字符",
+          "status": "passed"
+        },
+        {
+          "name": "新增必须返回 201，停用使用专用 PATCH 且只提交 enabled",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "statistics.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "按北京自然日校验闰日、范围、未来日期及默认请求",
+          "status": "passed"
+        },
+        {
+          "name": "解析并保留活跃未知值和实际零，拒绝缺日或把历史未知当成零",
+          "status": "passed"
+        },
+        {
+          "name": "忽略旧范围的迟到结果，拒绝访问时清除图表数据",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "week3.test.ts",
+      "status": "passed",
+      "tests": [
+        {
+          "name": "动态内容类型优先识别视频，缩略图只接受约定的同源地址",
+          "status": "passed"
+        },
+        {
+          "name": "趋势范围包含今天并按北京时间的自然日计算",
+          "status": "passed"
+        },
+        {
+          "name": "启用词条数量逐页累计，超过可读上限时返回 null",
+          "status": "passed"
+        },
+        {
+          "name": "批量切换分别记录成功、跳过、拒绝和待核对",
+          "status": "passed"
+        },
+        {
+          "name": "操作记录只保留本次登录最近的操作，退出后清空",
+          "status": "passed"
+        },
+        {
+          "name": "损坏的存储按空记录处理，时间按北京时间显示",
+          "status": "passed"
+        }
+      ]
+    }
+  ]
+}

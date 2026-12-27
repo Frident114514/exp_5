@@ -1,0 +1,42 @@
+{
+  "runId": "m08w6ui03",
+  "authorId": 11,
+  "authorAccount": "m08w6ui03a",
+  "writerId": 12,
+  "observerId": 13,
+  "mediaId": 3,
+  "hidePostId": 12,
+  "deletePostId": 13,
+  "keepPostId": 14,
+  "status": "failed",
+  "failedStep": "后台禁用，H5 旧会话被拒",
+  "error": "TimeoutError: page.waitForResponse: Timeout 22000ms exceeded while waiting for event \"response\"",
+  "checks": [
+    {
+      "case": "E03 媒体同 ID",
+      "media": 3,
+      "h5Original": 200,
+      "adminCover": 200,
+      "bytes": 6135
+    },
+    {
+      "case": "BB01 管理员读到同一用户",
+      "id": 11
+    },
+    {
+      "case": "BB02 管理端查询同一动态",
+      "adminIds": [
+        14,
+        13,
+        12
+      ],
+      "mediaId": 3
+    },
+    {
+      "case": "BB03 取消不写、确认删除、H5 刷新不可见",
+      "id": 13,
+      "deletes": 1
+    }
+  ],
+  "chromium": "151.0.7922.34"
+}

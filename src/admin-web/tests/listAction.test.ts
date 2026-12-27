@@ -14,6 +14,7 @@ function setup() {
   const scope = effectScope()
   const sessionVersion = ref(1)
   const listError = ref('')
+  const loading = ref(false)
   const write = vi.fn<(id: number, signal: AbortSignal) => Promise<void>>().mockResolvedValue()
   const refresh = vi.fn<() => Promise<void>>().mockResolvedValue()
   const action = scope.run(() =>
@@ -21,12 +22,12 @@ function setup() {
       successMessage: '动态已删除',
       write,
       refresh,
-      loading: ref(false),
+      loading,
       listError,
       sessionVersion,
     }),
   )!
-  return { scope, action, sessionVersion, listError, write, refresh }
+  return { scope, action, sessionVersion, loading, listError, write, refresh }
 }
 
 describe('列表管理操作', () => {
@@ -41,6 +42,21 @@ describe('列表管理操作', () => {
     expect(write).toHaveBeenCalledExactlyOnceWith(selected.id, expect.any(AbortSignal))
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(action.feedback.value?.message).toBe('动态已删除')
+    scope.stop()
+  })
+
+  it.each(['列表开始加载', '列表查询失败'])('%s后即使已打开确认框也不写入', async (reason) => {
+    const { scope, action, loading, listError, write, refresh } = setup()
+    action.open(selected)
+    expect(action.target.value).toBe(selected)
+    if (reason === '列表开始加载') loading.value = true
+    else listError.value = '查询失败'
+
+    await action.confirm()
+
+    expect(write).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
+    expect(action.target.value).toBe(selected)
     scope.stop()
   })
 

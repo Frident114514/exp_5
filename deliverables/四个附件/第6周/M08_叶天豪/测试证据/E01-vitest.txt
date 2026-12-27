@@ -1,0 +1,41 @@
+
+> moments-admin-web@0.1.0 test
+> vitest run --reporter=default --reporter=json --outputFile=<local-report>/vitest-raw.json
+
+
+ RUN  v5.1.1 <repo>/src/admin-web
+
+ ✓ tests/sensitiveWords.test.ts (2 tests) 3ms
+ ✓ tests/query.test.ts (11 tests) 5ms
+ ✓ tests/password.test.ts (2 tests) 3ms
+ ✓ tests/campusEntities.test.ts (14 tests) 11ms
+ ✓ tests/http.test.ts (10 tests) 8ms
+ ✓ tests/statistics.test.ts (3 tests) 15ms
+ ✓ tests/week3.test.ts (6 tests) 13ms
+ ✓ tests/auth.test.ts (10 tests) 9ms
+ ✓ tests/componentRegistration.test.ts (1 test) 2ms
+ ✓ tests/hotSearches.test.ts (5 tests) 5ms
+ ✓ tests/listAction.test.ts (7 tests) 5ms
+ ✓ tests/deploymentPath.test.ts (1 test) 279ms
+ ✓ tests/pages.test.ts (14 tests) 24100ms
+   ✓ 后台页面与路由集成 (14)
+     ✓ 登录后先进入总览，指标来自真实统计响应，并可切换趋势天数 952ms
+     ✓ 普通用户与错误密码均留在登录页 728ms
+     ✓ 管理员查询和分页可操作，空结果与失败显示不同反馈 1945ms
+     ✓ 动态组合筛选与退出流程可操作 1729ms
+     ✓ 演示模式可以禁用虚构用户并重新读取该状态 1551ms
+     ✓ 状态页签只在当前页内筛选用户 814ms
+     ✓ 演示模式可预览样例正文，改密入口提示使用真实后台 1286ms
+     ✓ 敏感词在侧边表单新增和编辑，批量停用逐条提交 3369ms
+     ✓ 校园榜单切换条目类型和榜色，月榜空结果时仍显示周榜 1560ms
+     ✓ 动态列表可按业务类型筛选，并显示预约时间、名额和剩余库存 1662ms
+     ✓ 批量审核按范围预览、可取消，确认全部后刷新并汇总 2299ms
+     ✓ 条目默认显示待审核，通过和拒绝后进入对应状态，拒绝必须填写理由 3468ms
+     ✓ 热搜词必须填写原因才能屏蔽，屏蔽后从榜单移到已屏蔽列表，恢复后回到榜单 2713ms
+
+ Test Files  13 passed (13)
+      Tests  86 passed (86)
+   Start at  13:39:30
+   Duration  24.75s (tests 85%, environment 12%, import 2%, transform 1%)
+
+JSON report written to <local-report>/vitest-raw.json

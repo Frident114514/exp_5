@@ -1,0 +1,12 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.waitForResponse: Timeout 22000ms exceeded while waiting for event "response"
+    at waitApi (<local-run>/browser-02.mjs:39:15)
+    at <local-run>/browser-02.mjs:137:19 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v22.23.1

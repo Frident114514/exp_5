@@ -1,0 +1,88 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="WB-M08-编号控制流图" id="WB-M08-编号控制流图">
+    <mxGraphModel page="1" pageWidth="980" pageHeight="455" grid="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="WB-M08-编号控制流图" style="text;strokeColor=none;fillColor=none;align=left;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=28;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="28" y="19" width="924" height="35" />
+        </mxCell>
+        <mxCell id="subtitle" value="范围：useListAction.confirm 的短路守卫与写请求入口" style="text;strokeColor=none;fillColor=none;align=left;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="29" y="55" width="922" height="23" />
+        </mxCell>
+        <mxCell id="e0" value="否" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n1" target="n2">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e1" value="否" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n2" target="n3">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e2" value="否" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n3" target="n4">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e3" value="否" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n4" target="n6">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e4" value="是" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="n1" target="n5">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="477" y="123" />
+              <mxPoint x="477" y="231" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="是" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="n2" target="n5">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="494" y="189" />
+              <mxPoint x="494" y="231" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="是" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="n3" target="n5">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="511" y="255" />
+              <mxPoint x="511" y="231" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="是" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="528" y="321" />
+              <mxPoint x="528" y="231" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e9" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n5" target="n7">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="n1" value="1  没有确认目标？" style="rounded=1;arcSize=22;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="65" y="100" width="355" height="46" />
+        </mxCell>
+        <mxCell id="n2" value="2  写请求正在提交？" style="rounded=1;arcSize=22;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="65" y="166" width="355" height="46" />
+        </mxCell>
+        <mxCell id="n3" value="3  列表正在加载？" style="rounded=1;arcSize=22;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="65" y="232" width="355" height="46" />
+        </mxCell>
+        <mxCell id="n4" value="4  列表存在错误？" style="rounded=1;arcSize=22;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="65" y="298" width="355" height="46" />
+        </mxCell>
+        <mxCell id="n5" value="5  返回：不发写请求" style="rounded=1;arcSize=30;fillColor=#D8EBE8;strokeColor=#24527A;fillColor=#D8EBE8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="559" y="204" width="344" height="54" />
+        </mxCell>
+        <mxCell id="n6" value="6  放行：发起一次写请求" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="65" y="369" width="355" height="54" />
+        </mxCell>
+        <mxCell id="n7" value="7  片段统一出口" style="rounded=1;arcSize=30;fillColor=#D8EBE8;strokeColor=#24527A;fillColor=#D8EBE8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="566" y="370" width="330" height="53" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

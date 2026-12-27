@@ -1,0 +1,99 @@
+{
+  "runId": "m08w6ui04",
+  "authorId": 14,
+  "authorAccount": "m08w6ui04a",
+  "writerId": 15,
+  "observerId": 16,
+  "mediaId": 4,
+  "hidePostId": 15,
+  "deletePostId": 16,
+  "keepPostId": 17,
+  "status": "passed",
+  "checks": [
+    {
+      "case": "E03 媒体同 ID",
+      "media": 4,
+      "h5Original": 200,
+      "adminCover": 200,
+      "bytes": 6135
+    },
+    {
+      "case": "BB01 管理员读到同一用户",
+      "id": 14
+    },
+    {
+      "case": "BB02 管理端查询同一动态",
+      "adminIds": [
+        17,
+        16,
+        15
+      ],
+      "mediaId": 4
+    },
+    {
+      "case": "BB03 取消不写、确认删除、H5 刷新不可见",
+      "id": 16,
+      "deletes": 1
+    },
+    {
+      "case": "BB04 旧凭证直接请求本人接口",
+      "interface": "GET /users/me",
+      "http": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "case": "BB04 H5 浏览器回到登录时观察到的 401 接口",
+      "endpoints": [
+        "/api/v1/postcards/latest",
+        "/api/v1/friend-requests",
+        "/api/v1/notifications/unread-count"
+      ]
+    },
+    {
+      "case": "BB09 禁用账号重新登录",
+      "interface": "POST /auth/login",
+      "http": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "case": "BB04 禁用作者动态对观察者不可见",
+      "interface": "GET /posts/15",
+      "http": 404,
+      "code": "NOT_FOUND"
+    },
+    {
+      "case": "BB04 后台禁用，H5 旧会话 401 与广场回读",
+      "userId": 14,
+      "hidePost": 15,
+      "visibleIds": [
+        17
+      ]
+    },
+    {
+      "case": "页面可打开",
+      "path": "overview",
+      "title": "总览"
+    },
+    {
+      "case": "页面可打开",
+      "path": "sensitive-words",
+      "title": "敏感词管理"
+    },
+    {
+      "case": "页面可打开",
+      "path": "campus-entities",
+      "title": "条目审核"
+    },
+    {
+      "case": "页面可打开",
+      "path": "hot-searches",
+      "title": "热搜管理"
+    },
+    {
+      "case": "页面可打开",
+      "path": "statistics",
+      "title": "统计概览"
+    }
+  ],
+  "chromium": "151.0.7922.34"
+}

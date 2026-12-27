@@ -1,0 +1,67 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="AD-M08 管理端与用户端共用后端" id="AD-M08-部署视图">
+    <mxGraphModel page="1" pageWidth="1150" pageHeight="385" grid="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="AD-M08 管理端与用户端共用后端" style="text;strokeColor=none;fillColor=none;align=left;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=28;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="28" y="19" width="1094" height="35" />
+        </mxCell>
+        <mxCell id="subtitle" value="公网拓扑依据仓库部署说明；本机复验使用独立 MySQL" style="text;strokeColor=none;fillColor=none;align=left;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="29" y="55" width="1092" height="23" />
+        </mxCell>
+        <mxCell id="e0" value="HTTPS" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="u" target="c">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e1" value="HTTP" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c" target="b">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e2" value="回环 HTTP" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="dev" target="b">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="432" y="287" />
+              <mxPoint x="680" y="287" />
+              <mxPoint x="680" y="84" />
+              <mxPoint x="830" y="84" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" value="JDBC" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="b" target="m">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="830" y="214" />
+              <mxPoint x="986" y="214" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="文件" style="edgeStyle=segmentEdgeStyle;rounded=0;html=0;endArrow=block;strokeColor=#465A6A;strokeWidth=2;fontColor=#20384C;fontSize=16;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="b" target="disk">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="830" y="214" />
+              <mxPoint x="641" y="214" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="u" value="浏览器&#10;后台 Web + 用户 H5" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="27" y="106" width="240" height="72" />
+        </mxCell>
+        <mxCell id="c" value="公网 HTTPS 网关&#10;静态文件 + /api/v1 反代" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="349" y="106" width="286" height="72" />
+        </mxCell>
+        <mxCell id="b" value="Spring Boot&#10;同一 API 实例" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="713" y="106" width="235" height="72" />
+        </mxCell>
+        <mxCell id="m" value="MySQL&#10;同一 schema" style="rounded=1;arcSize=30;fillColor=#D8EBE8;strokeColor=#24527A;fillColor=#D8EBE8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="853" y="258" width="266" height="64" />
+        </mxCell>
+        <mxCell id="dev" value="本机开发：两个 Vite&#10;分别反代 /api 到同一回环端口" style="rounded=1;arcSize=14;strokeColor=#24527A;fillColor=#EAF2F8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="27" y="245" width="362" height="85" />
+        </mxCell>
+        <mxCell id="disk" value="媒体目录&#10;服务端读写" style="rounded=1;arcSize=30;fillColor=#D8EBE8;strokeColor=#24527A;fillColor=#D8EBE8;strokeWidth=2;whiteSpace=wrap;html=0;fontColor=#20384C;fontSize=21;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="515" y="258" width="252" height="64" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

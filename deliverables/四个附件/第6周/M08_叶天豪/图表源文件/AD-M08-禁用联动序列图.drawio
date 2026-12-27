@@ -1,0 +1,122 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="AD-M08 禁用账号与跨端回读" id="m08-disable-sequence">
+    <mxGraphModel page="1" pageWidth="1060" pageHeight="520" grid="0" background="white">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="AD-M08 禁用账号与跨端回读" style="text;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=28;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="24" y="15" width="1000" height="34" />
+        </mxCell>
+        <mxCell id="n0" value="Web 管理后台" style="rounded=1;arcSize=20;align=center;html=0;fillColor=#EAF2F8;strokeColor=#24527A;strokeWidth=2;fontSize=21;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="38" y="67" width="192" height="45" />
+        </mxCell>
+        <mxCell id="lifeline0" style="dashed=1;strokeColor=#4B6274;startArrow=none;endArrow=none;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="134" y="112" />
+            <mxPoint as="targetPoint" x="134" y="495" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="Spring Boot API" style="rounded=1;arcSize=20;align=center;html=0;fillColor=#EAF2F8;strokeColor=#24527A;strokeWidth=2;fontSize=21;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="297" y="67" width="192" height="45" />
+        </mxCell>
+        <mxCell id="lifeline1" style="dashed=1;strokeColor=#4B6274;startArrow=none;endArrow=none;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="393" y="112" />
+            <mxPoint as="targetPoint" x="393" y="495" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n2" value="MySQL" style="rounded=1;arcSize=20;align=center;html=0;fillColor=#EAF2F8;strokeColor=#24527A;strokeWidth=2;fontSize=21;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="565" y="67" width="192" height="45" />
+        </mxCell>
+        <mxCell id="lifeline2" style="dashed=1;strokeColor=#4B6274;startArrow=none;endArrow=none;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="661" y="112" />
+            <mxPoint as="targetPoint" x="661" y="495" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n3" value="用户 H5" style="rounded=1;arcSize=20;align=center;html=0;fillColor=#EAF2F8;strokeColor=#24527A;strokeWidth=2;fontSize=21;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="829" y="67" width="192" height="45" />
+        </mxCell>
+        <mxCell id="lifeline3" style="dashed=1;strokeColor=#4B6274;startArrow=none;endArrow=none;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="925" y="112" />
+            <mxPoint as="targetPoint" x="925" y="495" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg0" style="strokeColor=#4B6274;strokeWidth=2;endArrow=block;endFill=1;dashed=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="134" y="149" />
+            <mxPoint as="targetPoint" x="393" y="149" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="text0" value="DELETE /admin/users/{id}" style="text;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="152" y="122" width="234" height="23" />
+        </mxCell>
+        <mxCell id="msg1" style="strokeColor=#4B6274;strokeWidth=2;endArrow=block;endFill=1;dashed=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="393" y="196" />
+            <mxPoint as="targetPoint" x="661" y="196" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="text1" value="事务：禁用并写审计" style="text;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="450" y="169" width="165" height="23" />
+        </mxCell>
+        <mxCell id="msg2" style="strokeColor=#4B6274;strokeWidth=2;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="661" y="243" />
+            <mxPoint as="targetPoint" x="393" y="243" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="text2" value="提交成功" style="text;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="493" y="216" width="80" height="23" />
+        </mxCell>
+        <mxCell id="msg3" style="strokeColor=#4B6274;strokeWidth=2;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="393" y="282" />
+            <mxPoint as="targetPoint" x="134" y="282" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="text3" value="200 OK" style="text;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="230" y="255" width="77" height="23" />
+        </mxCell>
+        <mxCell id="msg4" style="strokeColor=#4B6274;strokeWidth=2;endArrow=block;endFill=1;dashed=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="134" y="325" />
+            <mxPoint as="targetPoint" x="393" y="325" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="text4" value="GET /admin/users：列表回读" style="text;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="143" y="298" width="252" height="23" />
+        </mxCell>
+        <mxCell id="msg5" style="strokeColor=#4B6274;strokeWidth=2;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="393" y="366" />
+            <mxPoint as="targetPoint" x="134" y="366" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="text5" value="返回 DISABLED" style="text;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="199" y="339" width="139" height="23" />
+        </mxCell>
+        <mxCell id="msg6" style="strokeColor=#4B6274;strokeWidth=2;endArrow=block;endFill=1;dashed=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="925" y="414" />
+            <mxPoint as="targetPoint" x="393" y="414" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="text6" value="刷新后访问受保护接口或公开动态" style="text;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="531" y="387" width="267" height="23" />
+        </mxCell>
+        <mxCell id="msg7" style="strokeColor=#4B6274;strokeWidth=2;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="393" y="466" />
+            <mxPoint as="targetPoint" x="925" y="466" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="text7" value="旧凭证 401；目标公开动态不可见" style="text;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontColor=#233E53;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="529" y="439" width="272" height="23" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
