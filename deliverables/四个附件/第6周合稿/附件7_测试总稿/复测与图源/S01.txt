@@ -1,0 +1,56 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------------< edu.szu.moments:moments-backend >-------------------
+[INFO] Building moments-backend 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- build-helper:3.6.1:add-source (module-sources) @ moments-backend ---
+[INFO] Source directory: <work>/src/backend/modules/posts/src/main/java added.
+[INFO] Source directory: <work>/src/backend/modules/media/src/main/java added.
+[INFO] Source directory: <work>/src/backend/modules/interaction/src/main/java added.
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ moments-backend ---
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO] Copying 19 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- resources:3.3.1:copy-resources (module-resources) @ moments-backend ---
+[INFO] Copying 1 resource from modules/posts/src/main/resources to target/classes
+[INFO] Copying 5 resources from modules/media/src/main/resources to target/classes
+[INFO] Copying 2 resources from modules/interaction/src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ moments-backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 181 source files with javac [debug parameters release 21] to target/classes
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ moments-backend ---
+[INFO] skip non existing resourceDirectory <work>/src/backend/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ moments-backend ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 22 source files with javac [debug parameters release 21] to target/test-classes
+[WARNING] <work>/src/backend/src/test/java/edu/szu/moments/appointments/AppointmentPersistenceIntegrationTest.java:[42,6] org.springframework.boot.test.mock.mockito 中的 org.springframework.boot.test.mock.mockito.MockBean 已过时, 且标记为待删除
+[WARNING] <work>/src/backend/src/test/java/edu/szu/moments/appointments/AppointmentPersistenceIntegrationTest.java:[43,6] org.springframework.boot.test.mock.mockito 中的 org.springframework.boot.test.mock.mockito.MockBean 已过时, 且标记为待删除
+[WARNING] <work>/src/backend/src/test/java/edu/szu/moments/appointments/AppointmentPersistenceIntegrationTest.java:[44,6] org.springframework.boot.test.mock.mockito 中的 org.springframework.boot.test.mock.mockito.MockBean 已过时, 且标记为待删除
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ moments-backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running edu.szu.moments.posts.PostFilterKindTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.045 s -- in edu.szu.moments.posts.PostFilterKindTest
+[INFO] Running edu.szu.moments.posts.BlankStatusTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in edu.szu.moments.posts.BlankStatusTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  4.516 s
+[INFO] Finished at: 2026-12-27T14:42:33+08:00
+[INFO] ------------------------------------------------------------------------

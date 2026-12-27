@@ -1,0 +1,96 @@
+
+ RUN  v1.6.1 <work>/src/miniapp
+
+stderr | tests/rankings.spec.ts > 校园榜单 > 热帖缺少摘要也能通过 postId 打开动态详情
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Invalid vnode type when creating vnode: undefined. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/rankings.spec.ts > 校园榜单 > 菜品请求晚于老师榜返回，仍显示最后选择的老师榜
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Invalid vnode type when creating vnode: undefined. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/rankings.spec.ts > 校园榜单 > 正式榜与目录独立翻页，过滤已入榜条目，后续页失败可原页重试
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Invalid vnode type when creating vnode: undefined. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+ ❯ tests/rankings.spec.ts  (4 tests | 4 failed) 16ms
+   ❯ tests/rankings.spec.ts > 校园榜单 > 热帖缺少摘要也能通过 postId 打开动态详情
+     → [vitest] No "onShow" export is defined on the "@dcloudio/uni-app" mock. Did you forget to return it from "vi.mock"?
+If you need to partially mock a module, you can use "importOriginal" helper inside:
+
+   ❯ tests/rankings.spec.ts > 校园榜单 > 菜品请求晚于老师榜返回，仍显示最后选择的老师榜
+     → [vitest] No "onShow" export is defined on the "@dcloudio/uni-app" mock. Did you forget to return it from "vi.mock"?
+If you need to partially mock a module, you can use "importOriginal" helper inside:
+
+   ❯ tests/rankings.spec.ts > 校园榜单 > 正式榜与目录独立翻页，过滤已入榜条目，后续页失败可原页重试
+     → [vitest] No "onShow" export is defined on the "@dcloudio/uni-app" mock. Did you forget to return it from "vi.mock"?
+If you need to partially mock a module, you can use "importOriginal" helper inside:
+
+   ❯ tests/rankings.spec.ts > 校园榜单 > 目录失败不误报空榜，重试后从老师榜提交时保留登录回跳类型
+     → [vitest] No "onShow" export is defined on the "@dcloudio/uni-app" mock. Did you forget to return it from "vi.mock"?
+If you need to partially mock a module, you can use "importOriginal" helper inside:
+
+stderr | tests/rankings.spec.ts > 校园榜单 > 目录失败不误报空榜，重试后从老师榜提交时保留登录回跳类型
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Invalid vnode type when creating vnode: undefined. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/rankings.spec.ts > 校园榜单 > 热帖缺少摘要也能通过 postId 打开动态详情
+ FAIL  tests/rankings.spec.ts > 校园榜单 > 菜品请求晚于老师榜返回，仍显示最后选择的老师榜
+ FAIL  tests/rankings.spec.ts > 校园榜单 > 正式榜与目录独立翻页，过滤已入榜条目，后续页失败可原页重试
+ FAIL  tests/rankings.spec.ts > 校园榜单 > 目录失败不误报空榜，重试后从老师榜提交时保留登录回跳类型
+Error: [vitest] No "onShow" export is defined on the "@dcloudio/uni-app" mock. Did you forget to return it from "vi.mock"?
+If you need to partially mock a module, you can use "importOriginal" helper inside:
+
+vi.mock("@dcloudio/uni-app", async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    // your mocked methods
+  }
+})
+
+ ❯ setup src/pages/rankings/index.vue:433:1
+    431| })
+    432| 
+    433| onShow(() => {
+       | ^
+    434|   if (consumeDetailChanged()) void load()
+    435| })
+ ❯ callWithErrorHandling ../../../../..<repo>/src/miniapp/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:195:19
+ ❯ setupStatefulComponent ../../../../..<repo>/src/miniapp/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:7554:25
+ ❯ setupComponent ../../../../..<repo>/src/miniapp/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:7515:36
+ ❯ mountComponent ../../../../..<repo>/src/miniapp/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:5845:7
+ ❯ processComponent ../../../../..<repo>/src/miniapp/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:5811:9
+ ❯ patch ../../../../..<repo>/src/miniapp/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:5290:11
+ ❯ ReactiveEffect.componentUpdateFn [as fn] ../../../../..<repo>/src/miniapp/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:5955:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ Test Files  1 failed (1)
+      Tests  4 failed (4)
+   Start at  14:43:00
+   Duration  858ms (transform 264ms, setup 0ms, collect 355ms, tests 16ms, environment 328ms, prepare 58ms)
+

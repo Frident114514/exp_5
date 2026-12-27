@@ -1,0 +1,104 @@
+
+ RUN  v1.6.1 <work>/src/miniapp
+
+stderr | tests/rankings.spec.ts > 校园榜单 > 热帖缺少摘要也能通过 postId 打开动态详情
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/rankings.spec.ts > 校园榜单 > 菜品请求晚于老师榜返回，仍显示最后选择的老师榜
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/rankings.spec.ts > 校园榜单 > 正式榜与目录独立翻页，过滤已入榜条目，后续页失败可原页重试
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/rankings.spec.ts > 校园榜单 > 正式榜与目录独立翻页，过滤已入榜条目，后续页失败可原页重试
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/rankings.spec.ts > 校园榜单 > 正式榜与目录独立翻页，过滤已入榜条目，后续页失败可原页重试
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/rankings.spec.ts > 校园榜单 > 正式榜与目录独立翻页，过滤已入榜条目，后续页失败可原页重试
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/rankings.spec.ts > 校园榜单 > 目录失败不误报空榜，重试后从老师榜提交时保留登录回跳类型
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: slider
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+ ✓ tests/rankings.spec.ts  (4 tests) 41ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  14:43:19
+   Duration  698ms (transform 256ms, setup 0ms, collect 330ms, tests 41ms, environment 193ms, prepare 40ms)
+
