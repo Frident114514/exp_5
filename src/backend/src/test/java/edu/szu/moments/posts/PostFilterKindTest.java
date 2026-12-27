@@ -61,6 +61,21 @@ class PostFilterKindTest {
     }
 
     @Test
+    void blankStatusBehavesLikeMissing() {
+        PostFilter absent = PostFilter.parse(null, null, null, null, null,
+            null, null, "   ", 1, 10);
+        assertNull(absent.kind());
+        assertNull(absent.status());
+        assertNull(absent.aidStatus());
+
+        PostFilter help = PostFilter.parse(null, null, null, null, null,
+            "HELP", null, "", 1, 10);
+        assertEquals(PostEntity.Kind.HELP, help.kind());
+        assertNull(help.status());
+        assertNull(help.aidStatus());
+    }
+
+    @Test
     void chineseStatusInfersKindAndMapsToInternalState() {
         PostFilter help = PostFilter.parse(null, null, null, null, null,
             null, null, "未解决", 1, 10);
