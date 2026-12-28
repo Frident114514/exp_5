@@ -12,3 +12,5 @@
 E03 配图：[JUnit 测试代码](../图片素材/E03-WB-M02-04-测试代码.png) · [执行结果](../图片素材/E03-WB-M02-04-测试结果.png)。
 
 源码：`src/backend/src/test/java/edu/szu/moments/posts/WeekThreeFeedIntegrationTest.java`。WB-M02-04 的补测为 E03；E01 原始结果保留。没有运行公网、H5 或微信真机，也未操作线上数据。JDK 路径按本机安装设置 JAVA_HOME；从仓库根目录执行摘录中的命令。
+
+- [E05 产品截图复核](E05-产品截图复核.md)（课程源码包基线 `dcfaa4d`）
