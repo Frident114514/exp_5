@@ -1,0 +1,12 @@
+dcfaa4d | macOS arm64 | Temurin 21.0.12 | Maven 3.9.9 | Surefire 摘录
+src/backend $ mvn -o '-Dtest=InteractionPayloadParserTest,PostFilterKindTest,*Ranking*Test,*PostStats*Test' test
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.046 s -- in edu.szu.moments.posts.PostFilterKindTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.039 s -- in edu.szu.moments.interaction.PostStatsTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-28T22:52:11+08:00
+src/backend/modules/interaction $ mvn -o -Dtest=InteractionPayloadParserTest test
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.157 s -- in edu.szu.moments.interaction.InteractionPayloadParserTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-28T22:52:30+08:00

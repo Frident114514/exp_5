@@ -1,0 +1,10 @@
+{"at": "2026-12-28T22:52:33.297+08:00", "method": "GET", "path": "/posts/153", "status": 200, "ms": 5401, "liked": false, "likeCount": 0}
+{"at": "2026-12-28T22:52:38.698+08:00", "method": "GET", "path": "/posts/152", "status": 200, "ms": 3716, "liked": false, "likeCount": 0}
+{"at": "2026-12-28T22:52:42.416+08:00", "method": "PUT", "path": "/posts/153/like", "status": 200, "ms": 2737, "active": true}
+{"at": "2026-12-28T22:52:42.416+08:00", "method": "PUT", "path": "/posts/152/like", "status": 200, "ms": 6419, "active": true}
+{"at": "2026-12-28T22:52:48.836+08:00", "method": "GET", "path": "/posts/153", "status": 200, "ms": 3151, "liked": true, "likeCount": 1}
+{"at": "2026-12-28T22:52:48.836+08:00", "method": "GET", "path": "/posts/152", "status": 200, "ms": 3881, "liked": true, "likeCount": 1}
+{"at": "2026-12-28T22:52:52.721+08:00", "method": "DELETE", "path": "/posts/153/like", "status": 200, "ms": 5790, "active": false}
+{"at": "2026-12-28T22:52:58.512+08:00", "method": "GET", "path": "/posts/153", "status": 200, "ms": 10401, "liked": false, "likeCount": 0}
+{"at": "2026-12-28T22:53:08.915+08:00", "method": "DELETE", "path": "/posts/152/like", "status": 200, "ms": 7937, "active": false}
+{"at": "2026-12-28T22:53:16.852+08:00", "method": "GET", "path": "/posts/152", "status": 200, "ms": 4473, "liked": false, "likeCount": 0}
