@@ -1,47 +1,47 @@
-﻿成员,功能场景,原编号或来源,用户故事,功能设计,架构设计,白盒,黑盒或观察,证据与适用范围,个人目录,证据版本
-M01,注册,1000028 / US01,US-M01-01,FD-M01-01,AD-M01-01,WB-M01-01～03,BB-M01-01～03,WB01～03，BB01～03、22～25,deliverables/四个附件/第6周/M01_侯坚楷,343e288
-M01,登录与资料,1000027 / US02,US-M01-02,FD-M01-02、03,AD-M01-01,—,BB-M01-04、05,BB04～06，ProfileIntegrationTest,deliverables/四个附件/第6周/M01_侯坚楷,343e288
-M01,修改密码,1000026 / US03,US-M01-03,FD-M01-03,AD-M01-01,—,—,BB18～21,deliverables/四个附件/第6周/M01_侯坚楷,343e288
-M01,好友关系,项目扩展,US-M01-04,FD-M01-04,AD-M01-02,—,—,BB14～17,deliverables/四个附件/第6周/M01_侯坚楷,343e288
-M01,兴趣推荐,项目扩展,US-M01-05,FD-M01-05,AD-M01-03,—,—,BB07～09、11、17,deliverables/四个附件/第6周/M01_侯坚楷,343e288
-M01,消息通知,项目扩展,US-M01-06,FD-M01-06,AD-M01-04,—,—,BB10、12、13,deliverables/四个附件/第6周/M01_侯坚楷,343e288
-M01,图表展示,项目扩展,US-M01-07,FD-M01-07,AD-M01-04,—,—,本地 H5，产品稿图 2-6,deliverables/四个附件/第6周/M01_侯坚楷,343e288
-M01,账号禁用,1000018 / US15,US-M01-08,FD-M01-08,AD-M01-01,—,—,AuthIntegrationTest,deliverables/四个附件/第6周/M01_侯坚楷,343e288
-M02,发布幂等,U02,US-M02-01,FD-M02-01,AD-M02-01,WB-M02-01～04,—,WB-M02-01～03：E01；WB-M02-04：E03 补测通过。,deliverables/四个附件/第6周/M02_锡汉唐,a2ead38 / 89eb6c9
-M02,动态可见性,U03,US-M02-02,FD-M02-02,AD-M02-02,—,BB-M02-05（共用删除结果）,作者越权 E02；后台删除公开读取 E01，不混作同一次。,deliverables/四个附件/第6周/M02_锡汉唐,a2ead38 / 89eb6c9
-M02,标签与检索,U04,US-M02-03,FD-M02-03,AD-M02-03,—,BB-M02-01～04、06,E01 本次接口；日期微秒边界 E02。,deliverables/四个附件/第6周/M02_锡汉唐,a2ead38 / 89eb6c9
-M02,后台删除联动,A02,US-M02-04,FD-M02-04,AD-M02-04,—,BB-M02-05,E01 管理员删除、另有预约摘要用例。,deliverables/四个附件/第6周/M02_锡汉唐,a2ead38 / 89eb6c9
-M03,上传与归属绑定,U02/U03/T04,US-M03-01,FD-M03-01,AD-M03-01/02/05/06,WB-M03-01～08,BB-M03-01/06/07,2026-12-26 MediaInputAndRangeTest 17/17；云端 30/30 边界,deliverables/四个附件/第6周/M03_潘铭伟,326eaee / 12-27 定向
-M03,缩略图封面与视频读取,U02/X03/T04,US-M03-02,FD-M03-02,AD-M03-01/02/03/05/06,—,BB-M03-02/03/08/09,week5-ffmpeg-retest 真实抽帧与 30/30 边界,deliverables/四个附件/第6周/M03_潘铭伟,326eaee / 12-27 定向
-M03,自然语言搜索与热搜,T05,US-M03-03,FD-M03-03,AD-M03-01/02/03/06,—,BB-M03-04,SearchAndHotIntegrationTest 22/22,deliverables/四个附件/第6周/M03_潘铭伟,326eaee / 12-27 定向
-M03,文字与素材发布建议,第5周02/03,US-M03-04,FD-M03-04,AD-M03-01/02/03/06,—,BB-M03-10,SuggestionBudget/MediaResolver；云端失败记录,deliverables/四个附件/第6周/M03_潘铭伟,326eaee / 12-27 定向
-M03,记忆明信片,第5周独立负责,US-M03-05,FD-M03-05,AD-M03-01/02/03/05/06,—,BB-M03-05,PostcardIntegrationTest 14/14；MigrationUpgradeTest 1/1,deliverables/四个附件/第6周/M03_潘铭伟,326eaee / 12-27 定向
-M03,媒体存储运维,X03/T07,US-M03-06,FD-M03-06,AD-M03-01/02/04/06,—,BB-M03-09,MediaIntegrationTest 12/12；cleanup-verify-final.json,deliverables/四个附件/第6周/M03_潘铭伟,326eaee / 12-27 定向
-M04,评分与修改,U05、实验六 16/17、H01,US-M04-01,FD-M04-01,AD-M04-01,WB-M04-01～06,BB-M04-01、02、05～10,http.jsonl B01～B09R；finish.jsonl X03；update.json；interaction.csv。接口与 H5 改分后人数不变，拒绝无效评分,deliverables/四个附件/第6周/M04_梁国浩,a2ead38
-M04,点赞与撤赞,H01、W3-M04-01,US-M04-02,FD-M04-02,AD-M04-02,未单列,L1～L5、K0～K1R1,http.jsonl、finish.jsonl、browser.json、测试证据/README.md 的 NET01。本机并发及 H5 通过。首轮公网 2 次 503，后续公网复测通过（M04 确认）,deliverables/四个附件/第6周/M04_梁国浩,a2ead38
-M04,图文评论,U05、实验六 18、H02/H03,US-M04-03,FD-M04-03,AD-M04-03,未单列,BB-M04-03、04、11、12,http.jsonl C01～C05、P1、P2；browser.json。接口去重和分页通过，H5 回看图文评论,deliverables/四个附件/第6周/M04_梁国浩,a2ead38
-M04,热帖周榜,W3-M04-01,US-M04-04,FD-M04-04,AD-M04-04,未单列,W01、X07,http.jsonl、finish.jsonl、browser.json。热度 6，删帖后当前周榜为空,deliverables/四个附件/第6周/M04_梁国浩,a2ead38
-M04,菜品与老师月榜,W3-M04-02/03,US-M04-05,FD-M04-05,AD-M04-05,未单列,D0、D4～D8、T0、T4～T8、X06,http.jsonl、finish.jsonl、browser.json。门槛和关联差异已验证，关联调用经 HTTP,deliverables/四个附件/第6周/M04_梁国浩,a2ead38
-M04,本人互动成就,H05,US-M04-06,FD-M04-06,AD-M04-06,未单列,S9～S12、X04,http.jsonl、finish.jsonl、browser.json。评论 9 至 10 触发称号，删帖后撤回,deliverables/四个附件/第6周/M04_梁国浩,a2ead38
-M04,创作足迹统计,H04、FD-M01-07,US-M01-07,FD-M04-07,AD-M04-07,未单列,FWEEK、FMONTH、FALL、FDAY、X05,http.jsonl、finish.jsonl、browser.json、stats.csv。三范围回读、拒绝 DAY、删帖回算及双时区复测,deliverables/四个附件/第6周/M04_梁国浩,a2ead38
-M05,登录回跳,U01、M05-C02/C04,US-M05-01,FD-M05-01,AD-M05-01,—,BB-M05-01,wb.txt、web.json、vitest.txt,deliverables/四个附件/第6周/M05_李赫卓,0ba83a5
-M05,正文与媒体校验,U02、第五周 02,US-M05-02,FD-M05-02,AD-M05-02,WB-M05-01～04,BB-M05-02、03、05、06,wb.txt、web.json、vitest.txt,deliverables/四个附件/第6周/M05_李赫卓,0ba83a5
-M05,上传失败重试,U02、第五周 03,US-M05-03,FD-M05-03,AD-M05-03,—,BB-M05-04、07、08,wb.txt、web.json、vitest.txt,deliverables/四个附件/第6周/M05_李赫卓,0ba83a5
-M05,回看与预览,U03、U02、M05-C06,US-M05-04,FD-M05-04,AD-M05-04,—,BB-M05-09～11,wb.txt、web.json、vitest.txt,deliverables/四个附件/第6周/M05_李赫卓,0ba83a5
-M06,预约公开与名额,T10、预约模块,US-M06-01,FD-M06-01,AD-M06-01,—,BB-M06-01、02、11、12,appointment-race-results.json、week5-cloud-results.json、AppointmentMediaSearchRegressionTest,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试
-M06,我的预约与参与,T10、预约模块,US-M06-02,FD-M06-02,AD-M06-01,—,—,AppointmentController / listMyRegistrations,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试
-M06,报名与审核,T10、预约模块,US-M06-03,FD-M06-03,AD-M06-01/02,WB-M06-01～04,BB-M06-01、02、07、08、09a、13a、13b,appointment-race-results.json、week5-cloud-results.json、S03-regression.txt,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试；S03 4434e46
-M06,容量与条件修改,T10、预约模块,US-M06-04,FD-M06-04,AD-M06-01/03,—,BB-M06-05、10、13a、13c,week5-cloud-results.json / AppointmentServiceTest、S03-regression.txt,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试；S03 4434e46
-M06,取消与截止,T10、预约模块,US-M06-05,FD-M06-05,AD-M06-01/02,—,BB-M06-04、09b、13a、13d、13e,截止审核看 appointment-race-results.json 的 deadline；云端报名看 week5-cloud-results.json；取消看 S03-regression.txt,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试；S03 4434e46
-M06,独立物品库存,T10、预约模块,US-M06-06,FD-M06-06,AD-M06-01/03,—,BB-M06-03、06、11,AppointmentWorkflowTest / week5-cloud-results.json,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试
-M07,求助解决与终态,互助模块（无原 TAPD 主键）,US-M07-01,FD-M07-01,AD-M07-01,WB-M07-01～06,BB-M07-01、07、08、09,state-transition 求助段；17步中的 HELP 段,deliverables/四个附件/第6周/M07_王誉,2184335
-M07,缺人满员 / 结束,互助模块（无原 TAPD 主键）,US-M07-02,FD-M07-02,AD-M07-02（复用）,—,BB-M07-04、06、11,state-transition 第13–17步,deliverables/四个附件/第6周/M07_王誉,2184335
-M07,失物找回 / 关闭,互助模块（无原 TAPD 主键）,US-M07-03,FD-M07-03,AD-M07-02,—,BB-M07-02、03、10,state-transition 第7–12步,deliverables/四个附件/第6周/M07_王誉,2184335
-M07,中文状态筛选,互助模块（无原 TAPD 主键）,US-M07-04,FD-M07-04,AD-M07-03,WB-M07-01～06,BB-M07-05、12、13,cross-entry stateFilters；PostFilterKindTest；S01 空白补测,deliverables/四个附件/第6周/M07_王誉,2184335
-M07,禁用作者后的可见性与修复,互助模块（无原 TAPD 主键）,US-M07-01～04（公共依赖）,异常与恢复,批量/可见性设计,—,BB-M07-14,disabled-author-results.json；2026-12-24 复验,deliverables/四个附件/第6周/M07_王誉,2184335
-M08,后台登录与总览,T01/T07,US-M08-01,FD-M08-01,AD-M08-01,—,BB-M08-01/06/07,E01/E02/E03,deliverables/四个附件/第6周/M08_叶天豪,66afe28
-M08,用户查询和禁用,A01/DEMO-06,US-M08-02,FD-M08-02,AD-M08-02,WB-M08-01～05,BB-M08-01/04/09/12,E01/E02/E03/E04/E05,deliverables/四个附件/第6周/M08_叶天豪,66afe28
-M08,动态查询和删除,A02/DEMO-06/T07,US-M08-03,FD-M08-03,AD-M08-03,WB-M08-01～05,BB-M08-02/03/08/10/11,E01/E02/E03/E04/E05；06～09 为补充实例,deliverables/四个附件/第6周/M08_叶天豪,66afe28
-M08,敏感词,T07,US-M08-04,FD-M08-04,AD-M08-04,共用确认守卫,BB-M08-05,E01/E02,deliverables/四个附件/第6周/M08_叶天豪,66afe28
-M08,校园条目审核,T06/T07,US-M08-05,FD-M08-05,AD-M08-05,共用确认守卫,13；普通账号审核 403,E01/E03/E06,deliverables/四个附件/第6周/M08_叶天豪,66afe28
-M08,热搜与统计,N01/T07,US-M08-06,FD-M08-06,AD-M08-06,共用确认守卫,BB-M08-06/07/14；统计真实读取,E01/E02/E03/E06,deliverables/四个附件/第6周/M08_叶天豪,66afe28
+﻿成员,功能场景,原编号或来源,用户故事,功能设计,架构设计,白盒,黑盒或观察,证据与适用范围,个人目录,证据版本,交付源码（执行版本另列）
+M01,注册,1000028 / US01,US-M01-01,FD-M01-01,AD-M01-01,WB-M01-01～03,BB-M01-01～03,WB01～03，BB01～03、22～25,deliverables/四个附件/第6周/M01_侯坚楷,343e288,dcfaa4d
+M01,登录与资料,1000027 / US02,US-M01-02,FD-M01-02、03,AD-M01-01,—,BB-M01-04、05,BB04～06，ProfileIntegrationTest,deliverables/四个附件/第6周/M01_侯坚楷,343e288,dcfaa4d
+M01,修改密码,1000026 / US03,US-M01-03,FD-M01-03,AD-M01-01,—,—,BB18～21,deliverables/四个附件/第6周/M01_侯坚楷,343e288,dcfaa4d
+M01,好友关系,项目扩展,US-M01-04,FD-M01-04,AD-M01-02,—,—,BB14～17,deliverables/四个附件/第6周/M01_侯坚楷,343e288,dcfaa4d
+M01,兴趣推荐,项目扩展,US-M01-05,FD-M01-05,AD-M01-03,—,—,BB07～09、11、17,deliverables/四个附件/第6周/M01_侯坚楷,343e288,dcfaa4d
+M01,消息通知,项目扩展,US-M01-06,FD-M01-06,AD-M01-04,—,—,BB10、12、13,deliverables/四个附件/第6周/M01_侯坚楷,343e288,dcfaa4d
+M01,图表展示,项目扩展,US-M01-07,FD-M01-07,AD-M01-04,—,—,本地 H5，产品稿图 2-6,deliverables/四个附件/第6周/M01_侯坚楷,343e288,dcfaa4d
+M01,账号禁用,1000018 / US15,US-M01-08,FD-M01-08,AD-M01-01,—,—,AuthIntegrationTest,deliverables/四个附件/第6周/M01_侯坚楷,343e288,dcfaa4d
+M02,发布幂等,U02,US-M02-01,FD-M02-01,AD-M02-01,WB-M02-01～04,—,WB-M02-01～03：E01；WB-M02-04：E03 补测通过。,deliverables/四个附件/第6周/M02_锡汉唐,a2ead38 / 89eb6c9,dcfaa4d
+M02,动态可见性,U03,US-M02-02,FD-M02-02,AD-M02-02,—,BB-M02-05（共用删除结果）,作者越权 E02；后台删除公开读取 E01，不混作同一次。,deliverables/四个附件/第6周/M02_锡汉唐,a2ead38 / 89eb6c9,dcfaa4d
+M02,标签与检索,U04,US-M02-03,FD-M02-03,AD-M02-03,—,BB-M02-01～04、06,E01 本次接口；日期微秒边界 E02。,deliverables/四个附件/第6周/M02_锡汉唐,a2ead38 / 89eb6c9,dcfaa4d
+M02,后台删除联动,A02,US-M02-04,FD-M02-04,AD-M02-04,—,BB-M02-05,E01 管理员删除、另有预约摘要用例。,deliverables/四个附件/第6周/M02_锡汉唐,a2ead38 / 89eb6c9,dcfaa4d
+M03,上传与归属绑定,U02/U03/T04,US-M03-01,FD-M03-01,AD-M03-01/02/05/06,WB-M03-01～08,BB-M03-01/06/07,2026-12-26 MediaInputAndRangeTest 17/17；云端 30/30 边界；H5 与 MySQL 实测见页面截图-2026-12-28.md,deliverables/四个附件/第6周/M03_潘铭伟,326eaee / 12-27 定向 / 3294f83,dcfaa4d
+M03,缩略图封面与视频读取,U02/X03/T04,US-M03-02,FD-M03-02,AD-M03-01/02/03/05/06,—,BB-M03-02/03/08/09,week5-ffmpeg-retest 真实抽帧与 30/30 边界；H5 与 MySQL 实测见页面截图-2026-12-28.md,deliverables/四个附件/第6周/M03_潘铭伟,326eaee / 12-27 定向 / 3294f83,dcfaa4d
+M03,自然语言搜索与热搜,T05,US-M03-03,FD-M03-03,AD-M03-01/02/03/06,—,BB-M03-04,SearchAndHotIntegrationTest 22/22,deliverables/四个附件/第6周/M03_潘铭伟,326eaee / 12-27 定向,dcfaa4d
+M03,文字与素材发布建议,第5周02/03,US-M03-04,FD-M03-04,AD-M03-01/02/03/06,—,BB-M03-10,SuggestionBudget/MediaResolver；云端失败记录,deliverables/四个附件/第6周/M03_潘铭伟,326eaee / 12-27 定向,dcfaa4d
+M03,记忆明信片,第5周独立负责,US-M03-05,FD-M03-05,AD-M03-01/02/03/05/06,—,BB-M03-05,PostcardIntegrationTest 14/14；MigrationUpgradeTest 1/1,deliverables/四个附件/第6周/M03_潘铭伟,326eaee / 12-27 定向,dcfaa4d
+M03,媒体存储运维,X03/T07,US-M03-06,FD-M03-06,AD-M03-01/02/04/06,—,BB-M03-09,MediaIntegrationTest 12/12；cleanup-verify-final.json,deliverables/四个附件/第6周/M03_潘铭伟,326eaee / 12-27 定向,dcfaa4d
+M04,评分与修改,U05、实验六 16/17、H01,US-M04-01,FD-M04-01,AD-M04-01,WB-M04-01～06,BB-M04-01、02、05～10,http.jsonl B01～B09R；finish.jsonl X03；update.json；interaction.csv。接口与 H5 改分后人数不变，拒绝无效评分；targeted.txt 各 3 项通过,deliverables/四个附件/第6周/M04_梁国浩,a2ead38 / dcfaa4d,dcfaa4d
+M04,点赞与撤赞,H01、W3-M04-01,US-M04-02,FD-M04-02,AD-M04-02,未单列,L1～L5、K0～K1R1,http.jsonl、finish.jsonl、browser.json、测试证据/README.md 的 NET01。本机并发及 H5 通过。首轮公网 2 次 503，12 月 28 日单账号双帖并发点赞未复现 503，已撤赞并回读。公网部署版本未知，未复现原三人负载。见 NET01.jsonl,deliverables/四个附件/第6周/M04_梁国浩,a2ead38 / 公网部署未知,dcfaa4d
+M04,图文评论,U05、实验六 18、H02/H03,US-M04-03,FD-M04-03,AD-M04-03,未单列,BB-M04-03、04、11、12,http.jsonl C01～C05、P1、P2；browser.json。接口去重和分页通过，H5 回看图文评论,deliverables/四个附件/第6周/M04_梁国浩,a2ead38,dcfaa4d
+M04,热帖周榜,W3-M04-01,US-M04-04,FD-M04-04,AD-M04-04,未单列,W01、X07,http.jsonl、finish.jsonl、browser.json。热度 6，删帖后当前周榜为空,deliverables/四个附件/第6周/M04_梁国浩,a2ead38,dcfaa4d
+M04,菜品与老师月榜,W3-M04-02/03,US-M04-05,FD-M04-05,AD-M04-05,未单列,D0、D4～D8、T0、T4～T8、X06,http.jsonl、finish.jsonl、browser.json。门槛和关联差异已验证，关联调用经 HTTP,deliverables/四个附件/第6周/M04_梁国浩,a2ead38,dcfaa4d
+M04,本人互动成就,H05,US-M04-06,FD-M04-06,AD-M04-06,未单列,S9～S12、X04,http.jsonl、finish.jsonl、browser.json。评论 9 至 10 触发称号，删帖后撤回,deliverables/四个附件/第6周/M04_梁国浩,a2ead38,dcfaa4d
+M04,创作足迹统计,H04、FD-M01-07,US-M01-07,FD-M04-07,AD-M04-07,未单列,FWEEK、FMONTH、FALL、FDAY、X05,http.jsonl、finish.jsonl、browser.json、stats.csv。三范围回读、拒绝 DAY、删帖回算及双时区复测；targeted.txt 各 3 项通过,deliverables/四个附件/第6周/M04_梁国浩,a2ead38 / dcfaa4d,dcfaa4d
+M05,登录回跳,U01、M05-C02/C04,US-M05-01,FD-M05-01,AD-M05-01,—,BB-M05-01,wb.txt、web.json、vitest.txt,deliverables/四个附件/第6周/M05_李赫卓,0ba83a5,dcfaa4d
+M05,正文与媒体校验,U02、第五周 02,US-M05-02,FD-M05-02,AD-M05-02,WB-M05-01～04,BB-M05-02、03、05、06,wb.txt、web.json、vitest.txt,deliverables/四个附件/第6周/M05_李赫卓,0ba83a5,dcfaa4d
+M05,上传失败重试,U02、第五周 03,US-M05-03,FD-M05-03,AD-M05-03,—,BB-M05-04、07、08,wb.txt、web.json、vitest.txt；原版提示未清除，返修-1228/候选/web.json 仅隔离通过,deliverables/四个附件/第6周/M05_李赫卓,0ba83a5 / dcfaa4d,dcfaa4d
+M05,回看与预览,U03、U02、M05-C06,US-M05-04,FD-M05-04,AD-M05-04,—,BB-M05-09～11,wb.txt、web.json、vitest.txt,deliverables/四个附件/第6周/M05_李赫卓,0ba83a5,dcfaa4d
+M06,预约公开与名额,T10、预约模块,US-M06-01,FD-M06-01,AD-M06-01,—,BB-M06-01、02、11、12,appointment-race-results.json、week5-cloud-results.json、AppointmentMediaSearchRegressionTest,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试,dcfaa4d
+M06,我的预约与参与,T10、预约模块,US-M06-02,FD-M06-02,AD-M06-01,—,—,AppointmentController / listMyRegistrations,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试,dcfaa4d
+M06,报名与审核,T10、预约模块,US-M06-03,FD-M06-03,AD-M06-01/02,WB-M06-01～04,BB-M06-01、02、07、08、09a、13a、13b,appointment-race-results.json、week5-cloud-results.json、S03-regression.txt,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试；S03 4434e46,dcfaa4d
+M06,容量与条件修改,T10、预约模块,US-M06-04,FD-M06-04,AD-M06-01/03,—,BB-M06-05、10、13a、13c,week5-cloud-results.json / AppointmentServiceTest、S03-regression.txt,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试；S03 4434e46,dcfaa4d
+M06,取消与截止,T10、预约模块,US-M06-05,FD-M06-05,AD-M06-01/02,—,BB-M06-04、09b、13a、13d、13e,截止审核看 appointment-race-results.json 的 deadline；云端报名看 week5-cloud-results.json；取消看 S03-regression.txt,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试；S03 4434e46,dcfaa4d
+M06,独立物品库存,T10、预约模块,US-M06-06,FD-M06-06,AD-M06-01/03,—,BB-M06-03、06、11,AppointmentWorkflowTest / week5-cloud-results.json,deliverables/四个附件/第6周/M06,a2ead38 + 审核测试,dcfaa4d
+M07,求助解决与终态,互助模块（无原 TAPD 主键）,US-M07-01,FD-M07-01,AD-M07-01,WB-M07-01～06,BB-M07-01、07、08、09,state-transition 求助段；17步中的 HELP 段,deliverables/四个附件/第6周/M07_王誉,2184335,dcfaa4d
+M07,缺人满员 / 结束,互助模块（无原 TAPD 主键）,US-M07-02,FD-M07-02,AD-M07-02（复用）,—,BB-M07-04、06、11,state-transition 第13–17步,deliverables/四个附件/第6周/M07_王誉,2184335,dcfaa4d
+M07,失物找回 / 关闭,互助模块（无原 TAPD 主键）,US-M07-03,FD-M07-03,AD-M07-02,—,BB-M07-02、03、10,state-transition 第7–12步,deliverables/四个附件/第6周/M07_王誉,2184335,dcfaa4d
+M07,中文状态筛选,互助模块（无原 TAPD 主键）,US-M07-04,FD-M07-04,AD-M07-03,WB-M07-01～06,BB-M07-05、12、13,cross-entry stateFilters；PostFilterKindTest；S01 空白补测；M07 新增空白用例，M04 targeted.txt 重跑 9/9,deliverables/四个附件/第6周/M07_王誉,2184335 / dcfaa4d,dcfaa4d
+M07,禁用作者后的可见性与修复,互助模块（无原 TAPD 主键）,US-M07-01～04（公共依赖）,异常与恢复,批量/可见性设计,—,BB-M07-14,disabled-author-results.json；2026-12-24 复验,deliverables/四个附件/第6周/M07_王誉,2184335,dcfaa4d
+M08,后台登录与总览,T01/T07,US-M08-01,FD-M08-01,AD-M08-01,—,BB-M08-01/06/07,E01/E02/E03,deliverables/四个附件/第6周/M08_叶天豪,66afe28,dcfaa4d
+M08,用户查询和禁用,A01/DEMO-06,US-M08-02,FD-M08-02,AD-M08-02,WB-M08-01～05,BB-M08-01/04/09/12,E01/E02/E03/E04/E05,deliverables/四个附件/第6周/M08_叶天豪,66afe28,dcfaa4d
+M08,动态查询和删除,A02/DEMO-06/T07,US-M08-03,FD-M08-03,AD-M08-03,WB-M08-01～05,BB-M08-02/03/08/10/11,E01/E02/E03/E04/E05；06～09 为补充实例,deliverables/四个附件/第6周/M08_叶天豪,66afe28,dcfaa4d
+M08,敏感词,T07,US-M08-04,FD-M08-04,AD-M08-04,共用确认守卫,BB-M08-05,E01/E02,deliverables/四个附件/第6周/M08_叶天豪,66afe28,dcfaa4d
+M08,校园条目审核,T06/T07,US-M08-05,FD-M08-05,AD-M08-05,共用确认守卫,13；普通账号审核 403,E01/E03/E06,deliverables/四个附件/第6周/M08_叶天豪,66afe28,dcfaa4d
+M08,热搜与统计,N01/T07,US-M08-06,FD-M08-06,AD-M08-06,共用确认守卫,BB-M08-06/07/14；统计真实读取,E01/E02/E03/E06,deliverables/四个附件/第6周/M08_叶天豪,66afe28,dcfaa4d
