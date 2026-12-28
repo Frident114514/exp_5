@@ -1,0 +1,9 @@
+mvn.log
+[INFO] BUILD SUCCESS
+app.log
+2026-12-28T22:22:36.566+08:00  INFO 13380 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 19 migrations to schema `moments_m01_test`, now at version v19 (execution time 00:01.119s)
+2026-12-28T22:22:38.936+08:00  INFO 13380 --- [moments-backend] [           main] edu.szu.moments.MomentsApplication       : Started MomentsApplication in 5.688 seconds (process running for 5.986)
+h5.log
+DONE  Build complete.
+fixed.log
+DONE  Build complete.

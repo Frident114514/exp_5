@@ -1,6 +1,7 @@
 {
-  "commit": "0ba83a5",
-  "time": "2026-12-26T06:16:35.445Z",
+  "commit": "3294f83",
+  "candidate": false,
+  "time": "2026-12-28T14:22:44.904Z",
   "actions": [
     {
       "step": "setup",
@@ -84,7 +85,10 @@
       "step": "BB-M05-04",
       "hint": [
         "有媒体上传失败，请点击重试或删除后再发布"
-      ]
+      ],
+      "text": "雨后，湖边的树有了倒影。",
+      "posts": 2,
+      "oldHintCleared": false
     },
     {
       "step": "BB-M05-04",
@@ -132,7 +136,7 @@
   "http": [
     {
       "step": "BB-M05-01",
-      "path": "/api/v1/posts",
+      "path": "/api/v1/posts?page=1&pageSize=10&sort=LATEST",
       "method": "GET",
       "status": 200,
       "code": "OK"
@@ -153,7 +157,7 @@
     },
     {
       "step": "BB-M05-01",
-      "path": "/api/v1/friend-requests",
+      "path": "/api/v1/friend-requests?direction=incoming&page=1&pageSize=1",
       "method": "GET",
       "status": 200,
       "code": "OK"
@@ -249,7 +253,7 @@
     },
     {
       "step": "BB-M05-09",
-      "path": "/api/v1/users/me/posts",
+      "path": "/api/v1/users/me/posts?page=1&pageSize=5",
       "method": "GET",
       "status": 200,
       "code": "OK",
@@ -271,7 +275,7 @@
     },
     {
       "step": "BB-M05-10",
-      "path": "/api/v1/friend-requests",
+      "path": "/api/v1/friend-requests?direction=incoming&page=1&pageSize=1",
       "method": "GET",
       "status": 200,
       "code": "OK"
@@ -292,7 +296,7 @@
     },
     {
       "step": "BB-M05-10",
-      "path": "/api/v1/users/me/posts",
+      "path": "/api/v1/users/me/posts?page=1&pageSize=5",
       "method": "GET",
       "status": 200,
       "code": "OK",
@@ -321,7 +325,7 @@
     },
     {
       "step": "BB-M05-10",
-      "path": "/api/v1/friend-requests",
+      "path": "/api/v1/friend-requests?direction=incoming&page=1&pageSize=1",
       "method": "GET",
       "status": 200,
       "code": "OK"
