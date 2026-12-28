@@ -1,0 +1,160 @@
+{
+  "capturedAt": "2026-12-28 19:00 (Asia/Shanghai)",
+  "codeVersion": "main dcfaa4d (working tree docs at 3294f83; src unchanged by this capture)",
+  "environment": {
+    "os": "Windows 11 (本地)",
+    "jdk": "21.0.7",
+    "mavenWrapper": "3.9.9",
+    "node": "22.23.4",
+    "pnpm": "12.29.0",
+    "mysql": "8.4.3 portable, 127.0.0.1:3307, database moments, utf8mb4_0900_bin",
+    "backend": "Spring Boot 3.5.16, java -jar via mvnw spring-boot:run, 127.0.0.1:8080, real MySQL, Flyway 19 migrations, 0 failed",
+    "frontend": "miniapp H5 dev server 127.0.0.1:5173, Chrome headless 390x844@2x (Playwright)",
+    "ffmpeg": "未安装（视频封面按契约降级为标准卡片，视频内容仍可 Range 播放）",
+    "llm": "未配置 MOMENTS_LLM_API_KEY（搜索、发布建议、明信片按规则回退）"
+  },
+  "flow": {
+    "register": "POST /api/v1/auth/register -> 201, userId=1",
+    "login": "POST /api/v1/auth/login -> 200, token captured (not stored here)",
+    "uploads": "POST /api/v1/media x4 -> 200: IMAGE id=1 (349826 B), IMAGE id=2 (102067 B), IMAGE id=3 (130388 B), VIDEO id=4 (1128375 B, video/mp4)",
+    "publish": "POST /api/v1/posts x3 -> 200: id=1 images[2,1], id=2 video[4], id=3 image[3]",
+    "postcardSeed": "为构造上一自然周（2026-12-21 至 2026-12-27）真实统计，将帖子 1、3 的 created_at 更新到 2026-12-24/25（UTC 04:00/06:30），再调用 GET /api/v1/postcards/latest 生成明信片 1（本地测试数据准备，不改应用代码）"
+  },
+  "feed": {
+    "count": 3,
+    "items": [
+      {
+        "id": 2,
+        "media": [
+          {
+            "id": 4,
+            "type": "VIDEO",
+            "previewUrl": "/api/v1/media/4/cover"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "media": [
+          {
+            "id": 3,
+            "type": "IMAGE",
+            "previewUrl": "/api/v1/media/3/thumbnail"
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "media": [
+          {
+            "id": 2,
+            "type": "IMAGE",
+            "previewUrl": "/api/v1/media/2/thumbnail"
+          },
+          {
+            "id": 1,
+            "type": "IMAGE",
+            "previewUrl": "/api/v1/media/1/thumbnail"
+          }
+        ]
+      }
+    ]
+  },
+  "mediaRead": {
+    "thumbnail": {
+      "path": "GET /api/v1/media/2/thumbnail",
+      "result": "status=200 type=image/jpeg bytes=24834"
+    },
+    "cover": {
+      "path": "GET /api/v1/media/4/cover",
+      "result": "status=200 type=image/jpeg bytes=4892"
+    },
+    "range0_1023": {
+      "status": 206,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "etag": "\"m-4-1128375-1798455250371\""
+    },
+    "rangeTail": {
+      "header": "Range: bytes=1048576-",
+      "status": 206
+    }
+  },
+  "search": {
+    "hot": {
+      "windowDays": 7,
+      "windowStartDate": "2026-12-28",
+      "windowEndDate": "2027-01-03",
+      "items": [
+        {
+          "rank": 1,
+          "term": "视频",
+          "heatCount": 1
+        },
+        {
+          "rank": 2,
+          "term": "晚霞",
+          "heatCount": 1
+        },
+        {
+          "rank": 3,
+          "term": "校园",
+          "heatCount": 1
+        }
+      ]
+    },
+    "natural": {
+      "query": "晚霞",
+      "status": "DEGRADED_FALLBACK",
+      "engineMode": "FALLBACK_KEYWORD",
+      "displayText": "为你找到与晚霞相关的动态。",
+      "total": 1,
+      "itemIds": [
+        3
+      ],
+      "empty": false
+    }
+  },
+  "suggestion": {
+    "request": {
+      "text": "周末去深圳湾看日落，风很舒服",
+      "mediaIds": [
+        2
+      ],
+      "style": "NATURAL",
+      "maxTags": 5
+    },
+    "response": {
+      "engineMode": "FALLBACK_KEYWORD",
+      "autoApplied": false,
+      "suggestedText": "周末去深圳湾看日落，风很舒服",
+      "suggestedTags": [
+        "校园日常"
+      ],
+      "reason": "先按文字内容匹配了校园标签，可继续手动编辑或稍后重试"
+    }
+  },
+  "postcard": {
+    "id": 1,
+    "weekStartDate": "2026-12-21",
+    "weekEndDate": "2026-12-27",
+    "title": "这一周的校园",
+    "postCount": 2,
+    "topTags": [
+      "校园",
+      "拍照",
+      "晚霞"
+    ],
+    "read": true,
+    "backgroundUrl": "/api/v1/media/postcard-background/cover?name=szu-library.jpg",
+    "backgroundAttribution": "深圳大学粤海校区汇典楼图书馆；摄影：写意人生；CC BY-SA 4.0；Wikimedia Commons",
+    "body": "从2026-12-21到2026-12-27，你在校园里留下了2条动态#校园、#拍照、#晚霞。把这段真实记录收进这张明信片，留作此后翻看的回忆。"
+  },
+  "limits": [
+    "未安装 FFmpeg：封面为降级标准卡片，未做真实抽帧与 HLS 切片验证",
+    "未配置模型密钥：搜索/发布建议/明信片均为规则回退结果，不代表模型质量",
+    "仅在 H5 端以 390×844 视口截图，未做微信开发者工具/真机验收",
+    "管理后台当前版本无独立媒体运维页面，未截后台图",
+    "本实测不替代 88 项 JUnit 自动化测试（2026-12-26，H2），也不改变云端 25 VU 与带素材模型复测未通过的记录"
+  ]
+}

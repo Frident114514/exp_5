@@ -1,0 +1,16 @@
+HTTP/1.1 206 (Range: bytes=0-1023 -> GET /api/v1/media/4/content)
+HTTP/1.1 206 
+Accept-Ranges: bytes
+Content-Disposition: inline
+ETag: "m-4-1128375-1798455250371"
+Cache-Control: private, max-age=300
+Content-Range: bytes 0-1023/1128375
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: video/mp4
+Content-Length: 1024
+Date: Mon, 28 Dec 2026 11:04:53 GMT
+
+
+Range: bytes=1048576- -> HTTP 206 (curl, 2026-12-28)

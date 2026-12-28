@@ -50,3 +50,17 @@
 ## 源码包导出
 
 按指南命令 `git archive --format=zip --output="source-candidate-$version.zip" $version src/` 以固定提交导出；排除 `.git`、依赖目录、构建产物、缓存、私有配置、真实账号与令牌、个人媒体、日志和压测原始数据。导出前用 `grep -rE "sk-[A-Za-z0-9]{20,}|moments_dev_2026|DevAdmin-2026|DevPass-2026"` 扫描结果为空。
+
+## 2026-12-28 补充复现（最终版本，MySQL 8.4.3）
+
+- 依据版本：main `3294f83`（`git diff --stat dcfaa4d 3294f83 -- src tests/performance cloud-deploy` 为空，业务代码与源码包 `dcfaa4d` 一致）。
+- 环境：Windows 11、JDK 21.0.7、Maven Wrapper 3.9.9（Spring Boot 3.5.16）、MySQL 8.4.3 便携版（127.0.0.1:3307，库 `moments`）、Node 22.23.4、pnpm 12.29.0、H5 开发服务器 127.0.0.1:5173、Chrome 无头（Playwright，390×844@2x）。本机**无 FFmpeg、未配置模型密钥**；测试账号、临时密码与数据库目录均在仓库外，不写入仓库。
+- 启动：`src/backend` 执行 `mvnw.cmd -B -ntp -DskipTests spring-boot:run`，按 `src/README.md` 注入 `MOMENTS_DB_URL`（`127.0.0.1:3307`）、`MOMENTS_DB_USER`、`MOMENTS_DB_PASSWORD`、`MOMENTS_JWT_SECRET`、`MOMENTS_MEDIA_DIR`；Flyway 19 条迁移全部成功、失败 0，后端监听 127.0.0.1:8080；`src/miniapp` 执行 `pnpm run dev:h5`。未改任何业务代码或配置默认值。
+
+| 编号 | 责任人 | 2026-12-28 状态 | 结果与范围 |
+|---|---|---|---|
+| R02 | M03 | 通过（补齐 12-26 阻塞） | 真实 MySQL 8.4.3 上 Flyway 19 条迁移全部成功，后端启动并完成下文真实 HTTP 链路；解除 12-26“仅 H2 失败”的阻塞 |
+| R05 | M03 | 部分通过 | 真实后端 + MySQL 上完成 M03 核心链路：注册/登录、4 次媒体上传（3 图 1 视频）、3 次动态发布绑定、缩略图 200、视频封面降级 200、视频 Range 206、搜索热搜/自然搜索、发布建议、明信片生成；FFmpeg 真实抽帧/HLS、模型网关、微信真机与后台未覆盖，按限制保留 |
+
+- 证据：`deliverables/四个附件/第6周/M03_潘铭伟/测试证据/页面截图-2026-12-28.md`、`真实后端实测-2026-12-28.json`、`Range-206-2026-12-28.txt`；原始页面图在 `图片素材/FD-M03-0*-H5.png`。
+- 未解除项：R03（M05）、R04（M08）、R06（M05、M08）、R07（M01 从最终解压件复跑）仍由对应成员执行；云端 25 VU 并发 36.6% 网络错误、带素材模型 6 次仅 1 次成功、共享环境旧库 V16 升级与 Linux 多实例并发继续按未通过/未执行保留，不因本次通过而改写。
