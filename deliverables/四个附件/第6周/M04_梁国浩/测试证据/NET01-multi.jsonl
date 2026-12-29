@@ -1,0 +1,21 @@
+{"at": "2026-12-28T23:00:32.275+08:00", "stage": "before", "actor": 3, "method": "GET", "path": "/posts/153", "status": 200, "ms": 2757, "liked": false, "likeCount": 0}
+{"at": "2026-12-28T23:00:32.275+08:00", "stage": "before", "actor": 2, "method": "GET", "path": "/posts/152", "status": 200, "ms": 3245, "liked": false, "likeCount": 0}
+{"at": "2026-12-28T23:00:32.275+08:00", "stage": "before", "actor": 1, "method": "GET", "path": "/posts/153", "status": 200, "ms": 4856, "liked": false, "likeCount": 0}
+{"at": "2026-12-28T23:00:37.131+08:00", "stage": "first", "actor": 3, "method": "PUT", "path": "/posts/153/like", "status": 200, "ms": 3272, "active": true}
+{"at": "2026-12-28T23:00:37.131+08:00", "stage": "first", "actor": 2, "method": "PUT", "path": "/posts/152/like", "status": 200, "ms": 3723, "active": true}
+{"at": "2026-12-28T23:00:37.132+08:00", "stage": "first", "actor": 1, "method": "PUT", "path": "/posts/153/like", "status": 200, "ms": 6339, "active": true}
+{"at": "2026-12-28T23:00:43.471+08:00", "stage": "read", "actor": 2, "method": "GET", "path": "/posts/152", "status": 200, "ms": 3922, "liked": true, "likeCount": 1}
+{"at": "2026-12-28T23:00:43.471+08:00", "stage": "read", "actor": 1, "method": "GET", "path": "/posts/153", "status": 200, "ms": 4025, "liked": true, "likeCount": 2}
+{"at": "2026-12-28T23:00:43.471+08:00", "stage": "read", "actor": 3, "method": "GET", "path": "/posts/153", "status": 200, "ms": 5200, "liked": true, "likeCount": 2}
+{"at": "2026-12-28T23:00:48.674+08:00", "stage": "repeat", "actor": 1, "method": "PUT", "path": "/posts/153/like", "status": 200, "ms": 2075, "active": true}
+{"at": "2026-12-28T23:00:48.674+08:00", "stage": "repeat", "actor": 2, "method": "PUT", "path": "/posts/152/like", "status": 200, "ms": 4320, "active": true}
+{"at": "2026-12-28T23:00:48.674+08:00", "stage": "repeat", "actor": 3, "method": "PUT", "path": "/posts/153/like", "status": 200, "ms": 5665, "active": true}
+{"at": "2026-12-28T23:00:54.341+08:00", "stage": "readRepeat", "actor": 1, "method": "GET", "path": "/posts/153", "status": 200, "ms": 5530, "liked": true, "likeCount": 2}
+{"at": "2026-12-28T23:00:54.341+08:00", "stage": "readRepeat", "actor": 3, "method": "GET", "path": "/posts/153", "status": 200, "ms": 7527, "liked": true, "likeCount": 2}
+{"at": "2026-12-28T23:00:54.342+08:00", "stage": "readRepeat", "actor": 2, "method": "GET", "path": "/posts/152", "status": 200, "ms": 8680, "liked": true, "likeCount": 1}
+{"at": "2026-12-28T23:01:03.024+08:00", "stage": "undo", "actor": 2, "method": "DELETE", "path": "/posts/152/like", "status": 200, "ms": 3447, "active": false}
+{"at": "2026-12-28T23:01:03.023+08:00", "stage": "undo", "actor": 1, "method": "DELETE", "path": "/posts/153/like", "status": 200, "ms": 4117, "active": false}
+{"at": "2026-12-28T23:01:03.023+08:00", "stage": "undo", "actor": 3, "method": "DELETE", "path": "/posts/153/like", "status": 200, "ms": 5280, "active": false}
+{"at": "2026-12-28T23:01:08.305+08:00", "stage": "final", "actor": 1, "method": "GET", "path": "/posts/153", "status": 200, "ms": 2967, "liked": false, "likeCount": 0}
+{"at": "2026-12-28T23:01:08.305+08:00", "stage": "final", "actor": 2, "method": "GET", "path": "/posts/152", "status": 200, "ms": 3223, "liked": false, "likeCount": 0}
+{"at": "2026-12-28T23:01:08.305+08:00", "stage": "final", "actor": 3, "method": "GET", "path": "/posts/153", "status": 200, "ms": 5888, "liked": false, "likeCount": 0}
