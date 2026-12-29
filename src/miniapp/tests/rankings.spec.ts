@@ -8,7 +8,7 @@ import type { PageResult } from '../src/api/types'
 import Rankings from '../src/pages/rankings/index.vue'
 import { installUniStub } from './helpers/uni-stub'
 
-vi.mock('@dcloudio/uni-app', () => ({ onLoad: vi.fn() }))
+vi.mock('@dcloudio/uni-app', () => ({ onLoad: vi.fn(), onShow: vi.fn() }))
 vi.mock('../src/api/campus', () => ({ getCampusRank: vi.fn(), getWeeklyPostRank: vi.fn(), listCampusEntities: vi.fn() }))
 vi.mock('../src/api/posts', () => ({ postsApi: { list: vi.fn() } }))
 

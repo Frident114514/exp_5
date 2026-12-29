@@ -397,6 +397,19 @@ let lastPublishAttempt: { payload: string; id: string } | undefined
 const createdPostId = ref<number | null>(null)
 const apiErrorMessage = ref('')
 const submitHint = ref('')
+const uploadBlock = computed(() => {
+  if (mediaItems.value.some(item => item.status === 'uploading')) {
+    return '媒体正在上传，请稍候再发布'
+  }
+  return mediaItems.value.some(item => item.status === 'failed')
+    ? '有媒体上传失败，请点击重试或删除后再发布'
+    : ''
+})
+
+// 仅更新因提交被拦截而显示的上传提示，保留正文和预约错误。
+watch(uploadBlock, (current, previous) => {
+  if (previous && submitHint.value === previous) submitHint.value = current
+})
 
 const suggestion = ref<PostSuggestionResult | null>(null)
 const suggestionNotice = computed(() => suggestion.value ? captionNotice(suggestion.value, text.value) : '')
@@ -760,12 +773,8 @@ async function submit(): Promise<void> {
   if (submitting.value) return
   submitHint.value = ''
 
-  if (mediaItems.value.some((item) => item.status === 'uploading')) {
-    submitHint.value = '媒体正在上传，请稍候再发布'
-    return
-  }
-  if (mediaItems.value.some((item) => item.status === 'failed')) {
-    submitHint.value = '有媒体上传失败，请点击重试或删除后再发布'
+  if (uploadBlock.value) {
+    submitHint.value = uploadBlock.value
     return
   }
 
