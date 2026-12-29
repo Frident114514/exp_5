@@ -1,0 +1,2 @@
+{"phase": "first", "adminPosts": [3, 2, 1], "detail": 3, "text": "雨后，湖边的树有了倒影。", "thumbnail": [200, 24834], "image": [200, 102067]}
+{"phase": "restart", "adminPosts": [3, 2, 1], "detail": 3, "text": "雨后，湖边的树有了倒影。", "thumbnail": [200, 24834], "image": [200, 102067]}

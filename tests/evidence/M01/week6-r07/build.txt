@@ -1,0 +1,6 @@
+$ uni build --base /ui-preview/
+Compiler version: 5.38（vue3）
+DONE  Build complete.
+$ uni build -p mp-weixin
+Compiler version: 5.38（vue3）
+DONE  Build complete.

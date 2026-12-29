@@ -1,0 +1,10 @@
+2026-12-29T17:46:46.639+08:00  INFO 36588 --- [moments-backend] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 19 migrations (execution time 00:00.045s)
+2026-12-29T17:46:46.776+08:00  INFO 36588 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema `moments`: << Empty Schema >>
+2026-12-29T17:46:49.845+08:00  INFO 36588 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 19 migrations to schema `moments`, now at version v19 (execution time 00:02.634s)
+2026-12-29T17:46:57.549+08:00  INFO 36588 --- [moments-backend] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 18165 (http) with context path '/'
+2026-12-29T17:46:57.590+08:00  INFO 36588 --- [moments-backend] [           main] edu.szu.moments.MomentsApplication       : Started MomentsApplication in 18.716 seconds (process running for 19.831)
+2026-12-29T17:47:31.757+08:00  INFO 2612 --- [moments-backend] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 19 migrations (execution time 00:00.073s)
+2026-12-29T17:47:31.780+08:00  INFO 2612 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema `moments`: 19
+2026-12-29T17:47:31.785+08:00  INFO 2612 --- [moments-backend] [           main] o.f.core.internal.command.DbMigrate      : Schema `moments` is up to date. No migration necessary.
+2026-12-29T17:47:39.307+08:00  INFO 2612 --- [moments-backend] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 18165 (http) with context path '/'
+2026-12-29T17:47:39.341+08:00  INFO 2612 --- [moments-backend] [           main] edu.szu.moments.MomentsApplication       : Started MomentsApplication in 15.055 seconds (process running for 16.158)
