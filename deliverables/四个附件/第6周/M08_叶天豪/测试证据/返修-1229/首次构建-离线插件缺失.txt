@@ -1,0 +1,4 @@
+[INFO] BUILD FAILURE
+[INFO] Total time:  0.204 s
+[INFO] Finished at: 2026-12-29T15:26:49+08:00
+[ERROR] Plugin org.apache.maven.plugins:maven-clean-plugin:3.4.1 or one of its dependencies could not be resolved:

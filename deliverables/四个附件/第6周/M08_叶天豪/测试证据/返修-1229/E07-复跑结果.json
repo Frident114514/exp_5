@@ -1,0 +1,245 @@
+{
+  "sourceRevision": "6a8c58a12413705b06828cc61e426687f00097b1",
+  "runId": "m08r1229c",
+  "startedAt": "2026-12-29T07:31:04.461Z",
+  "checks": [
+    {
+      "id": "R04",
+      "check": "admin 图片",
+      "mediaId": 1,
+      "http": 200,
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "R04",
+      "check": "H5 图片",
+      "mediaId": 1,
+      "http": 200,
+      "contentType": "image/png"
+    },
+    {
+      "id": "R02",
+      "method": "GET",
+      "endpoint": "/campus-entities/12",
+      "http": 404,
+      "code": "NOT_FOUND",
+      "message": "动态不存在或已不可见"
+    },
+    {
+      "id": "R01",
+      "pages": [
+        10,
+        1
+      ],
+      "preview": 11,
+      "cancelWrites": 0,
+      "confirmedWrites": 11,
+      "publicIds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "teacherUnaffected": 12
+    },
+    {
+      "id": "R02",
+      "method": "GET",
+      "endpoint": "/campus-entities/12",
+      "http": 404,
+      "code": "NOT_FOUND",
+      "message": "动态不存在或已不可见"
+    },
+    {
+      "id": "R02",
+      "rejectId": 12,
+      "emptyReasonWrites": 0,
+      "validWrites": 1,
+      "readbackStatus": "REJECTED",
+      "reason": "院系信息需要核对",
+      "reviewedBy": 1
+    },
+    {
+      "id": "R03",
+      "method": "GET",
+      "endpoint": "/admin/statistics?from=2026-12-29&to=2026-12-29",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "id": "R03",
+      "method": "GET",
+      "endpoint": "/admin/statistics?from=2025-12-29&to=2026-12-29",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "id": "R03",
+      "method": "GET",
+      "endpoint": "/admin/statistics?from=2025-12-28&to=2026-12-29",
+      "http": 400,
+      "code": "VALIDATION_ERROR",
+      "message": "日期须为 YYYY-MM-DD，起日不晚于止日，最多 366 天且不得晚于今天"
+    },
+    {
+      "id": "R03",
+      "method": "GET",
+      "endpoint": "/admin/statistics?from=2026-12-29&to=2026-12-28",
+      "http": 400,
+      "code": "VALIDATION_ERROR",
+      "message": "日期须为 YYYY-MM-DD，起日不晚于止日，最多 366 天且不得晚于今天"
+    },
+    {
+      "id": "R03",
+      "method": "GET",
+      "endpoint": "/admin/statistics?from=2026-12-29&to=2026-12-30",
+      "http": 400,
+      "code": "VALIDATION_ERROR",
+      "message": "日期须为 YYYY-MM-DD，起日不晚于止日，最多 366 天且不得晚于今天"
+    },
+    {
+      "id": "R03",
+      "timezone": "Asia/Shanghai",
+      "dailyRows": 366,
+      "firstDay": "2025-12-29",
+      "lastDay": "2026-12-29",
+      "firstActiveUsers": null,
+      "lastActiveUsers": 3,
+      "totals": {
+        "userCount": 3,
+        "postCount": 3,
+        "commentCount": 0,
+        "ratingCount": 0
+      }
+    },
+    {
+      "id": "I5",
+      "method": "DELETE",
+      "endpoint": "/admin/users/0",
+      "http": 400,
+      "code": "VALIDATION_ERROR",
+      "message": "用户 ID 须大于 0"
+    },
+    {
+      "id": "I5",
+      "method": "DELETE",
+      "endpoint": "/admin/users/-1",
+      "http": 400,
+      "code": "VALIDATION_ERROR",
+      "message": "用户 ID 须大于 0"
+    },
+    {
+      "id": "I5",
+      "method": "DELETE",
+      "endpoint": "/admin/users/1",
+      "http": 403,
+      "code": "FORBIDDEN",
+      "message": "不能删除本人或管理员账号"
+    },
+    {
+      "id": "I5",
+      "method": "GET",
+      "endpoint": "/users/me",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "id": "R04",
+      "check": "热搜",
+      "term": "北区测试晚霞",
+      "hiddenAfterBlock": true,
+      "keywordStillFound": true,
+      "visibleAfterRestore": true
+    },
+    {
+      "id": "R04",
+      "method": "DELETE",
+      "endpoint": "/admin/users/2",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "id": "R04",
+      "method": "GET",
+      "endpoint": "/users/me",
+      "http": 401,
+      "code": "UNAUTHENTICATED",
+      "message": "请登录或重新登录"
+    },
+    {
+      "id": "R04",
+      "method": "POST",
+      "endpoint": "/auth/login",
+      "http": 401,
+      "code": "UNAUTHENTICATED",
+      "message": "账号或密码不正确"
+    },
+    {
+      "id": "R04",
+      "method": "GET",
+      "endpoint": "/posts/3",
+      "http": 404,
+      "code": "NOT_FOUND",
+      "message": "动态不存在或已不可见"
+    },
+    {
+      "id": "R04",
+      "method": "GET",
+      "endpoint": "/posts/2",
+      "http": 404,
+      "code": "NOT_FOUND",
+      "message": "动态不存在或已不可见"
+    },
+    {
+      "id": "R04",
+      "check": "同库",
+      "before": [
+        3,
+        2,
+        1
+      ],
+      "after": [
+        1
+      ],
+      "deleted": 2,
+      "disabled": 2
+    }
+  ],
+  "fixtures": {
+    "adminId": 1,
+    "author": {
+      "id": 2,
+      "account": "m08r1229ca"
+    },
+    "observerId": 3,
+    "deletedAuthorId": 4,
+    "keptPostId": 1,
+    "deletePostId": 2,
+    "hidePostId": 3,
+    "sharedMediaId": 1,
+    "dishIds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "rejectId": 12
+  },
+  "chromium": "151.0.7922.34",
+  "status": "passed",
+  "finishedAt": "2026-12-29T07:31:15.333Z"
+}

@@ -1,0 +1,19 @@
+mysql_version
+8.4.9
+applied_migrations	latest_rank
+19	19
+admin_id	action	target_type	target_id	row_count
+1	DELETE_POST	POST	2	1
+1	DISABLE_USER	USER	2	1
+id	role	status	token_version
+1	ADMIN	ACTIVE	0
+2	USER	DISABLED	1
+id	status	author_id
+1	ACTIVE	3
+2	DELETED	4
+3	DELETED	2
+type	status	reviewed_count	reviewer
+DISH	APPROVED	11	1
+TEACHER	REJECTED	1	1
+id	review_reason
+12	院系信息需要核对
