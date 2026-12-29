@@ -1,0 +1,9 @@
+[INFO] Tests are skipped.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  4.698 s
+[INFO] Finished at: 2026-12-29T15:27:25+08:00
+
+Flyway / Spring Boot:
+Successfully applied 19 migrations to schema `m08_week6c`, now at version v19 (execution time 00:00.327s)
+Tomcat started on port 38586 (http) with context path '/'
+Started MomentsApplication in 4.451 seconds (process running for 4.771)

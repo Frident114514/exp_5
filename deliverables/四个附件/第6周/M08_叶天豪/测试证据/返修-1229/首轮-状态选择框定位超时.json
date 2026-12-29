@@ -1,0 +1,85 @@
+{
+  "sourceRevision": "6a8c58a12413705b06828cc61e426687f00097b1",
+  "runId": "m08r1229a",
+  "startedAt": "2026-12-29T07:28:48.450Z",
+  "checks": [
+    {
+      "id": "R04",
+      "check": "admin 图片",
+      "mediaId": 1,
+      "http": 200,
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "R04",
+      "check": "H5 图片",
+      "mediaId": 1,
+      "http": 200,
+      "contentType": "image/png"
+    },
+    {
+      "id": "R02",
+      "method": "GET",
+      "endpoint": "/campus-entities/12",
+      "http": 404,
+      "code": "NOT_FOUND",
+      "message": "动态不存在或已不可见"
+    },
+    {
+      "id": "R01",
+      "pages": [
+        10,
+        1
+      ],
+      "preview": 11,
+      "cancelWrites": 0,
+      "confirmedWrites": 11,
+      "publicIds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "teacherUnaffected": 12
+    }
+  ],
+  "fixtures": {
+    "adminId": 1,
+    "author": {
+      "id": 2,
+      "account": "m08r1229aa"
+    },
+    "observerId": 3,
+    "deletedAuthorId": 4,
+    "keptPostId": 1,
+    "deletePostId": 2,
+    "hidePostId": 3,
+    "sharedMediaId": 1,
+    "dishIds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "rejectId": 12
+  },
+  "chromium": "151.0.7922.34",
+  "status": "failed",
+  "failedStep": "单条拒绝、空理由拦截与公开端仍不可见",
+  "error": "TimeoutError: locator.click: Timeout 18000ms exceeded.",
+  "finishedAt": "2026-12-29T07:29:10.277Z"
+}
